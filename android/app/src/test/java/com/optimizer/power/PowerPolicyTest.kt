@@ -81,14 +81,21 @@ class PowerPolicyTest {
             PolicyInput(batteryLevel = 6, startLevel = 80, elapsedMinutes = 60),
         )
         val saver = PowerPolicy.decide(
-            PolicyInput(batteryLevel = 19, startLevel = 80, elapsedMinutes = 60),
+            // Low battery, but slow drain so it lands in SAVER (not CRITICAL).
+            PolicyInput(batteryLevel = 19, startLevel = 20, elapsedMinutes = 60),
         )
         val balanced = PowerPolicy.decide(
-            PolicyInput(batteryLevel = 40, startLevel = 60, elapsedMinutes = 100),
+            // Mid battery, slow drain, plenty of projected time.
+            PolicyInput(batteryLevel = 40, startLevel = 42, elapsedMinutes = 60),
         )
         val full = PowerPolicy.decide(
-            PolicyInput(batteryLevel = 95, startLevel = 100, elapsedMinutes = 10),
+            // Healthy battery, slow drain, well ahead of target.
+            PolicyInput(batteryLevel = 80, startLevel = 82, elapsedMinutes = 60),
         )
+        assertEquals(PowerLevel.CRITICAL, critical.level)
+        assertEquals(PowerLevel.SAVER, saver.level)
+        assertEquals(PowerLevel.BALANCED, balanced.level)
+        assertEquals(PowerLevel.FULL, full.level)
         assertTrue(critical.brightness < saver.brightness)
         assertTrue(saver.brightness < balanced.brightness)
         assertTrue(balanced.brightness < full.brightness)
@@ -100,14 +107,21 @@ class PowerPolicyTest {
             PolicyInput(batteryLevel = 6, startLevel = 80, elapsedMinutes = 60),
         )
         val saver = PowerPolicy.decide(
-            PolicyInput(batteryLevel = 19, startLevel = 80, elapsedMinutes = 60),
+            // Low battery, but slow drain so it lands in SAVER (not CRITICAL).
+            PolicyInput(batteryLevel = 19, startLevel = 20, elapsedMinutes = 60),
         )
         val balanced = PowerPolicy.decide(
-            PolicyInput(batteryLevel = 40, startLevel = 60, elapsedMinutes = 100),
+            // Mid battery, slow drain, plenty of projected time.
+            PolicyInput(batteryLevel = 40, startLevel = 42, elapsedMinutes = 60),
         )
         val full = PowerPolicy.decide(
-            PolicyInput(batteryLevel = 95, startLevel = 100, elapsedMinutes = 10),
+            // Healthy battery, slow drain, well ahead of target.
+            PolicyInput(batteryLevel = 80, startLevel = 82, elapsedMinutes = 60),
         )
+        assertEquals(PowerLevel.CRITICAL, critical.level)
+        assertEquals(PowerLevel.SAVER, saver.level)
+        assertEquals(PowerLevel.BALANCED, balanced.level)
+        assertEquals(PowerLevel.FULL, full.level)
         assertTrue(critical.screenTimeoutMs < saver.screenTimeoutMs)
         assertTrue(saver.screenTimeoutMs < balanced.screenTimeoutMs)
         assertTrue(balanced.screenTimeoutMs < full.screenTimeoutMs)
