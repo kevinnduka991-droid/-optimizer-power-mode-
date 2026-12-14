@@ -1,0 +1,154 @@
+package com.optimizer.power
+
+import kotlin.math.roundToInt
+
+enum class PowerLevel {
+    FULL,
+    BALANCED,
+    SAVER,
+    CRITICAL,
+}
+
+data class PolicyInput(
+    val batteryLevel: Int,
+    val startLevel: Int,
+    val elapsedMinutes: Int,
+    val targetMinutes: Int = PowerPolicy.TARGET_MINUTES,
+    val charging: Boolean = false,
+)
+
+data class PolicyDecision(
+    val level: PowerLevel,
+    /** 0-255. The controller never goes brighter than the user's original. */
+    val brightness: Int,
+    /** The controller never lengthens the user's original timeout. */
+    val screenTimeoutMs: Int,
+    val trimBackground: Boolean,
+    val reason: String,
+)
+
+/**
+ * Pure, Android-free decisions. This is the part that is easy to unit test,
+ * and the part Kevin's real drain data will eventually tune.
+ *
+ * The model is deliberately conservative: it compares the battery's own
+ * observed drain with the time left in the session, not a fixed table.
+ */
+object PowerPolicy {
+    const val TARGET_MINUTES = 300
+    const val MAX_BRIGHTNESS = 255
+
+    fun estimateRemainingMinutes(input: PolicyInput): Int {
+        val level = input.batteryLevel.coerceIn(0, 100)
+        if (input.charging) {
+            return 9_999
+        }
+        val elapsed = input.elapsedMinutes.coerceAtLeast(0)
+        if (elapsed < 10) {
+            // Not enough evidence yet: about 4 minutes per percent.
+            return (level * 4).coerceAtLeast(0)
+        }
+        val drop = input.startLevel.coerceIn(0, 100) - level
+        if (drop <= 0) {
+            // Flat or rising while not charging: no measurable drain.
+            return 600
+        }
+        val ratePerMinute = drop.toDouble() / elapsed.toDouble()
+        return (level / ratePerMinute)
+            .roundToInt()
+            .coerceIn(0, 6_000)
+    }
+
+    fun decide(input: PolicyInput): PolicyDecision {
+        val level = input.batteryLevel.coerceIn(0, 100)
+        val target = input.targetMinutes.coerceIn(1, 720)
+        val elapsed = input.elapsedMinutes.coerceIn(0, target * 4)
+        val targetLeft = (target - elapsed).coerceAtLeast(0)
+
+        if (input.charging) {
+            return PolicyDecision(
+                level = PowerLevel.FULL,
+                brightness = MAX_BRIGHTNESS,
+                screenTimeoutMs = 60_000,
+                trimBackground = false,
+                reason = "charging: power control is paused",
+            )
+        }
+
+        val projected = estimateRemainingMinutes(input)
+
+        if (level <= 8) {
+            return decision(
+                PowerLevel.CRITICAL,
+                "battery at $level%: reserve mode",
+            )
+        }
+        if (projected <= 30) {
+            return decision(
+                PowerLevel.CRITICAL,
+                "projected ${projected}m left: reserve mode",
+            )
+        }
+        if (level <= 20) {
+            return decision(
+                PowerLevel.SAVER,
+                "battery at $level%: conserving",
+            )
+        }
+        if (projected < targetLeft) {
+            return decision(
+                PowerLevel.SAVER,
+                "projected ${projected}m, target needs ${targetLeft}m",
+            )
+        }
+        if (level <= 45) {
+            return decision(
+                PowerLevel.BALANCED,
+                "battery at $level%: balanced",
+            )
+        }
+        if (projected < targetLeft + 45) {
+            return decision(
+                PowerLevel.BALANCED,
+                "projected ${projected}m, target ${targetLeft}m: margin is thin",
+            )
+        }
+        return decision(
+            PowerLevel.FULL,
+            "on track: ${projected}m projected",
+        )
+    }
+
+    private fun decision(level: PowerLevel, reason: String): PolicyDecision {
+        return when (level) {
+            PowerLevel.FULL -> PolicyDecision(
+                level = level,
+                brightness = MAX_BRIGHTNESS,
+                screenTimeoutMs = 60_000,
+                trimBackground = false,
+                reason = reason,
+            )
+            PowerLevel.BALANCED -> PolicyDecision(
+                level = level,
+                brightness = 200,
+                screenTimeoutMs = 45_000,
+                trimBackground = false,
+                reason = reason,
+            )
+            PowerLevel.SAVER -> PolicyDecision(
+                level = level,
+                brightness = 135,
+                screenTimeoutMs = 30_000,
+                trimBackground = true,
+                reason = reason,
+            )
+            PowerLevel.CRITICAL -> PolicyDecision(
+                level = level,
+                brightness = 80,
+                screenTimeoutMs = 15_000,
+                trimBackground = true,
+                reason = reason,
+            )
+        }
+    }
+}

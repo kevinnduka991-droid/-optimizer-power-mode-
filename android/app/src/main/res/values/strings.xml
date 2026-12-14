@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Optimizer</string>
+    <string name="accessibility_service_label">Optimizer app blocker</string>
+    <string name="accessibility_service_description">Keeps Power Mode honest. When Power Mode is on, apps you did not pick are sent back to the home screen. It reads no screen content, no text and no keystrokes.</string>
+    <string name="power_notification_channel">Power Mode</string>
+    <string name="power_notification_channel_description">Live session status while Power Mode is running.</string>
+</resources>
