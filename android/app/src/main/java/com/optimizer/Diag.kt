@@ -22,7 +22,8 @@ object Diag {
     private const val FILE = "optimizer_state"
     private const val KEY = "diagnostic_log"
     private const val MAX = 200
-    private const val TAG = "Optimizer"
+    @PublishedApi
+    internal const val TAG = "Optimizer"
     private val lock = Any()
 
     fun record(context: Context, event: String, count: Int = 1) {
