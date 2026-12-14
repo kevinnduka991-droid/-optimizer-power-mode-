@@ -33,16 +33,24 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         } catch (_: Throwable) {
             Diag.record(reactContext, "recover_failed")
         }
-        EventBus.attach { event ->
-            reactContext.runOnNativeModulesQueueThread {
+        try {
+            EventBus.attach { event ->
                 try {
-                    reactContext
-                        .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
-                        .emit(event, Arguments.createMap())
+                    reactContext.runOnNativeModulesQueueThread {
+                        try {
+                            reactContext
+                                .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+                                .emit(event, Arguments.createMap())
+                        } catch (_: Throwable) {
+                            // JS context is gone; the next mount reads fresh status.
+                        }
+                    }
                 } catch (_: Throwable) {
-                    // JS context is gone; the next mount reads fresh status.
+                    // Queue unavailable during teardown/startup.
                 }
             }
+        } catch (_: Throwable) {
+            // Event wiring must never crash module init.
         }
     }
 
