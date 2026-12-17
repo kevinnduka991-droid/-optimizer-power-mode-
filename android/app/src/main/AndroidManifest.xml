@@ -59,6 +59,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".CrashActivity"
+            android:label="Optimizer crash"
+            android:exported="false"
+            android:process=":crash" />
+
         <service
             android:name=".blocker.BlockerService"
             android:label="@string/accessibility_service_label"
