@@ -100,9 +100,41 @@ object Diag {
         return out
     }
 
+    private const val LAST_CRASH_KEY = "last_crash"
+
+    fun recordCrash(context: Context, error: Throwable) {
+        try {
+            val msg = (error.javaClass.name + ": " + (error.message ?: "")).take(300)
+            val stack = Log.getStackTraceString(error).take(4000)
+            val payload = JSONObject()
+                .put("at", System.currentTimeMillis())
+                .put("message", msg)
+                .put("stack", stack)
+                .toString()
+            prefs(context).edit().putString(LAST_CRASH_KEY, payload).apply()
+            record(context, "crash:${error.javaClass.simpleName.lowercase()}")
+        } catch (_: Throwable) {
+        }
+    }
+
+    fun lastCrash(context: Context): String? {
+        return try {
+            prefs(context).getString(LAST_CRASH_KEY, null)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    fun clearLastCrash(context: Context) {
+        try {
+            prefs(context).edit().remove(LAST_CRASH_KEY).apply()
+        } catch (_: Throwable) {
+        }
+    }
+
     fun clear(context: Context) {
         synchronized(lock) {
-            prefs(context).edit().remove(KEY).apply()
+            prefs(context).edit().remove(KEY).remove(LAST_CRASH_KEY).apply()
         }
     }
 
