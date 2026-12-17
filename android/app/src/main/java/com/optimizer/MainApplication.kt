@@ -39,25 +39,40 @@ class MainApplication : Application(), ReactApplication {
             val previous = Thread.getDefaultUncaughtExceptionHandler()
             Thread.setDefaultUncaughtExceptionHandler { thread, error ->
                 try {
-                    Diag.record(this, "crash:${error.javaClass.simpleName}")
+                    Diag.recordCrash(this, error)
                 } catch (_: Throwable) {
                 }
-                previous?.uncaughtException(thread, error)
+                try {
+                    val intent = android.content.Intent(this, CrashActivity::class.java)
+                    intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    intent.putExtra("msg", android.util.Log.getStackTraceString(error).take(4000))
+                    startActivity(intent)
+                } catch (_: Throwable) {
+                }
+                try {
+                    previous?.uncaughtException(thread, error)
+                } catch (_: Throwable) {
+                }
+                try { android.os.Process.killProcess(android.os.Process.myPid()) } catch (_: Throwable) {}
+                try { kotlin.system.exitProcess(10) } catch (_: Throwable) {}
             }
         } catch (_: Throwable) {
         }
         try {
             SoLoader.init(this, OpenSourceMergedSoMapping)
         } catch (_: Throwable) {
-            // Fallback: some devices/ABI mixes need the legacy init.
             try {
                 SoLoader.init(this, false)
             } catch (inner: Throwable) {
-                Log.e("Optimizer", "SoLoader init failed", inner)
+                try { Log.e("Optimizer", "SoLoader init failed", inner) } catch (_: Throwable) {}
             }
         }
-        if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
-            load()
+        try {
+            if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
+                load()
+            }
+        } catch (t: Throwable) {
+            try { Diag.recordCrash(this, t) } catch (_: Throwable) {}
         }
     }
 }
