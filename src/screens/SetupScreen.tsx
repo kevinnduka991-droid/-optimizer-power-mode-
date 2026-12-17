@@ -216,7 +216,7 @@ export function SetupScreen({
 
       <View style={styles.footer}>
         <Text style={styles.honest}>
-          No app can promise five hours. Optimizer makes the battery last
+          No app can promise ten hours. Optimizer makes the battery last
           measurably longer and steers toward the target.
         </Text>
         <Pressable onPress={onDiagnostics} accessibilityRole="button">

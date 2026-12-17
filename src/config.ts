@@ -13,7 +13,7 @@
 export const SUPABASE_URL = 'https://YOUR-PROJECT-REF.supabase.co';
 export const SUPABASE_ANON_KEY = 'YOUR-PUBLISHABLE-KEY';
 
-/** The honest promise: steer towards five hours. */
+/** The honest promise: steer towards ten hours. */
 export const TARGET_MINUTES = 600;
 
 /** Kevin's real limit. Enforced here, in Kotlin and in Postgres. */

@@ -377,7 +377,7 @@ check('Preview keeps the counts-only privacy copy', () => {
     ok:
       flat.includes('never records app names') &&
       flat.includes('Counts only') &&
-      flat.includes('No app can promise five hours'),
+      flat.includes('No app can promise ten hours'),
   };
 });
 
