@@ -29,11 +29,6 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
 
     init {
         try {
-            PowerController.recoverIfNeeded(reactContext)
-        } catch (_: Throwable) {
-            Diag.record(reactContext, "recover_failed")
-        }
-        try {
             EventBus.attach { event ->
                 try {
                     reactContext.runOnNativeModulesQueueThread {
@@ -51,6 +46,18 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
             }
         } catch (_: Throwable) {
             // Event wiring must never crash module init.
+        }
+        // Never block/crash module creation on recovery work.
+        try {
+            Thread {
+                try {
+                    PowerController.recoverIfNeeded(reactContext)
+                } catch (_: Throwable) {
+                    Diag.record(reactContext, "recover_failed")
+                }
+            }.start()
+        } catch (_: Throwable) {
+            Diag.record(reactContext, "recover_failed")
         }
     }
 
