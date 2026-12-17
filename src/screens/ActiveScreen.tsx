@@ -21,6 +21,7 @@ interface Props {
   ending: boolean;
   onEnd: () => void;
   onDiagnostics: () => void;
+  onFixBlocker: () => void;
   onFixWriteSettings: () => void;
   onFixBattery: () => void;
 }
@@ -33,6 +34,7 @@ export function ActiveScreen({
   ending,
   onEnd,
   onDiagnostics,
+  onFixBlocker,
   onFixWriteSettings,
   onFixBattery,
 }: Props) {
@@ -100,6 +102,17 @@ export function ActiveScreen({
             Charging — power control is paused while the phone is plugged in.
           </Text>
         </View>
+      ) : null}
+
+      {!status.permissions.accessibility ? (
+        <Pressable onPress={onFixBlocker} style={styles.warnBanner}>
+          <View style={styles.warnDot} />
+          <Text style={styles.warnText}>
+            App blocker is off. Unlisted apps will open until you turn it back
+            on.
+          </Text>
+          <Text style={styles.warnAction}>FIX</Text>
+        </Pressable>
       ) : null}
 
       {!status.permissions.writeSettings ? (

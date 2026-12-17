@@ -1,6 +1,6 @@
 # Battery Optimisation: project backup
 
-Owner: Kevin. Last updated: 13 Dec 2026. Current version: v7 (source zip `optimizer-app-v7.zip`).
+Owner: Kevin. Last updated: 17 Dec 2026. Current version: v7.4 (guided setup flow, versionCode 11).
 
 ---
 
@@ -50,6 +50,8 @@ The biggest gap: **nothing has been run on a real phone yet.** Everything else d
 | v5 | Supabase backend and sync client. Source saved in Supabase. |
 | v6 | `setup.js`: creates the project, installs libraries, patches Android files, configures the phone over adb. |
 | v7 | New UI from Kevin's two reference images. |
+| v7.3 | 10-hour target and universal status-bar insets. |
+| v7.4 | Guided permission setup, honest limited mode, faster permission refresh, blocker debounce fix. |
 
 How we worked: describe idea, check what Android allows, build, show a preview, Kevin reacts, fix. Skills consulted along the way: xlsx (test plan), frontend-design, think-before-coding, error-handling-as-design, security-discipline, performance-and-scaling, observability-by-default, testing-with-discernment, audit, data-modeling-discipline, migration-safety, auth-and-authorization, query-discipline, idempotency-and-side-effects.
 

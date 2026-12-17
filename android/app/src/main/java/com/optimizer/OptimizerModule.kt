@@ -307,6 +307,30 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
     }
 
     @ReactMethod
+    fun openAppInfo(promise: Promise) {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:${reactContext.packageName}"),
+        )
+        val launched = launch(intent) || launch(Intent(Settings.ACTION_SETTINGS))
+        promise.resolve(Arguments.createMap().apply { putBoolean("ok", launched) })
+    }
+
+    @ReactMethod
+    fun openNotificationSettings(promise: Promise) {
+        val direct = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, reactContext.packageName)
+        }
+        val fallback = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:${reactContext.packageName}"),
+        )
+        val launched = launch(direct) || launch(fallback) ||
+            launch(Intent(Settings.ACTION_SETTINGS))
+        promise.resolve(Arguments.createMap().apply { putBoolean("ok", launched) })
+    }
+
+    @ReactMethod
     fun requestNotificationPermission(promise: Promise) {
         try {
             val enabled = notificationsEnabled()
@@ -477,6 +501,6 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
     }
 
     companion object {
-        private const val REQUEST_NOTIFICATIONS = 7710
+        const val REQUEST_NOTIFICATIONS = 7710
     }
 }

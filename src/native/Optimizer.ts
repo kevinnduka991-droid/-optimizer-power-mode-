@@ -24,6 +24,8 @@ interface OptimizerNativeModule {
   openAccessibilitySettings(): Promise<{ok: boolean}>;
   openWriteSettings(): Promise<{ok: boolean}>;
   openBatteryOptimizationSettings(): Promise<{ok: boolean}>;
+  openAppInfo(): Promise<{ok: boolean}>;
+  openNotificationSettings(): Promise<{ok: boolean}>;
   requestNotificationPermission(): Promise<{ok: boolean}>;
   refreshNotificationsSetting(): Promise<{ok: boolean}>;
 }
@@ -165,6 +167,14 @@ export const Optimizer = {
 
   async openBatteryOptimizationSettings(): Promise<void> {
     await requireNative().openBatteryOptimizationSettings();
+  },
+
+  async openAppInfo(): Promise<void> {
+    await requireNative().openAppInfo();
+  },
+
+  async openNotificationSettings(): Promise<void> {
+    await requireNative().openNotificationSettings();
   },
 
   async requestNotificationPermission(): Promise<void> {

@@ -16,6 +16,7 @@ import com.optimizer.Store
  */
 class BlockerService : AccessibilityService() {
     private var lastBlockAt = 0L
+    private var lastBlockedPackage = ""
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -44,11 +45,16 @@ class BlockerService : AccessibilityService() {
         }
 
         // A launch can produce several window events. One trip home is enough.
+        // Suppress rapid repeats from the same package for a little longer so
+        // deep links / redirect activities do not double-count one launch.
         val now = SystemClock.uptimeMillis()
-        if (now - lastBlockAt < 500L) {
+        val sameAppRepeat =
+            packageName == lastBlockedPackage && now - lastBlockAt < 1_500L
+        if (sameAppRepeat || now - lastBlockAt < 400L) {
             return
         }
         lastBlockAt = now
+        lastBlockedPackage = packageName
 
         val wentHome = try {
             performGlobalAction(GLOBAL_ACTION_HOME)

@@ -16,11 +16,13 @@ import type {
   DiagnosticEntry,
   NativeApp,
   OptimizerStatus,
+  PermissionKind,
   ScreenName,
   SessionSummary,
 } from './types';
 
 const SELECTED_KEY = 'optimizer.selected.v1';
+const GUIDE_DISMISSED_KEY = 'optimizer.guide.dismissed.v1';
 const STATUS_EVENT = 'optimizerStatus';
 const BLOCKED_EVENT = 'optimizerBlocked';
 
@@ -29,6 +31,16 @@ function friendly(error: unknown): string {
     return error.message;
   }
   return 'Something went wrong. Open Diagnostics for details.';
+}
+
+function allPermissionsOn(status: OptimizerStatus | null): boolean {
+  const permissions = status?.permissions;
+  return Boolean(
+    permissions?.accessibility &&
+      permissions.writeSettings &&
+      permissions.batteryOptimizationIgnored &&
+      permissions.notifications,
+  );
 }
 
 export interface OptimizerApi {
@@ -48,9 +60,10 @@ export interface OptimizerApi {
   setScreen: (screen: ScreenName) => void;
   refresh: () => Promise<void>;
   toggleApp: (packageName: string) => Promise<void>;
-  requestPermission: (
-    kind: 'accessibility' | 'writeSettings' | 'battery' | 'notifications',
-  ) => Promise<void>;
+  requestPermission: (kind: PermissionKind) => Promise<void>;
+  openAppInfo: () => Promise<void>;
+  openNotificationSettings: () => Promise<void>;
+  dismissGuide: () => Promise<void>;
   start: () => Promise<void>;
   end: () => Promise<void>;
   openDiagnostics: () => void;
@@ -80,6 +93,7 @@ export function useOptimizer(): OptimizerApi {
   const screenRef = useRef<ScreenName>('boot');
   const diagOriginRef = useRef<ScreenName>('setup');
   const selectedRef = useRef<string[]>([]);
+  const guideDismissedRef = useRef(false);
   const lastSampleAtRef = useRef(0);
   const mountedRef = useRef(true);
 
@@ -142,9 +156,20 @@ export function useOptimizer(): OptimizerApi {
         }
         if (
           screenRef.current === 'setup' ||
-          screenRef.current === 'boot'
+          screenRef.current === 'boot' ||
+          screenRef.current === 'guide'
         ) {
           setScreen('active');
+        }
+      } else if (
+        screenRef.current === 'setup' ||
+        screenRef.current === 'picker'
+      ) {
+        const needsGuide =
+          !allPermissionsOn(next) &&
+          (!next.permissions.accessibility || !guideDismissedRef.current);
+        if (needsGuide) {
+          setScreen('guide');
         }
       }
       setError(null);
@@ -162,11 +187,13 @@ export function useOptimizer(): OptimizerApi {
       return;
     }
     try {
-      const [nextStatus, installed, storedRaw] = await Promise.all([
-        Optimizer.getStatus(),
-        Optimizer.listInstalledApps(),
-        AsyncStorage.getItem(SELECTED_KEY),
-      ]);
+      const [nextStatus, installed, storedRaw, guideDismissedRaw] =
+        await Promise.all([
+          Optimizer.getStatus(),
+          Optimizer.listInstalledApps(),
+          AsyncStorage.getItem(SELECTED_KEY),
+          AsyncStorage.getItem(GUIDE_DISMISSED_KEY),
+        ]);
       if (!mountedRef.current) {
         return;
       }
@@ -188,6 +215,7 @@ export function useOptimizer(): OptimizerApi {
       setSelected(stored);
       setApps(installed);
       setStatus(nextStatus);
+      guideDismissedRef.current = guideDismissedRaw === '1';
 
       if (nextStatus.active) {
         lastSampleAtRef.current = 0;
@@ -198,7 +226,13 @@ export function useOptimizer(): OptimizerApi {
       }
 
       await Optimizer.setWhitelist(stored);
-      setScreen(nextStatus.active ? 'active' : 'setup');
+      const needsGuide =
+        !nextStatus.active &&
+        !allPermissionsOn(nextStatus) &&
+        (!nextStatus.permissions.accessibility || !guideDismissedRef.current);
+      setScreen(
+        nextStatus.active ? 'active' : needsGuide ? 'guide' : 'setup',
+      );
 
       const [entries, state, info] = await Promise.all([
         Optimizer.getDiagnostics(),
@@ -248,6 +282,18 @@ export function useOptimizer(): OptimizerApi {
       appState.remove();
     };
   }, [refresh, refreshDiagnostics]);
+
+  // While the guided setup is visible, poll faster so permissions update as
+  // soon as the user returns from an Android settings screen.
+  useEffect(() => {
+    if (screen !== 'guide' || !isNativeAvailable) {
+      return undefined;
+    }
+    const interval = setInterval(() => {
+      void refresh();
+    }, 1_200);
+    return () => clearInterval(interval);
+  }, [refresh, screen]);
 
   // Periodic diagnostics + sample upload while a session is running.
   useEffect(() => {
@@ -320,6 +366,10 @@ export function useOptimizer(): OptimizerApi {
           await Optimizer.requestNotificationPermission();
           await Optimizer.refreshNotificationsSetting();
           await refresh();
+          // Fallback if the Android permission callback is delayed.
+          setTimeout(() => {
+            void refresh();
+          }, 700);
         }
       } catch (err) {
         setError(friendly(err));
@@ -327,6 +377,32 @@ export function useOptimizer(): OptimizerApi {
     },
     [refresh],
   );
+
+  const openAppInfo = useCallback(async () => {
+    try {
+      await Optimizer.openAppInfo();
+    } catch (err) {
+      setError(friendly(err));
+    }
+  }, []);
+
+  const openNotificationSettings = useCallback(async () => {
+    try {
+      await Optimizer.openNotificationSettings();
+    } catch (err) {
+      setError(friendly(err));
+    }
+  }, []);
+
+  const dismissGuide = useCallback(async () => {
+    guideDismissedRef.current = true;
+    try {
+      await AsyncStorage.setItem(GUIDE_DISMISSED_KEY, '1');
+    } catch {
+      // The session still works without the preference.
+    }
+    setScreen('setup');
+  }, [setScreen]);
 
   const start = useCallback(async () => {
     if (starting) {
@@ -336,8 +412,8 @@ export function useOptimizer(): OptimizerApi {
     try {
       const current = await Optimizer.getStatus();
       if (!current.permissions.accessibility) {
-        setNotice('Turn on the Optimizer blocker before starting.');
-        setScreen('setup');
+        setNotice('Turn on the Optimizer blocker in guided setup before starting.');
+        setScreen('guide');
         return;
       }
       if (selectedRef.current.length === 0) {
@@ -429,6 +505,8 @@ export function useOptimizer(): OptimizerApi {
       setScreen('active');
     } else if (origin === 'summary') {
       setScreen('summary');
+    } else if (origin === 'guide') {
+      setScreen('guide');
     } else {
       setScreen('setup');
     }
@@ -471,8 +549,8 @@ export function useOptimizer(): OptimizerApi {
 
   const finishSummary = useCallback(() => {
     setSummary(null);
-    setScreen('setup');
-  }, [setScreen]);
+    setScreen(status?.permissions.accessibility ? 'setup' : 'guide');
+  }, [setScreen, status?.permissions.accessibility]);
 
   const dismissNotice = useCallback(() => setNotice(null), []);
 
@@ -494,6 +572,9 @@ export function useOptimizer(): OptimizerApi {
     refresh,
     toggleApp,
     requestPermission,
+    openAppInfo,
+    openNotificationSettings,
+    dismissGuide,
     start,
     end,
     openDiagnostics,

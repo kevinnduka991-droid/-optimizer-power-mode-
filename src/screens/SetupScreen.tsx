@@ -18,9 +18,7 @@ interface Props {
   onPick: () => void;
   onStart: () => void;
   onDiagnostics: () => void;
-  onPermission: (
-    kind: 'accessibility' | 'writeSettings' | 'battery' | 'notifications',
-  ) => void;
+  onOpenGuide: () => void;
 }
 
 const DOT_COUNT = 30;
@@ -28,35 +26,18 @@ const DOT_MINUTES = Math.max(1, Math.ceil(TARGET_MINUTES / DOT_COUNT));
 const TARGET_LABEL = formatDuration(TARGET_MINUTES).replace(' 00m', '');
 
 const PERMISSIONS = [
-  {
-    key: 'accessibility' as const,
-    title: 'App blocker',
-    detail: 'Sends apps you did not pick back home. Reads no screen content.',
-    action: 'Enable',
-    required: true,
-  },
-  {
-    key: 'writeSettings' as const,
-    title: 'Screen control',
-    detail: 'Lets Power Mode dim the screen and shorten the timeout.',
-    action: 'Allow',
-    required: false,
-  },
-  {
-    key: 'battery' as const,
-    title: 'Stay awake',
-    detail: 'Asks Android not to kill the session in the background.',
-    action: 'Allow',
-    required: false,
-  },
-  {
-    key: 'notifications' as const,
-    title: 'Session status',
-    detail: 'Shows a quiet live notification and the result at the end.',
-    action: 'Allow',
-    required: false,
-  },
+  {key: 'accessibility' as const, title: 'App blocker'},
+  {key: 'writeSettings' as const, title: 'Screen control'},
+  {key: 'battery' as const, title: 'Stay awake'},
+  {key: 'notifications' as const, title: 'Session status'},
 ];
+
+function joinTitles(items: string[]): string {
+  if (items.length <= 1) {
+    return items[0] ?? '';
+  }
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
 
 export function SetupScreen({
   status,
@@ -66,7 +47,7 @@ export function SetupScreen({
   onPick,
   onStart,
   onDiagnostics,
-  onPermission,
+  onOpenGuide,
 }: Props) {
   const permissions = status?.permissions;
   const values: Record<string, boolean> = {
@@ -75,7 +56,11 @@ export function SetupScreen({
     battery: permissions?.batteryOptimizationIgnored ?? false,
     notifications: permissions?.notifications ?? false,
   };
-  const done = PERMISSIONS.filter(item => values[item.key]).length;
+  const missing = PERMISSIONS.filter(item => !values[item.key]).map(
+    item => item.title,
+  );
+  const done = PERMISSIONS.length - missing.length;
+  const allAccess = missing.length === 0;
   const selectedApps = apps.filter(app => selected.includes(app.packageName));
   const canStart =
     Boolean(permissions?.accessibility) && selected.length > 0 && !starting;
@@ -102,52 +87,44 @@ export function SetupScreen({
         </Text>
       </View>
 
-      <Panel title="System access" right={`${done} / 4 ON`} accent={colors.orange}>
-        {PERMISSIONS.map((item, index) => {
-          const on = values[item.key] ?? false;
-          return (
-            <Pressable
-              key={item.key}
-              onPress={() => onPermission(item.key)}
-              accessibilityRole="button"
-              accessibilityLabel={`${item.title}: ${on ? 'on' : 'needs access'}`}
-              style={({pressed}) => [
-                styles.permission,
-                index === PERMISSIONS.length - 1 && styles.permissionLast,
-                pressed && styles.pressed,
-              ]}>
-              <View
-                style={[
-                  styles.statusDot,
-                  {backgroundColor: on ? colors.lime : colors.lineBright},
-                ]}>
-                {on ? <Text style={styles.check}>✓</Text> : null}
-              </View>
-              <View style={styles.permissionText}>
-                <View style={styles.permissionTitleRow}>
-                  <Text style={styles.permissionTitle}>{item.title}</Text>
-                  {item.required && !on ? (
-                    <Text style={styles.required}>REQUIRED</Text>
-                  ) : null}
-                </View>
-                <Text style={styles.permissionDetail}>{item.detail}</Text>
-              </View>
-              <View
-                style={[
-                  styles.permissionAction,
-                  on && styles.permissionActionDone,
-                ]}>
-                <Text
-                  style={[
-                    styles.permissionActionText,
-                    on && {color: colors.muted},
-                  ]}>
-                  {on ? 'ON' : item.action}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
+      <Panel
+        title="System access"
+        right={`${done} / 4 ON`}
+        accent={allAccess ? colors.lime : colors.orange}>
+        {allAccess ? (
+          <View style={styles.accessReady}>
+            <View style={styles.accessCheck}>
+              <Text style={styles.accessCheckText}>✓</Text>
+            </View>
+            <View style={styles.accessText}>
+              <Text style={styles.accessTitle}>Everything is on</Text>
+              <Text style={styles.accessDetail}>
+                Blocker, screen control, background session and notifications
+                are ready.
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <View>
+            <Text style={styles.accessTitle}>
+              {done === 0
+                ? 'Permissions are off.'
+                : 'Some access is still off.'}
+            </Text>
+            <Text style={styles.accessDetail}>
+              {done === 0
+                ? 'Power Mode cannot block apps or manage the battery until setup is complete.'
+                : `Missing: ${joinTitles(missing)}.`}
+            </Text>
+            <PrimaryButton
+              label="Open guided setup"
+              variant="orange"
+              small
+              onPress={onOpenGuide}
+              style={{marginTop: 14}}
+            />
+          </View>
+        )}
       </Panel>
 
       <Panel title="The plan" right="ONE TAP">
@@ -201,11 +178,16 @@ export function SetupScreen({
           loading={starting}
         />
         {!permissions?.accessibility ? (
-          <Text style={styles.startHint}>
-            Turn on the app blocker above before starting.
+          <Text style={[styles.startHint, styles.startHintWarn]}>
+            Turn on the app blocker in guided setup before starting.
           </Text>
         ) : selected.length === 0 ? (
           <Text style={styles.startHint}>Pick at least one app first.</Text>
+        ) : !allAccess ? (
+          <Text style={[styles.startHint, styles.startHintWarn]}>
+            Limited mode: {joinTitles(missing).toLowerCase()}{' '}
+            {missing.length === 1 ? 'is' : 'are'} off.
+          </Text>
         ) : (
           <Text style={styles.startHint}>
             {selected.length} app{selected.length === 1 ? '' : 's'} allowed.
@@ -271,78 +253,39 @@ const styles = StyleSheet.create({
     marginTop: 14,
     maxWidth: 340,
   },
-  permission: {
+  accessReady: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 13,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
   },
-  permissionLast: {
-    borderBottomWidth: 0,
-    paddingBottom: 4,
-  },
-  statusDot: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+  accessCheck: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.lime,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
-  check: {
+  accessCheckText: {
     color: colors.bg,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '900',
     marginTop: -1,
   },
-  permissionText: {
+  accessText: {
     flex: 1,
-    paddingRight: 10,
   },
-  permissionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 2,
-  },
-  permissionTitle: {
+  accessTitle: {
     fontSize: 14,
+    lineHeight: 19,
     fontWeight: '700',
     color: colors.text,
   },
-  required: {
-    fontFamily: mono,
-    fontSize: 8,
-    letterSpacing: 1,
-    color: colors.orange,
-    marginLeft: 8,
-    borderWidth: 1,
-    borderColor: `${colors.orange}55`,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 4,
-  },
-  permissionDetail: {
-    fontSize: 11.5,
-    lineHeight: 16,
+  accessDetail: {
+    fontSize: 12,
+    lineHeight: 17,
     color: colors.muted,
-  },
-  permissionAction: {
-    borderWidth: 1,
-    borderColor: colors.lineBright,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  permissionActionDone: {
-    borderColor: 'transparent',
-  },
-  permissionActionText: {
-    fontFamily: mono,
-    fontSize: 9,
-    letterSpacing: 0.8,
-    color: colors.textSoft,
-    textTransform: 'uppercase',
+    marginTop: 2,
   },
   stats: {
     flexDirection: 'row',
@@ -407,6 +350,9 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingHorizontal: 12,
   },
+  startHintWarn: {
+    color: colors.orange,
+  },
   footer: {
     paddingHorizontal: 20,
     paddingTop: 22,
@@ -427,8 +373,5 @@ const styles = StyleSheet.create({
     color: colors.lime,
     marginTop: 16,
     textTransform: 'uppercase',
-  },
-  pressed: {
-    opacity: 0.75,
   },
 });

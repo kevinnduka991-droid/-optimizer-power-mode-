@@ -25,6 +25,21 @@ class MainActivity : ReactActivity() {
     override fun createReactActivityDelegate(): ReactActivityDelegate =
         DefaultReactActivityDelegate(this, mainComponentName, false)
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == OptimizerModule.REQUEST_NOTIFICATIONS) {
+            try {
+                EventBus.emit("optimizerStatus")
+            } catch (_: Throwable) {
+                // UI refresh is best-effort.
+            }
+        }
+    }
+
     private fun showLastCrashIfAny() {
         try {
             val crash = Diag.lastCrash(this) ?: return

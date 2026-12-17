@@ -1,5 +1,11 @@
 export type PowerLevel = 'full' | 'balanced' | 'saver' | 'critical';
 
+export type PermissionKind =
+  | 'accessibility'
+  | 'writeSettings'
+  | 'battery'
+  | 'notifications';
+
 export interface PolicyDecision {
   level: PowerLevel;
   /** 0-255, the value written to Settings.System.SCREEN_BRIGHTNESS. */
@@ -76,6 +82,7 @@ export interface SessionSummary {
 
 export type ScreenName =
   | 'boot'
+  | 'guide'
   | 'setup'
   | 'picker'
   | 'active'

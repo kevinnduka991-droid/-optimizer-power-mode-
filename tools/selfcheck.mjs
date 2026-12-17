@@ -76,6 +76,7 @@ heading('Project files');
   ['package.json', 'package.json'],
   ['React Native entry', 'index.js'],
   ['App root', 'src/App.tsx'],
+  ['Guided setup', 'src/screens/SetupGuide.tsx'],
   ['Controller', 'src/useOptimizer.ts'],
   ['Native bridge', 'src/native/Optimizer.ts'],
   ['Sync client', 'src/sync/SyncClient.ts'],

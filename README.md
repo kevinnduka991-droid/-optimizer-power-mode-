@@ -4,7 +4,7 @@ An Android app that keeps a phone alive for longer. Pick up to **six apps**, tur
 
 The target is ten hours. **No app can guarantee ten hours.** The real promise is: make the battery last measurably longer, and steer towards the target. Publish measured results, never a promised number of hours.
 
-Version: **v7**. Android only. It reads no screen content and stores no app names in telemetry.
+Version: **v7.4**. Android only. It reads no screen content and stores no app names in telemetry.
 
 ---
 

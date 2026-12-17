@@ -12,6 +12,7 @@ import {ActiveScreen} from './screens/ActiveScreen';
 import {BootScreen, UnsupportedScreen} from './screens/BootScreen';
 import {DiagnosticsScreen} from './screens/DiagnosticsScreen';
 import {PickerScreen} from './screens/PickerScreen';
+import {SetupGuide} from './screens/SetupGuide';
 import {SetupScreen} from './screens/SetupScreen';
 import {SummaryScreen} from './screens/SummaryScreen';
 import {colors} from './theme';
@@ -37,6 +38,9 @@ export default function App() {
     refresh,
     toggleApp,
     requestPermission,
+    openAppInfo,
+    openNotificationSettings,
+    dismissGuide,
     start,
     end,
     openDiagnostics,
@@ -96,8 +100,22 @@ export default function App() {
         ending={ending}
         onEnd={() => void end()}
         onDiagnostics={openDiagnostics}
+        onFixBlocker={() => void requestPermission('accessibility')}
         onFixWriteSettings={() => void requestPermission('writeSettings')}
         onFixBattery={() => void requestPermission('battery')}
+      />
+    );
+  } else if (screen === 'guide') {
+    body = (
+      <SetupGuide
+        status={status}
+        selectedCount={selected.length}
+        onPermission={kind => void requestPermission(kind)}
+        onOpenAppInfo={() => void openAppInfo()}
+        onOpenNotificationSettings={() => void openNotificationSettings()}
+        onContinue={() => setScreen(selected.length > 0 ? 'setup' : 'picker')}
+        onSkipLimited={() => void dismissGuide()}
+        onDiagnostics={openDiagnostics}
       />
     );
   } else if (screen === 'diagnostics') {
@@ -125,7 +143,7 @@ export default function App() {
         onPick={() => setScreen('picker')}
         onStart={() => void start()}
         onDiagnostics={openDiagnostics}
-        onPermission={kind => void requestPermission(kind)}
+        onOpenGuide={() => setScreen('guide')}
       />
     );
   }
