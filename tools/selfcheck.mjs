@@ -109,12 +109,12 @@ check('package.json parses and has scripts', () => {
   return {ok: true, detail: `v${pkg.version}`};
 });
 
-check('MAX_APPS is 6 and TARGET_MINUTES is 300', () => {
+check('MAX_APPS is 6 and TARGET_MINUTES is 600', () => {
   const config = read('src/config.ts');
   const apps = Number((config.match(/MAX_APPS\s*=\s*(\d+)/) || [])[1]);
   const target = Number((config.match(/TARGET_MINUTES\s*=\s*(\d+)/) || [])[1]);
   return {
-    ok: apps === 6 && target === 300,
+    ok: apps === 6 && target === 600,
     detail: `MAX_APPS=${apps}, TARGET_MINUTES=${target}`,
   };
 });
