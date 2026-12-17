@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect} from 'react';
 import {
   BackHandler,
+  Platform,
   SafeAreaView,
   StatusBar,
   StyleSheet,
@@ -129,12 +130,19 @@ export default function App() {
     );
   }
 
+  const topInset =
+    Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0;
+
   return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.bg} />
+    <SafeAreaView style={[styles.root, {paddingTop: topInset}]}>
+      <StatusBar
+        translucent={false}
+        barStyle="light-content"
+        backgroundColor={colors.bg}
+      />
       <View style={styles.content}>{body}</View>
       {error || notice ? (
-        <View style={styles.bannerHost} pointerEvents="box-none">
+        <View style={[styles.bannerHost, {top: topInset + 8}]} pointerEvents="box-none">
           {error ? (
             <Banner
               message={error}
