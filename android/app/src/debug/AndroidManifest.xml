@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!--
+      Debug builds load the JS bundle from the local Metro server over HTTP.
+      The main manifest keeps cleartext disabled for release builds. The debug
+      network config below allows cleartext only for localhost / the emulator
+      host alias, never for the wider internet.
+    -->
+    <application
+        android:networkSecurityConfig="@xml/network_security_config_debug"
+        android:usesCleartextTraffic="true"
+        tools:replace="android:usesCleartextTraffic" />
+</manifest>

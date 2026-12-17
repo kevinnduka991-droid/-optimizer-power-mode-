@@ -89,6 +89,7 @@ Other deliverables: `optimizer-test-plan.xlsx` (9 v8 on-phone tests, setup steps
 | 17 | An auto-started native session could abandon a healthy cloud row when JS re-syncs status. | `SyncClient.startSession` reuses a pending record with the same `startedAt` (and retries flush); `useOptimizer` detects native active sessions and queues sync once per `startedAt`; shared local-state load prevents races. |
 | 18 | `LicenseManager` reads `BuildConfig.DEBUG`, but AGP can omit BuildConfig generation unless enabled. | Added `buildFeatures { buildConfig true }` in `android/app/build.gradle`; release stays locked, debug bypasses. |
 | 19 | Stale v7 copy could mislead users about app lists and exact auto-start. | Updated strings, setup/test plan/README/AGENTS to v8; auto-start label shows the actual start level and diagnostics distinguishes watcher paused vs running; preview copy says payments are not connected. |
+| 20 | Debug APK could not load JS from Metro on the phone: `usesCleartextTraffic="false"` in the main manifest blocked cleartext to `localhost`. | Added a debug-only manifest plus network config allowing cleartext only for `localhost`, `127.0.0.1` and `10.0.2.2`; release keeps cleartext off. CI rerun and debug phone test pending. |
 
 Platform limits we accepted:
 - **Android only.** iOS does not allow one app to block others.

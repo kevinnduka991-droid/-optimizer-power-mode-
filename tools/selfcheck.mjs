@@ -86,6 +86,8 @@ heading('Project files');
   ['Native bridge', 'src/native/Optimizer.ts'],
   ['Sync client', 'src/sync/SyncClient.ts'],
   ['Android manifest', 'android/app/src/main/AndroidManifest.xml'],
+  ['Debug manifest', 'android/app/src/debug/AndroidManifest.xml'],
+  ['Debug network config', 'android/app/src/debug/res/xml/network_security_config_debug.xml'],
   ['Gradle wrapper', 'android/gradlew'],
   ['Gradle wrapper jar', 'android/gradle/wrapper/gradle-wrapper.jar'],
   ['Blocker service', `${JAVA}/blocker/BlockerService.kt`],
@@ -330,6 +332,24 @@ check('Required permissions are declared', () => {
   return {
     ok: missing.length === 0 && !manifest.includes('SYSTEM_ALERT_WINDOW'),
     detail: missing.length ? `missing: ${missing.join(', ')}` : 'no overlay permission needed',
+  };
+});
+
+check('Debug reaches Metro over localhost while release keeps cleartext off', () => {
+  const main = read('android/app/src/main/AndroidManifest.xml');
+  const debug = read('android/app/src/debug/AndroidManifest.xml');
+  const config = read('android/app/src/debug/res/xml/network_security_config_debug.xml');
+  return {
+    ok:
+      main.includes('android:usesCleartextTraffic="false"') &&
+      !main.includes('networkSecurityConfig') &&
+      debug.includes('network_security_config_debug') &&
+      debug.includes('tools:replace="android:usesCleartextTraffic"') &&
+      config.includes('<base-config cleartextTrafficPermitted="false" />') &&
+      config.includes('<domain-config cleartextTrafficPermitted="true">') &&
+      config.includes('<domain includeSubdomains="false">localhost</domain>') &&
+      config.includes('<domain includeSubdomains="false">10.0.2.2</domain>'),
+    detail: 'debug localhost only; release cleartext disabled',
   };
 });
 
