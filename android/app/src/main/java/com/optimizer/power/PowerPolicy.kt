@@ -35,7 +35,7 @@ data class PolicyDecision(
  * observed drain with the time left in the session, not a fixed table.
  */
 object PowerPolicy {
-    const val TARGET_MINUTES = 300
+    const val TARGET_MINUTES = 600
     const val MAX_BRIGHTNESS = 255
 
     fun estimateRemainingMinutes(input: PolicyInput): Int {
