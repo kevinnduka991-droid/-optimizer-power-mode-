@@ -9,6 +9,7 @@ import com.facebook.react.ReactNativeHost
 import com.facebook.react.ReactPackage
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.facebook.react.defaults.DefaultReactNativeHost
+import com.facebook.react.soloader.OpenSourceMergedSoMapping
 import com.facebook.soloader.SoLoader
 
 class MainApplication : Application(), ReactApplication {
@@ -60,13 +61,17 @@ class MainApplication : Application(), ReactApplication {
             }
         } catch (_: Throwable) {
         }
-        // Use the safest init path. OpenSourceMergedSoMapping can cause native
-        // crashes on some devices/ABI mixes; the plain init is slower but reliable.
         try {
-            SoLoader.init(this, false)
+            SoLoader.init(this, OpenSourceMergedSoMapping)
         } catch (t: Throwable) {
             try { Diag.recordCrash(this, t) } catch (_: Throwable) {}
-            try { Log.e("Optimizer", "SoLoader init failed", t) } catch (_: Throwable) {}
+            try { Log.e("Optimizer", "SoLoader merged init failed, retrying", t) } catch (_: Throwable) {}
+            try {
+                SoLoader.init(this, false)
+            } catch (inner: Throwable) {
+                try { Diag.recordCrash(this, inner) } catch (_: Throwable) {}
+                try { Log.e("Optimizer", "SoLoader init failed", inner) } catch (_: Throwable) {}
+            }
         }
         // New architecture is disabled for this app; do not load it.
     }
