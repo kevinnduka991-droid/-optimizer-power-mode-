@@ -60,7 +60,7 @@ object Store {
         return SessionState(
             startedAt = started,
             startLevel = p.getInt(KEY_START_LEVEL, 100),
-            targetMinutes = p.getInt(KEY_TARGET, 300).coerceIn(1, 720),
+            targetMinutes = p.getInt(KEY_TARGET, 600).coerceIn(1, 720),
         )
     }
 
