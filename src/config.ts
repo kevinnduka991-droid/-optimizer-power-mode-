@@ -14,7 +14,7 @@ export const SUPABASE_URL = 'https://YOUR-PROJECT-REF.supabase.co';
 export const SUPABASE_ANON_KEY = 'YOUR-PUBLISHABLE-KEY';
 
 /** The honest promise: steer towards five hours. */
-export const TARGET_MINUTES = 300;
+export const TARGET_MINUTES = 600;
 
 /** Kevin's real limit. Enforced here, in Kotlin and in Postgres. */
 export const MAX_APPS = 6;
