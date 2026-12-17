@@ -25,7 +25,12 @@ export interface OptimizerStatus {
   batteryLevel: number;
   charging: boolean;
   startLevel: number | null;
-  allowedAppCount: number;
+  autoStarted: boolean;
+  recentAppCount: number;
+  recentWindowMinutes: number;
+  autoStartLevel: number;
+  autoStartSuppressed: boolean;
+  watcherRunning: boolean;
   blockedCount: number;
   trimmedCount: number;
   policy: PolicyDecision;
@@ -37,11 +42,13 @@ export interface OptimizerStatus {
   };
 }
 
-export interface NativeApp {
-  packageName: string;
-  label: string;
-  /** data:image/png;base64,... or null when an icon cannot be read. */
-  icon: string | null;
+export interface LicenseState {
+  unlocked: boolean;
+  debugBypass: boolean;
+  provider: string;
+  providerConnected: boolean;
+  priceLabel: string | null;
+  message: string;
 }
 
 export interface DiagnosticEntry {
@@ -65,10 +72,6 @@ export interface DeviceInfo {
   apiLevel: number;
 }
 
-export interface SelectedApp extends NativeApp {
-  selected: boolean;
-}
-
 export interface SessionSummary {
   startedAt: number;
   endedAt: number;
@@ -76,15 +79,16 @@ export interface SessionSummary {
   endLevel: number;
   durationMinutes: number;
   targetMinutes: number;
-  allowedAppCount: number;
+  recentAppCount: number;
   blockedCount: number;
+  autoStarted: boolean;
 }
 
 export type ScreenName =
   | 'boot'
+  | 'paywall'
   | 'guide'
   | 'setup'
-  | 'picker'
   | 'active'
   | 'diagnostics'
   | 'summary'

@@ -28,6 +28,9 @@ object AppCatalog {
     @Volatile
     private var allowedCache: Pair<Long, Set<String>>? = null
 
+    @Volatile
+    private var launchableCache: Pair<Long, Set<String>>? = null
+
     /**
      * Only launchable apps: no QUERY_ALL_PACKAGES, no access to private data.
      */
@@ -73,6 +76,91 @@ object AppCatalog {
         }
         apps.sortBy { it.label.lowercase() }
         return apps.take(400)
+    }
+
+    /** True only for packages with a launcher icon (normal user apps). */
+    fun isLaunchable(context: Context, packageName: String): Boolean {
+        if (packageName.isBlank()) {
+            return false
+        }
+        val now = System.currentTimeMillis()
+        val cached = launchableCache
+        if (cached != null && now - cached.first < CACHE_MS) {
+            return cached.second.contains(packageName)
+        }
+        synchronized(lock) {
+            val again = launchableCache
+            if (again != null && now - again.first < CACHE_MS) {
+                return again.second.contains(packageName)
+            }
+            val set = buildLaunchableSet(context)
+            launchableCache = now to set
+            return set.contains(packageName)
+        }
+    }
+
+    private fun buildLaunchableSet(context: Context): Set<String> {
+        val pm = context.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val resolved = try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0L))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(intent, 0)
+            }
+        } catch (_: Throwable) {
+            emptyList()
+        }
+        val out = HashSet<String>(resolved.size)
+        for (info in resolved) {
+            info.activityInfo?.packageName?.takeIf { it.isNotBlank() }?.let(out::add)
+        }
+        return out
+    }
+
+    /** Input methods, System UI and permission dialogs can appear over apps. */
+    fun isSystemOverlay(context: Context, packageName: String): Boolean {
+        if (packageName.isBlank()) {
+            return true
+        }
+        if (packageName == "android" || packageName == "com.android.systemui") {
+            return true
+        }
+        if (packageName == "com.android.permissioncontroller" ||
+            packageName == "com.google.android.permissioncontroller" ||
+            packageName == "com.android.packageinstaller" ||
+            packageName == "com.google.android.packageinstaller"
+        ) {
+            return true
+        }
+        return isInputMethod(context, packageName)
+    }
+
+    private fun isInputMethod(context: Context, packageName: String): Boolean {
+        try {
+            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE)
+                as? InputMethodManager
+            if (imm?.enabledInputMethodList?.any { it.packageName == packageName } == true) {
+                return true
+            }
+        } catch (_: Throwable) {
+            // Fall through to the secure default.
+        }
+        return try {
+            val defaultIme = Settings.Secure.getString(
+                context.contentResolver,
+                Settings.Secure.DEFAULT_INPUT_METHOD,
+            )
+            defaultIme?.substringBefore('/') == packageName
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun isLauncher(context: Context, packageName: String): Boolean {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        return resolveDefault(context, home) == packageName
     }
 
     fun isAccessibilityEnabled(context: Context): Boolean {

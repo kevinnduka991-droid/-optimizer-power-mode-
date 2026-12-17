@@ -2,7 +2,9 @@ package com.optimizer
 
 import android.Manifest
 import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
@@ -13,16 +15,19 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
-import com.facebook.react.bridge.ReadableArray
-import com.facebook.react.bridge.WritableArray
 import com.facebook.react.bridge.WritableMap
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.optimizer.blocker.AppCatalog
+import com.optimizer.license.LicenseManager
+import com.optimizer.license.LicenseState
+import com.optimizer.power.AutoStartController
+import com.optimizer.power.AutoStartPolicy
 import com.optimizer.power.PolicyDecision
 import com.optimizer.power.PowerController
 import com.optimizer.power.PowerLevel
 import com.optimizer.power.PowerPolicy
 import com.optimizer.power.PowerService
+import com.optimizer.power.UsagePolicy
 
 class OptimizerModule(private val reactContext: ReactApplicationContext) :
     ReactContextBaseJavaModule(reactContext) {
@@ -47,13 +52,18 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         } catch (_: Throwable) {
             // Event wiring must never crash module init.
         }
-        // Never block/crash module creation on recovery work.
+        // Never block/crash module creation on recovery or watcher work.
         try {
             Thread {
                 try {
                     PowerController.recoverIfNeeded(reactContext)
                 } catch (_: Throwable) {
                     Diag.record(reactContext, "recover_failed")
+                }
+                try {
+                    AutoStartController.sync(reactContext)
+                } catch (_: Throwable) {
+                    Diag.record(reactContext, "watcher_sync_failed")
                 }
             }.start()
         } catch (_: Throwable) {
@@ -81,6 +91,13 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
     @ReactMethod
     fun getStatus(promise: Promise) {
         try {
+            // The app is in the foreground here, so this is a safe moment to
+            // make sure the 30% watcher is alive if it is allowed to run.
+            try {
+                AutoStartController.sync(reactContext)
+            } catch (_: Throwable) {
+                // Never let watcher startup break status reads.
+            }
             promise.resolve(statusMap())
         } catch (t: Throwable) {
             Diag.record(reactContext, "status_failed")
@@ -89,74 +106,49 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
     }
 
     @ReactMethod
-    fun listInstalledApps(promise: Promise) {
-        Thread {
-            try {
-                val apps = AppCatalog.launchableApps(reactContext)
-                val array = Arguments.createArray()
-                for (app in apps) {
-                    array.pushMap(
-                        Arguments.createMap().apply {
-                            putString("packageName", app.packageName)
-                            putString("label", app.label)
-                            if (app.icon != null) {
-                                putString("icon", app.icon)
-                            } else {
-                                putNull("icon")
-                            }
-                        },
-                    )
-                }
-                promise.resolve(array)
-            } catch (t: Throwable) {
-                Diag.record(reactContext, "list_apps_failed")
-                promise.reject("list_apps_failed", t.message, t)
-            }
-        }.start()
-    }
-
-    @ReactMethod
-    fun setWhitelist(packages: ReadableArray, promise: Promise) {
-        try {
-            val list = ArrayList<String>(packages.size())
-            for (index in 0 until packages.size()) {
-                packages.getString(index)?.let { list.add(it) }
-            }
-            Store.setWhitelist(reactContext, list)
-            val count = Store.whitelist(reactContext).size
-            Diag.record(reactContext, "whitelist_set", count)
-            promise.resolve(Arguments.createMap().apply { putInt("count", count) })
-        } catch (t: Throwable) {
-            Diag.record(reactContext, "whitelist_failed")
-            promise.reject("whitelist_failed", t.message, t)
-        }
-    }
-
-    @ReactMethod
     fun startSession(targetMinutes: Double, promise: Promise) {
         try {
             if (Store.isActive(reactContext)) {
-                PowerService.start(reactContext)
+                AutoStartController.sync(reactContext)
                 promise.resolve(statusMap())
+                return
+            }
+            if (!LicenseManager.isUnlocked(reactContext)) {
+                Diag.record(reactContext, "session_start_locked")
+                promise.reject(
+                    "locked",
+                    "Unlock Optimizer with a one-time purchase before starting.",
+                )
                 return
             }
             if (!AppCatalog.isAccessibilityEnabled(reactContext)) {
                 promise.reject("blocker_off", "Turn on the Optimizer blocker first")
                 return
             }
-            if (Store.whitelist(reactContext).isEmpty()) {
-                promise.reject("no_apps", "Pick at least one app first")
+
+            val reading = readBattery()
+            if (reading == null) {
+                Diag.record(reactContext, "battery_read_failed")
+                promise.reject(
+                    "battery_unavailable",
+                    "Could not read the battery level. Try again.",
+                )
                 return
             }
-
-            val (level, charging) = readBattery()
+            val (level, charging) = reading
             val snapshot = PowerController.snapshot(reactContext)
             if (snapshot != null) {
                 Store.saveSnapshot(reactContext, snapshot)
             } else {
                 Diag.record(reactContext, "write_settings_missing")
             }
-            Store.startSession(reactContext, level, targetMinutes.toInt())
+            Store.startSession(
+                reactContext,
+                startLevel = level,
+                targetMinutes = targetMinutes.toInt(),
+                autoStarted = false,
+            )
+            Store.setAutoSuppressed(reactContext, false)
             Store.clearSamples(reactContext)
             Store.addSample(reactContext, level, charging)
             PowerService.start(reactContext)
@@ -179,17 +171,74 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
                 promise.resolve(statusMap())
                 return
             }
-            val (level, _) = readBattery()
-            Store.addSample(reactContext, level, false)
+            val reading = readBattery()
+            val level = reading?.first
+            if (reading != null) {
+                Store.addSample(reactContext, reading.first, reading.second)
+            }
+            // Ending at or below 30% must not immediately restart Power Mode.
+            // Auto-start re-arms once the battery charges above 30%.
+            Store.setAutoSuppressed(
+                reactContext,
+                level == null || level <= AutoStartPolicy.LEVEL,
+            )
             Store.endSession(reactContext)
             PowerController.restore(reactContext)
-            PowerService.stop(reactContext)
+            AutoStartController.sync(reactContext)
             Diag.record(reactContext, "session_ended")
             emit("optimizerStatus")
             promise.resolve(statusMap())
         } catch (t: Throwable) {
             Diag.record(reactContext, "session_end_failed")
             promise.reject("session_end_failed", t.message, t)
+        }
+    }
+
+    @ReactMethod
+    fun getLicenseState(promise: Promise) {
+        try {
+            promise.resolve(licenseMap(LicenseManager.state(reactContext)))
+        } catch (t: Throwable) {
+            Diag.record(reactContext, "license_state_failed")
+            promise.reject("license_state_failed", t.message, t)
+        }
+    }
+
+    @ReactMethod
+    fun beginPurchase(promise: Promise) {
+        try {
+            val state = LicenseManager.purchase(reactContext)
+            if (state.unlocked) {
+                try {
+                    AutoStartController.sync(reactContext)
+                } catch (_: Throwable) {
+                    // The next foreground status refresh retries.
+                }
+            }
+            Diag.record(reactContext, "purchase_attempt")
+            promise.resolve(licenseMap(state))
+        } catch (t: Throwable) {
+            Diag.record(reactContext, "purchase_failed")
+            promise.reject("purchase_failed", t.message, t)
+        }
+    }
+
+    @ReactMethod
+    fun restorePurchase(promise: Promise) {
+        try {
+            val state = LicenseManager.restore(reactContext)
+            if (state.unlocked) {
+                try {
+                    AutoStartController.sync(reactContext)
+                } catch (_: Throwable) {
+                    // The next foreground status refresh retries.
+                }
+            }
+            Diag.record(reactContext, "restore_attempt")
+            promise.resolve(licenseMap(state))
+        } catch (t: Throwable) {
+            Diag.record(reactContext, "restore_failed")
+            promise.reject("restore_failed", t.message, t)
         }
     }
 
@@ -368,8 +417,25 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         }
     }
 
+    private fun licenseMap(state: LicenseState): WritableMap {
+        return Arguments.createMap().apply {
+            putBoolean("unlocked", state.unlocked)
+            putBoolean("debugBypass", state.debugBypass)
+            putString("provider", state.provider)
+            putBoolean("providerConnected", state.providerConnected)
+            if (state.priceLabel != null) {
+                putString("priceLabel", state.priceLabel)
+            } else {
+                putNull("priceLabel")
+            }
+            putString("message", state.message)
+        }
+    }
+
     private fun statusMap(): WritableMap {
-        val (level, charging) = readBattery()
+        val reading = readBattery()
+        val level = reading?.first ?: 0
+        val charging = reading?.second ?: false
         val session = Store.session(reactContext)
         val elapsed = if (session != null) {
             ((System.currentTimeMillis() - session.startedAt) / 60_000L)
@@ -414,7 +480,12 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         map.putInt("remainingMinutes", remaining)
         map.putInt("batteryLevel", level)
         map.putBoolean("charging", charging)
-        map.putInt("allowedAppCount", Store.whitelist(reactContext).size)
+        map.putBoolean("autoStarted", session?.autoStarted ?: false)
+        map.putInt("recentAppCount", Store.recentPackages(reactContext).size)
+        map.putInt("recentWindowMinutes", UsagePolicy.WINDOW_MINUTES)
+        map.putInt("autoStartLevel", AutoStartPolicy.LEVEL)
+        map.putBoolean("autoStartSuppressed", Store.isAutoSuppressed(reactContext))
+        map.putBoolean("watcherRunning", PowerService.isRunning)
         map.putInt("blockedCount", Store.blockedCount(reactContext))
         map.putInt("trimmedCount", Store.trimmedCount(reactContext))
         map.putMap(
@@ -439,8 +510,8 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         return map
     }
 
-    private fun readBattery(): Pair<Int, Boolean> {
-        val manager = reactContext.getSystemService(android.content.Context.BATTERY_SERVICE)
+    private fun readBattery(): Pair<Int, Boolean>? {
+        val manager = reactContext.getSystemService(Context.BATTERY_SERVICE)
             as? BatteryManager
         if (manager != null) {
             val capacity = manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
@@ -449,26 +520,32 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
             }
         }
         return try {
-            val intent = reactContext.registerReceiver(
-                null,
-                android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED),
-            )
-            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
-            val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-            val pct = if (level >= 0 && scale > 0) level * 100 / scale else 0
+            val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+            val intent = if (Build.VERSION.SDK_INT >= 33) {
+                reactContext.registerReceiver(null, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                reactContext.registerReceiver(null, filter)
+            } ?: return null
+            val batteryLevel = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+            if (batteryLevel < 0 || scale <= 0) {
+                return null
+            }
+            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+            val pct = (batteryLevel * 100 / scale).coerceIn(0, 100)
             val charging =
                 status == BatteryManager.BATTERY_STATUS_CHARGING ||
                     status == BatteryManager.BATTERY_STATUS_FULL
-            pct.coerceIn(0, 100) to charging
+            pct to charging
         } catch (_: Throwable) {
-            0 to false
+            null
         }
     }
 
     private fun batteryOptimizationIgnored(): Boolean {
         return try {
-            val manager = reactContext.getSystemService(android.content.Context.POWER_SERVICE)
+            val manager = reactContext.getSystemService(Context.POWER_SERVICE)
                 as? PowerManager ?: return false
             manager.isIgnoringBatteryOptimizations(reactContext.packageName)
         } catch (_: Throwable) {
@@ -478,7 +555,7 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
 
     private fun notificationsEnabled(): Boolean {
         return try {
-            val manager = reactContext.getSystemService(android.content.Context.NOTIFICATION_SERVICE)
+            val manager = reactContext.getSystemService(Context.NOTIFICATION_SERVICE)
                 as? NotificationManager ?: return false
             manager.areNotificationsEnabled()
         } catch (_: Throwable) {

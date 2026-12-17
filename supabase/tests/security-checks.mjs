@@ -125,7 +125,7 @@ async function createDevice(user, label) {
 async function createSession(user, deviceId, id, overrides = {}) {
   // Match the app: only id conflicts are ignored, so a second active session
   // still hits the one-active-per-device unique index and returns 409.
-  return request('/rest/v1/sessions?on_conflict=id&select=id,status', {
+  return request('/rest/v1/sessions?on_conflict=id&select=id,status,allowed_app_count', {
     method: 'POST',
     token: user.token,
     body: {
@@ -241,17 +241,29 @@ async function run() {
       detailOf(crossSession),
     );
 
-    const seven = await createSession(userA, deviceA, randomUUID(), {
-      allowed_app_count: 7,
+    const tooMany = await createSession(userA, deviceA, randomUUID(), {
+      allowed_app_count: 501,
     });
     check(
-      '6. The database rejects seven allowed apps',
-      seven.status === 400 || seven.status === 422,
-      detailOf(seven),
+      '6. The database rejects impossible recent-app counts above 500',
+      tooMany.status === 400 || tooMany.status === 422,
+      detailOf(tooMany),
     );
 
     const s1 = randomUUID();
-    const first = await createSession(userA, deviceA, s1);
+    const first = await createSession(userA, deviceA, s1, {
+      allowed_app_count: 7,
+    });
+    const acceptedSeven =
+      first.ok &&
+      Array.isArray(first.data) &&
+      first.data[0]?.allowed_app_count === 7;
+    check(
+      '6b. v8 has no six-app cap: allowed_app_count 7 is accepted',
+      acceptedSeven,
+      detailOf(first),
+    );
+
     const second = await createSession(userA, deviceA, randomUUID());
     check(
       '7. A device cannot have two active sessions',

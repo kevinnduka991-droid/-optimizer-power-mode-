@@ -152,12 +152,13 @@ object PowerController {
     /**
      * Best effort, and honest about its limits: Android only lets us kill
      * cached background processes, and newer versions expose few of them.
-     * They can restart. Nothing in the allowed list is touched.
+     * They can restart. Only recently used apps and always-allowed system
+     * apps are protected.
      */
-    fun trimBackground(context: Context, whitelist: Set<String>): Int {
+    fun trimBackground(context: Context, recentPackages: Set<String>): Int {
         val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
             ?: return 0
-        val keep = HashSet<String>(whitelist)
+        val keep = HashSet<String>(recentPackages)
         keep.addAll(AppCatalog.alwaysAllowedPackages(context))
         val processes = try {
             manager.runningAppProcesses ?: emptyList()

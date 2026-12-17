@@ -1,6 +1,5 @@
 import React from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
-import {AppIcon} from '../components/AppIcon';
 import {BatteryDial} from '../components/BatteryDial';
 import {CapsuleChart} from '../components/CapsuleChart';
 import {DotMatrix} from '../components/DotMatrix';
@@ -9,15 +8,13 @@ import {Panel} from '../components/Panel';
 import {PrimaryButton} from '../components/PrimaryButton';
 import {formatDuration} from '../format';
 import {colors, levelColor, levelLabel, mono, type} from '../theme';
-import type {BatterySample, NativeApp, OptimizerStatus} from '../types';
+import type {BatterySample, OptimizerStatus} from '../types';
 
 const DOT_COUNT = 30;
 
 interface Props {
   status: OptimizerStatus;
   samples: BatterySample[];
-  apps: NativeApp[];
-  selected: string[];
   ending: boolean;
   onEnd: () => void;
   onDiagnostics: () => void;
@@ -29,8 +26,6 @@ interface Props {
 export function ActiveScreen({
   status,
   samples,
-  apps,
-  selected,
   ending,
   onEnd,
   onDiagnostics,
@@ -38,7 +33,6 @@ export function ActiveScreen({
   onFixWriteSettings,
   onFixBattery,
 }: Props) {
-  const selectedApps = apps.filter(app => selected.includes(app.packageName));
   const accent = levelColor(status.policy.level);
   const overTarget = status.remainingMinutes <= 0;
   const progress = Math.min(
@@ -73,6 +67,11 @@ export function ActiveScreen({
               ? 'TARGET REACHED • STILL RUNNING'
               : `OF ${formatDuration(status.targetMinutes).toUpperCase()} TARGET`}
           </Text>
+          {status.autoStarted ? (
+            <Text style={styles.autoTag}>
+              AUTO-STARTED AT {status.startLevel ?? status.autoStartLevel}%
+            </Text>
+          ) : null}
           <View style={styles.progressTrack}>
             <View
               style={[
@@ -108,8 +107,8 @@ export function ActiveScreen({
         <Pressable onPress={onFixBlocker} style={styles.warnBanner}>
           <View style={styles.warnDot} />
           <Text style={styles.warnText}>
-            App blocker is off. Unlisted apps will open until you turn it back
-            on.
+            App blocker is off. Unused apps will open without the Allow prompt
+            until you turn it back on.
           </Text>
           <Text style={styles.warnAction}>FIX</Text>
         </Pressable>
@@ -150,7 +149,22 @@ export function ActiveScreen({
         </View>
         <Text style={styles.matrixCaption}>
           {status.elapsedMinutes} MIN INTO THE SESSION •{' '}
-          {status.allowedAppCount} APPS ALLOWED
+          {status.recentAppCount} RECENT APP{status.recentAppCount === 1 ? '' : 'S'}
+        </Text>
+      </Panel>
+
+      <Panel title="App rule" right={`${status.recentWindowMinutes} MIN WINDOW`}>
+        <View style={styles.appRuleTop}>
+          <Text style={styles.appRuleValue}>{status.recentAppCount}</Text>
+          <Text style={styles.appRuleLabel}>
+            app{status.recentAppCount === 1 ? '' : 's'} in use or recently used
+          </Text>
+        </View>
+        <Text style={styles.appRuleBody}>
+          Apps opened or allowed in the last {status.recentWindowMinutes} minutes
+          open freely. Opening any other app shows an Allow / Keep optimised
+          window first — Allow adds it to the window, Keep optimised sends it
+          Home.
         </Text>
       </Panel>
 
@@ -182,7 +196,7 @@ export function ActiveScreen({
         <View style={styles.counters}>
           <Counter label="BLOCKED" value={status.blockedCount} />
           <Counter label="TRIMMED" value={status.trimmedCount} />
-          <Counter label="ALLOWED" value={status.allowedAppCount} />
+          <Counter label="RECENT" value={status.recentAppCount} />
         </View>
       </Panel>
 
@@ -195,25 +209,6 @@ export function ActiveScreen({
         </Text>
       </Panel>
 
-      <Panel
-        title="Allowed apps"
-        right={`${selected.length} / 6`}
-        accent={colors.lime}>
-        <View style={styles.appsRow}>
-          {selectedApps.map(app => (
-            <View key={app.packageName} style={styles.appTile}>
-              <AppIcon app={app} size={44} />
-              <Text style={styles.appLabel} numberOfLines={1}>
-                {app.label}
-              </Text>
-            </View>
-          ))}
-        </View>
-        <Text style={styles.lockedNote}>
-          The list is locked while Power Mode is on. End the session to edit it.
-        </Text>
-      </Panel>
-
       <View style={styles.endBlock}>
         <PrimaryButton
           label={ending ? 'Ending…' : 'End Power Mode'}
@@ -222,7 +217,8 @@ export function ActiveScreen({
           loading={ending}
         />
         <Text style={styles.endHint}>
-          Ending restores your own brightness and screen timeout.
+          Ending restores your own brightness and screen timeout. At or below
+          30%, auto-start stays paused until the battery charges above 30%.
         </Text>
       </View>
     </ScrollView>
@@ -296,6 +292,12 @@ const styles = StyleSheet.create({
     color: colors.faint,
     marginTop: 5,
     letterSpacing: 0.7,
+  },
+  autoTag: {
+    ...type.micro,
+    fontSize: 8.5,
+    color: colors.lime,
+    marginTop: 6,
   },
   progressTrack: {
     height: 5,
@@ -373,6 +375,31 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 13,
   },
+  appRuleTop: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    marginBottom: 8,
+  },
+  appRuleValue: {
+    fontFamily: mono,
+    fontSize: 30,
+    fontWeight: '700',
+    color: colors.lime,
+    letterSpacing: -1,
+    marginRight: 8,
+  },
+  appRuleLabel: {
+    ...type.small,
+    fontSize: 12,
+    color: colors.textSoft,
+    flex: 1,
+  },
+  appRuleBody: {
+    ...type.small,
+    fontSize: 11.5,
+    lineHeight: 17,
+    color: colors.muted,
+  },
   policyHeader: {
     marginBottom: 14,
   },
@@ -436,29 +463,6 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     color: colors.faint,
     marginTop: 12,
-  },
-  appsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  appTile: {
-    width: '16.66%',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  appLabel: {
-    fontSize: 9.5,
-    color: colors.muted,
-    marginTop: 5,
-    textAlign: 'center',
-  },
-  lockedNote: {
-    ...type.micro,
-    fontSize: 8.5,
-    color: colors.faint,
-    marginTop: 12,
-    letterSpacing: 0.6,
-    lineHeight: 14,
   },
   endBlock: {
     paddingHorizontal: 20,

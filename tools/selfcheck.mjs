@@ -5,15 +5,16 @@
  *   node tools/selfcheck.mjs
  *
  * This is the cheap guard against the project drifting apart: the JS bridge and
- * the Kotlin module must expose the same methods, the event names must match,
- * the 6-app limit must exist in all three layers, the database rules the client
- * relies on must still be in the migrations, and the preview must stay offline.
+ * the Kotlin module must expose the same methods, the v8 rules (no app cap,
+ * recent-use window, 30% auto-start, licence gate) must exist in the right
+ * layers, the database rules the client relies on must still be in the
+ * migrations, and the preview must stay offline.
  *
  * It does not compile Kotlin or run the app. Use `npm run typecheck` for the
  * TypeScript pass, and the phone test plan for the only proof that matters.
  */
 
-import {readFileSync, existsSync, statSync, readdirSync} from 'node:fs';
+import {readFileSync, existsSync, statSync} from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import {fileURLToPath} from 'node:url';
@@ -70,12 +71,16 @@ function requireFile(name, relative) {
   });
 }
 
+const JAVA = 'android/app/src/main/java/com/optimizer';
+const TEST = 'android/app/src/test/java/com/optimizer';
+
 /* ------------------------------------------------------------------ files */
 heading('Project files');
 [
   ['package.json', 'package.json'],
   ['React Native entry', 'index.js'],
   ['App root', 'src/App.tsx'],
+  ['Paywall screen', 'src/screens/PaywallScreen.tsx'],
   ['Guided setup', 'src/screens/SetupGuide.tsx'],
   ['Controller', 'src/useOptimizer.ts'],
   ['Native bridge', 'src/native/Optimizer.ts'],
@@ -83,11 +88,20 @@ heading('Project files');
   ['Android manifest', 'android/app/src/main/AndroidManifest.xml'],
   ['Gradle wrapper', 'android/gradlew'],
   ['Gradle wrapper jar', 'android/gradle/wrapper/gradle-wrapper.jar'],
-  ['Blocker service', 'android/app/src/main/java/com/optimizer/blocker/BlockerService.kt'],
-  ['Power policy', 'android/app/src/main/java/com/optimizer/power/PowerPolicy.kt'],
-  ['Unit tests', 'android/app/src/test/java/com/optimizer/power/PowerPolicyTest.kt'],
+  ['Blocker service', `${JAVA}/blocker/BlockerService.kt`],
+  ['App catalog', `${JAVA}/blocker/AppCatalog.kt`],
+  ['Power service', `${JAVA}/power/PowerService.kt`],
+  ['Auto-start controller', `${JAVA}/power/AutoStartController.kt`],
+  ['Auto-start policy', `${JAVA}/power/AutoStartPolicy.kt`],
+  ['License manager', `${JAVA}/license/LicenseManager.kt`],
+  ['Boot receiver', `${JAVA}/BootReceiver.kt`],
+  ['State store', `${JAVA}/Store.kt`],
+  ['Power policy', `${JAVA}/power/PowerPolicy.kt`],
+  ['Power policy tests', `${TEST}/power/PowerPolicyTest.kt`],
+  ['Auto-start tests', `${TEST}/power/AutoStartPolicyTest.kt`],
   ['Schema', 'supabase/migrations/001_schema.sql'],
   ['Hardening migration', 'supabase/migrations/002_security_hardening.sql'],
+  ['v8 migration', 'supabase/migrations/003_v8_unlimited_apps.sql'],
   ['Security checks', 'supabase/tests/security-checks.mjs'],
   ['Test plan builder', 'test-plan/build_test_plan.py'],
   ['Test plan', 'optimizer-test-plan.xlsx'],
@@ -107,16 +121,28 @@ check('package.json parses and has scripts', () => {
   if (missing.length) {
     throw new Error(`missing scripts: ${missing.join(', ')}`);
   }
-  return {ok: true, detail: `v${pkg.version}`};
+  return {ok: /^8\./.test(String(pkg.version)), detail: `v${pkg.version}`};
 });
 
-check('MAX_APPS is 6 and TARGET_MINUTES is 600', () => {
+check('v8 config: 30% auto-start, 30m recent window, 10h target, no cap', () => {
   const config = read('src/config.ts');
-  const apps = Number((config.match(/MAX_APPS\s*=\s*(\d+)/) || [])[1]);
-  const target = Number((config.match(/TARGET_MINUTES\s*=\s*(\d+)/) || [])[1]);
+  const num = name =>
+    Number(
+      (config.match(new RegExp(`export const ${name}\\s*=\\s*(\\d+)`)) || [])[1],
+    );
+  const target = num('TARGET_MINUTES');
+  const auto = num('AUTO_START_LEVEL');
+  const recent = num('RECENT_WINDOW_MINUTES');
+  const maxTelemetry = num('MAX_TELEMETRY_APP_COUNT');
+  const hasOldCap = /MAX_APPS/.test(config);
   return {
-    ok: apps === 6 && target === 600,
-    detail: `MAX_APPS=${apps}, TARGET_MINUTES=${target}`,
+    ok:
+      target === 600 &&
+      auto === 30 &&
+      recent === 30 &&
+      maxTelemetry === 500 &&
+      !hasOldCap,
+    detail: `target=${target}, auto=${auto}, recent=${recent}, maxTelemetry=${maxTelemetry}, MAX_APPS=${hasOldCap}`,
   };
 });
 
@@ -135,7 +161,7 @@ check('Cloud config is either a placeholder or a valid project URL', () => {
 /* --------------------------------------------------------- native bridge */
 heading('JS ↔ Kotlin bridge');
 const tsBridge = read('src/native/Optimizer.ts');
-const kotlinModule = read('android/app/src/main/java/com/optimizer/OptimizerModule.kt');
+const kotlinModule = read(`${JAVA}/OptimizerModule.kt`);
 
 const tsMethods = new Set(
   (tsBridge.match(/^\s{2}(\w+)\(/gm) || [])
@@ -162,40 +188,75 @@ check('Every Kotlin React method is reachable from JS', () => ({
   detail: missingInJs.length ? missingInJs.join(', ') : `${kotlinMethods.size} methods`,
 }));
 
+check('Licence methods are present in JS and Kotlin', () => {
+  const names = ['getLicenseState', 'beginPurchase', 'restorePurchase'];
+  const ok = names.every(
+    name => tsMethods.has(name) && kotlinMethods.has(name),
+  );
+  return {ok, detail: names.join(', ')};
+});
+
 check('Event names match: optimizerStatus and optimizerBlocked', () => {
   const controller = read('src/useOptimizer.ts');
   const ok =
     controller.includes("'optimizerStatus'") &&
     controller.includes("'optimizerBlocked'") &&
     kotlinModule.includes('"optimizerStatus"') &&
-    read('android/app/src/main/java/com/optimizer/blocker/BlockerService.kt').includes(
-      '"optimizerBlocked"',
-    );
+    read(`${JAVA}/blocker/BlockerService.kt`).includes('"optimizerBlocked"');
   return {ok};
 });
 
-check('Status payload has policy and permissions maps', () => {
+check('Status payload carries the v8 auto-start, recent and licence fields', () => {
   const status = kotlinModule.slice(kotlinModule.indexOf('private fun statusMap'));
+  const bridge = tsBridge.slice(tsBridge.indexOf('function normaliseStatus'));
+  const fields = [
+    'autoStarted',
+    'recentAppCount',
+    'recentWindowMinutes',
+    'autoStartLevel',
+    'autoStartSuppressed',
+    'watcherRunning',
+  ];
+  const missingKotlin = fields.filter(name => !status.includes(`"${name}"`));
+  const missingJs = fields.filter(name => !bridge.includes(name));
   return {
-    ok:
-      status.includes('putMap(\n            "policy"') &&
-      status.includes('putMap(\n            "permissions"'),
+    ok: missingKotlin.length === 0 && missingJs.length === 0,
+    detail:
+      missingKotlin.length || missingJs.length
+        ? `missing: ${[...missingKotlin, ...missingJs].join(', ')}`
+        : `${fields.length} fields + policy + permissions`,
   };
 });
 
-/* ----------------------------------------------------------- six app rule */
+/* ------------------------------------------------------- limits / privacy */
 heading('Limits and privacy');
-check('The 6-app cap exists in JS, Kotlin and Postgres', () => {
-  const js = read('src/native/Optimizer.ts').includes('.slice(0, 6)');
-  const store = read('android/app/src/main/java/com/optimizer/Store.kt');
-  const kotlin = store.includes('.take(6)');
-  const sql = read('supabase/migrations/001_schema.sql').includes(
-    'allowed_app_count between 1 and 6',
-  );
+check('No six-app cap remains in JS, Kotlin or the client config', () => {
+  const config = read('src/config.ts');
+  const optimizer = read('src/native/Optimizer.ts');
+  const store = read(`${JAVA}/Store.kt`);
+  const sync = read('src/sync/SyncClient.ts');
+  const ok =
+    !/MAX_APPS/.test(config) &&
+    !/\.slice\(0,\s*6\)/.test(optimizer) &&
+    !/\.take\(6\)/.test(store) &&
+    !/whitelist|allowedApps/i.test(optimizer + store + sync);
   return {
-    ok: js && kotlin && sql,
-    detail: `JS ${js ? 'yes' : 'no'} / Kotlin ${kotlin ? 'yes' : 'no'} / SQL ${sql ? 'yes' : 'no'}`,
+    ok,
+    detail: ok ? 'recent-use rule replaces the whitelist' : 'an old cap still appears',
   };
+});
+
+check('Migration 003 removes the cap and allows counts up to 500', () => {
+  const migration = read('supabase/migrations/003_v8_unlimited_apps.sql');
+  const schema = read('supabase/migrations/001_schema.sql');
+  const script = read('supabase/tests/security-checks.mjs');
+  const ok =
+    migration.includes('drop constraint if exists sessions_allowed_app_count_check') &&
+    migration.includes('between 0 and 500') &&
+    schema.includes('allowed_app_count between 1 and 6') &&
+    script.includes('allowed_app_count: 7') &&
+    script.includes('allowed_app_count: 501');
+  return {ok, detail: '003 widens the old 001 check'};
 });
 
 check('Telemetry never carries app package names', () => {
@@ -203,6 +264,17 @@ check('Telemetry never carries app package names', () => {
   const wire = read('src/sync/supabase.ts');
   const bad = /allowed_apps|packageNames|package_name|allowedPackages/.test(sync + wire);
   return {ok: !bad, detail: bad ? 'a package list appears in the sync client' : 'counts only'};
+});
+
+check('Recent-use timestamps stay on the device', () => {
+  const store = read(`${JAVA}/Store.kt`);
+  const sync = read('src/sync/SyncClient.ts');
+  const ok =
+    store.includes('usage_last_foreground') &&
+    store.includes('fun noteAppUsed') &&
+    store.includes('fun recentPackages') &&
+    !/usage_last_foreground|recentPackages|noteAppUsed/.test(sync);
+  return {ok};
 });
 
 check('No service_role key in the app or preview', () => {
@@ -220,7 +292,7 @@ check('No service_role key in the app or preview', () => {
 });
 
 check('Diagnostics log holds event names and counts only', () => {
-  const diag = read('android/app/src/main/java/com/optimizer/Diag.kt');
+  const diag = read(`${JAVA}/Diag.kt`);
   return {
     ok: diag.includes('event') && diag.includes('count') && !diag.includes('packageName'),
   };
@@ -237,7 +309,7 @@ check('Accessibility component in setup.js matches the manifest', () => {
   return {ok};
 });
 
-check('Setup forwards the Metro port over USB', () => {
+check('Setup still forwards the Metro port over USB', () => {
   const setup = read('setup.js');
   return {
     ok: setup.includes("'reverse'") && setup.includes('tcp:8081'),
@@ -245,37 +317,112 @@ check('Setup forwards the Metro port over USB', () => {
   };
 });
 
-check('WRITE_SETTINGS and battery exemption are requested', () => {
+check('Required permissions are declared', () => {
   const manifest = read('android/app/src/main/AndroidManifest.xml');
+  const needed = [
+    'android.permission.WRITE_SETTINGS',
+    'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
+    'android.permission.RECEIVE_BOOT_COMPLETED',
+    'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
+    'android.permission.KILL_BACKGROUND_PROCESSES',
+  ];
+  const missing = needed.filter(permission => !manifest.includes(permission));
   return {
-    ok:
-      manifest.includes('android.permission.WRITE_SETTINGS') &&
-      manifest.includes('android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'),
+    ok: missing.length === 0 && !manifest.includes('SYSTEM_ALERT_WINDOW'),
+    detail: missing.length ? `missing: ${missing.join(', ')}` : 'no overlay permission needed',
   };
 });
 
-check('Foreground service is declared with a type', () => {
+check('Boot receiver restarts the watcher after reboot and update', () => {
   const manifest = read('android/app/src/main/AndroidManifest.xml');
+  const boot = read(`${JAVA}/BootReceiver.kt`);
   return {
     ok:
-      manifest.includes('FOREGROUND_SERVICE') &&
-      manifest.includes('android:foregroundServiceType='),
+      manifest.includes('android:name=".BootReceiver"') &&
+      manifest.includes('android.intent.action.BOOT_COMPLETED') &&
+      manifest.includes('android.intent.action.MY_PACKAGE_REPLACED') &&
+      boot.includes('BOOT_COMPLETED') &&
+      boot.includes('MY_PACKAGE_REPLACED') &&
+      boot.includes('AutoStartController.sync'),
   };
 });
 
-check('Kotlin unit tests cover the policy', () => {
-  const tests = read('android/app/src/test/java/com/optimizer/power/PowerPolicyTest.kt');
-  const count = (tests.match(/@Test/g) || []).length;
-  return {ok: count >= 10, detail: `${count} tests`};
+check('Foreground watcher is declared as specialUse', () => {
+  const manifest = read('android/app/src/main/AndroidManifest.xml');
+  const ok =
+    manifest.includes('android:name=".power.PowerService"') &&
+    manifest.includes('android.permission.FOREGROUND_SERVICE') &&
+    manifest.includes('android:foregroundServiceType="specialUse"') &&
+    manifest.includes('PROPERTY_SPECIAL_USE_FGS_SUBTYPE');
+  return {ok};
+});
+
+check('Unused-app prompt uses an accessibility overlay and reads no content', () => {
+  const blocker = read(`${JAVA}/blocker/BlockerService.kt`);
+  const config = read('android/app/src/main/res/xml/accessibility_service_config.xml');
+  return {
+    ok:
+      blocker.includes('TYPE_ACCESSIBILITY_OVERLAY') &&
+      blocker.includes('ALLOW FOR') &&
+      blocker.includes('KEEP OPTIMISED') &&
+      blocker.includes('UsagePolicy.WINDOW_MINUTES') &&
+      blocker.includes('GLOBAL_ACTION_HOME') &&
+      config.includes('android:canRetrieveWindowContent="false"') &&
+      config.includes('typeWindowStateChanged'),
+  };
+});
+
+check('Auto-start uses the 30% policy and manual End suppresses restart', () => {
+  const policy = read(`${JAVA}/power/AutoStartPolicy.kt`);
+  const power = read(`${JAVA}/power/PowerService.kt`);
+  const controller = read(`${JAVA}/power/AutoStartController.kt`);
+  const ok =
+    /const val LEVEL = 30/.test(policy) &&
+    policy.includes('WINDOW_MINUTES = 30') &&
+    power.includes('AutoStartPolicy.evaluate') &&
+    power.includes('AutoStartPolicy.LEVEL') &&
+    power.includes('Store.isAutoSuppressed') &&
+    controller.includes('LicenseManager.isUnlocked') &&
+    kotlinModule.includes('AutoStartController.sync') &&
+    kotlinModule.includes('level <= AutoStartPolicy.LEVEL') &&
+    kotlinModule.includes('setAutoSuppressed');
+  return {ok};
+});
+
+check('Release builds stay licence-locked until a provider is connected', () => {
+  const license = read(`${JAVA}/license/LicenseManager.kt`);
+  const gradle = read('android/app/build.gradle');
+  const ok =
+    gradle.includes('buildConfig true') &&
+    license.includes('BuildConfig.DEBUG') &&
+    license.includes('"not_connected"') &&
+    license.includes('unlocked = false') &&
+    license.includes('Payments are not connected') &&
+    kotlinModule.includes('LicenseManager.isUnlocked') &&
+    kotlinModule.includes('LicenseManager.purchase') &&
+    kotlinModule.includes('LicenseManager.restore');
+  return {ok, detail: 'debug bypass only; provider not connected'};
+});
+
+check('Kotlin unit tests cover the 30% rule and the recent window', () => {
+  const policyTests = read(`${TEST}/power/PowerPolicyTest.kt`);
+  const autoTests = read(`${TEST}/power/AutoStartPolicyTest.kt`);
+  const policyCount = (policyTests.match(/@Test/g) || []).length;
+  const autoCount = (autoTests.match(/@Test/g) || []).length;
+  return {
+    ok: policyCount >= 10 && autoCount >= 10,
+    detail: `${policyCount} policy + ${autoCount} auto-start tests`,
+  };
 });
 
 check('Power restore path exists next to the apply path', () => {
-  const controller = read('android/app/src/main/java/com/optimizer/power/PowerController.kt');
+  const controller = read(`${JAVA}/power/PowerController.kt`);
   return {
     ok:
       controller.includes('fun apply') &&
       controller.includes('fun restore') &&
-      controller.includes('recoverIfNeeded'),
+      controller.includes('recoverIfNeeded') &&
+      controller.includes('fun trimBackground'),
   };
 });
 
@@ -294,7 +441,7 @@ const expectedTables = [
   'source_files',
 ];
 const rlsTables = (schema.match(/alter table public\.(\w+)\s+enable row level security/g) || [])
-  .map(match => match.replace(/alter table public\./, '').replace(/\s+enable row level security/, ''));
+  .map(match => match.replace('alter table public.', '').replace(/\s+enable row level security/, ''));
 const missingRls = expectedTables.filter(table => !rlsTables.includes(table));
 
 check('Row level security is enabled on all seven tables', () => ({
@@ -346,17 +493,17 @@ check('Diagnostics payload guard rejects package fields', () => {
   };
 });
 
-check('Security script covers at least twelve live checks', () => {
+check('Security script covers at least fifteen live checks', () => {
   const script = read('supabase/tests/security-checks.mjs');
   const count = (script.match(/\n\s+check\(/g) || []).length;
-  return {ok: count >= 12, detail: `${count} checks`};
+  return {ok: count >= 15, detail: `${count} checks`};
 });
 
 /* --------------------------------------------------------------- preview */
 heading('Preview');
 const preview = read('preview/index.html');
-check('Preview contains all five screens', () => {
-  const ids = ['setup', 'picker', 'active', 'diagnostics', 'summary'].filter(id =>
+check('Preview contains all five v8 screens', () => {
+  const ids = ['setup', 'paywall', 'active', 'diagnostics', 'summary'].filter(id =>
     preview.includes(`id="screen-${id}"`),
   );
   return {ok: ids.length === 5, detail: `${ids.length} screens`};
@@ -372,7 +519,7 @@ check('Preview makes no network requests', () => {
   };
 });
 
-check('Preview keeps the counts-only privacy copy', () => {
+check('Preview keeps the counts-only privacy copy and honest promise', () => {
   const flat = preview.replace(/\s+/g, ' ');
   return {
     ok:
@@ -382,12 +529,18 @@ check('Preview keeps the counts-only privacy copy', () => {
   };
 });
 
-check('Preview includes a simulated block, policy and upload', () => {
+check('Preview simulates auto-start, the unused prompt, policy and upload', () => {
   return {
     ok:
-      preview.includes('Simulate blocked app') &&
+      preview.includes('Simulate drop to 30%') &&
+      preview.includes('Simulate unused app') &&
+      preview.includes('id="prompt-overlay"') &&
+      preview.includes('prompt-allow') &&
+      preview.includes('prompt-deny') &&
       preview.includes('policyFor') &&
-      preview.includes('sendLog'),
+      preview.includes('sendLog') &&
+      preview.includes('Payments are not connected') &&
+      preview.includes('No allow list'),
   };
 });
 
@@ -404,11 +557,26 @@ check('Workbook is a real zip with sheets', () => {
   };
 });
 
-check('Builder produces six sheets and eight tests', () => {
+check('Builder produces six sheets and nine v8 tests', () => {
   const builder = read('test-plan/build_test_plan.py');
   const sheets = (builder.match(/title_row\(|header_row\(/g) || []).length;
-  const tests = (builder.match(/"T[1-8]"/g) || []).length;
-  return {ok: tests === 8 && sheets >= 6, detail: `${tests} tests`};
+  const tests = (builder.match(/"T[1-9]"/g) || []).length;
+  return {
+    ok: tests === 9 && sheets >= 6,
+    detail: `${tests} tests, ${sheets} table headers`,
+  };
+});
+
+check('Test plan covers v8 auto-start, prompt, licence and migration 003', () => {
+  const builder = read('test-plan/build_test_plan.py');
+  return {
+    ok:
+      /Auto-start at 30%/.test(builder) &&
+      /Keep optimised/.test(builder) &&
+      /Licence gate/.test(builder) &&
+      builder.includes('003_v8_unlimited_apps.sql') &&
+      /10-hour|ten hour|ten-hour/i.test(builder),
+  };
 });
 
 /* ---------------------------------------------------------------- README */
@@ -419,18 +587,22 @@ check('README states the honest limits and the setup command', () => {
     ok:
       readme.includes('node setup.js') &&
       /ten hours|10 hours/i.test(readme) &&
-      /not verified|unverified|never been compiled|not been run on a (real )?phone/i.test(readme),
+      /not verified|unverified|not been run on a (real )?phone|has not been run on a phone/i.test(readme),
   };
 });
 
-check('README explains the migrations and the security script', () => {
+check('README explains v8 rules, migrations 001-003 and the security script', () => {
   const readme = read('README.md');
-  return {
-    ok:
-      readme.includes('001_schema.sql') &&
-      readme.includes('002_security_hardening.sql') &&
-      readme.includes('security-checks.mjs'),
-  };
+  const ok =
+    readme.includes('001_schema.sql') &&
+    readme.includes('002_security_hardening.sql') &&
+    readme.includes('003_v8_unlimited_apps.sql') &&
+    readme.includes('security-checks.mjs') &&
+    /auto-start/i.test(readme) &&
+    /recent/i.test(readme) &&
+    /one-time/i.test(readme) &&
+    !/Pick up to \*\*six apps\*\*/i.test(readme);
+  return {ok};
 });
 
 /* ---------------------------------------------------------------- summary */

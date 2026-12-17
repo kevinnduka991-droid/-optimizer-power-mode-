@@ -5,7 +5,7 @@
  *
  *   SUPABASE_URL=https://xxxx.supabase.co \
  *   SUPABASE_SERVICE_ROLE_KEY=... \
- *   node tools/backup-source.mjs --label v7
+ *   node tools/backup-source.mjs --label v8
  *
  *   ... --verify v7        compare local files with the stored copy
  *   ... --dry-run          show what would be uploaded
@@ -85,9 +85,9 @@ function usage() {
   console.log(`
 Back up the Optimizer source into Supabase.
 
-  node tools/backup-source.mjs --label v7
-  node tools/backup-source.mjs --verify v7
-  node tools/backup-source.mjs --label v7 --dry-run
+  node tools/backup-source.mjs --label v8
+  node tools/backup-source.mjs --verify v8
+  node tools/backup-source.mjs --label v8 --dry-run
 
 Environment
   SUPABASE_URL                 https://<ref>.supabase.co

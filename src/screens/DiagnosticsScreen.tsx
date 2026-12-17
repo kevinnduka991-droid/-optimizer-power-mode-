@@ -10,6 +10,7 @@ import type {SyncState} from '../sync/SyncClient';
 import type {
   DeviceInfo,
   DiagnosticEntry,
+  LicenseState,
   OptimizerStatus,
 } from '../types';
 
@@ -18,6 +19,7 @@ interface Props {
   diagnostics: DiagnosticEntry[];
   syncState: SyncState | null;
   device: DeviceInfo | null;
+  license: LicenseState | null;
   onBack: () => void;
   onSend: () => Promise<void>;
   onClear: () => Promise<void>;
@@ -29,6 +31,7 @@ export function DiagnosticsScreen({
   diagnostics,
   syncState,
   device,
+  license,
   onBack,
   onSend,
   onClear,
@@ -125,6 +128,33 @@ export function DiagnosticsScreen({
           label="Notifications"
           value={permissions?.notifications ? 'ON' : 'OFF'}
           ok={permissions?.notifications}
+        />
+        <Row
+          label="Auto-start watcher"
+          value={
+            status?.autoStartSuppressed
+              ? `PAUSED BELOW ${status.autoStartLevel}%`
+              : status?.watcherRunning
+                ? `ON AT ${status.autoStartLevel}%`
+                : 'OFF'
+          }
+          ok={Boolean(status?.watcherRunning) && !status?.autoStartSuppressed}
+        />
+        <Row
+          label="Recent window"
+          value={`${status?.recentWindowMinutes ?? 30}m • ${status?.recentAppCount ?? 0} RECENT`}
+          ok
+        />
+        <Row
+          label="Licence"
+          value={
+            license?.unlocked
+              ? license.debugBypass
+                ? 'DEBUG BYPASS'
+                : 'UNLOCKED'
+              : 'LOCKED'
+          }
+          ok={Boolean(license?.unlocked)}
         />
         <Row label="Cloud sync" value={cloud ? 'CONFIGURED' : 'NOT CONFIGURED'} ok={cloud} />
         <Row

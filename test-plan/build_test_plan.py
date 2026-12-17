@@ -181,11 +181,11 @@ def body_row(values: list, height: float | None = 48) -> tuple[float | None, lis
 # ---------------------------------------------------------------------------
 readme_rows: list[tuple[float | None, list[Cell]]] = [
     title_row("OPTIMIZER / POWER MODE", 6, 40),
-    body_row(["Test plan and setup guide", Cell("v7", 5), "", "", "", ""], 22),
+    body_row(["Test plan and setup guide", Cell("v8", 5), "", "", "", ""], 22),
     body_row(
         [
             "The goal",
-            "Keep an Android phone alive for as long as possible, aiming at a five hour target, while the phone stays usable: calls, messages, the keyboard and the home screen keep working. Apps that are not on the six app list are sent home.",
+            "Keep an Android phone alive for as long as possible, aiming at a ten hour target, while the phone stays usable: calls, messages, the keyboard and the home screen keep working. There is no allow list: Power Mode starts itself at 30%, apps used in the last 30 minutes open freely, and any other app shows an Allow / Keep optimised prompt first.",
             "",
             "",
             "",
@@ -196,7 +196,7 @@ readme_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "The honest promise",
-            "No app can guarantee five hours. The product promise is: make the battery last measurably longer, and steer towards the target. Publish measured results only, never a promised number of hours.",
+            "No app can guarantee ten hours. The product promise is: make the battery last measurably longer, and steer towards the target. Publish measured results only, never a promised number of hours.",
             "",
             "",
             "",
@@ -230,7 +230,7 @@ readme_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "Test plan",
-            "The eight on-phone tests. Each has exact steps, a pass line and what failure looks like.",
+            "The nine on-phone tests. Each has exact steps, a pass line and what failure looks like.",
             "Every build, on every phone you support.",
             "",
             "",
@@ -241,7 +241,7 @@ readme_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "Drain log",
-            "Two pre-filled five hour logs: one with Power Mode, one without. This is where the measured claim comes from.",
+            "Two pre-filled ten hour logs: one with Power Mode, one without. This is where the measured claim comes from.",
             "After the functional tests pass.",
             "",
             "",
@@ -263,7 +263,7 @@ readme_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "Cloud + security",
-            "How to apply the database migrations, run the 12 security checks, and verify the data by hand.",
+            "How to apply database migrations 001, 002 and 003, run the 15 live security checks, and verify the data by hand.",
             "Before the first sync test, and before any beta.",
             "",
             "",
@@ -337,8 +337,8 @@ setup_rows: list[tuple[float | None, list[Cell]]] = [
         [
             5,
             "Apply the database",
-            "In the Supabase SQL editor, paste `supabase/migrations/001_schema.sql`, run it, then paste `002_security_hardening.sql` and run it. Order matters.",
-            "Both migrations finish without error. Seven tables exist.",
+            "In the Supabase SQL editor, run `supabase/migrations/001_schema.sql`, then `002_security_hardening.sql`, then `003_v8_unlimited_apps.sql`. Order matters.",
+            "All three migrations finish without error. Seven tables exist and sessions.allowed_app_count accepts 0-500.",
             "Read the first error line. A failure usually means part of 001 was applied before.",
             "",
         ],
@@ -381,8 +381,8 @@ setup_rows: list[tuple[float | None, list[Cell]]] = [
         [
             9,
             "Open the app",
-            "Open Optimizer. Turn on the four accesses: App blocker (required), Screen control, Stay awake, Session status.",
-            "All four are ON. The Diagnostics screen agrees.",
+            "Open Optimizer. A debug build bypasses the licence gate for testing; a release build stays on the paywall until a payment provider is connected. On a debug build, turn on the four accesses: App blocker (required), Screen control, Stay awake, Session status.",
+            "Debug: all four are ON and Licence shows DEV. Release: the paywall explains payments are not connected yet.",
             "See Troubleshooting. On some phones Accessibility needs Allow restricted settings first.",
             "",
         ],
@@ -391,10 +391,10 @@ setup_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             10,
-            "Pick apps and start",
-            "Pick at most six apps. Press Start Power Mode.",
-            "The active screen appears, the notification appears, and opening an unlisted app goes home.",
-            "Check that the blocker service is enabled: `adb shell settings get secure enabled_accessibility_services`.",
+            "Arm automatic protection",
+            "Return to the Optimizer screen once so the 30% watcher starts. Press Start Power Mode for a manual session, or unplug and let the battery reach 30% to see it start itself. Open an unused app to see the prompt.",
+            "The ongoing notification says Auto-start armed (or Power Mode). At 30% unplugged the active screen opens tagged AUTO-STARTED AT 30%. An unused app shows Allow / Keep optimised.",
+            "Check the blocker: `adb shell settings get secure enabled_accessibility_services`. Check Diagnostics for watcher_start_blocked or blocker_connected.",
             "",
         ],
         58,
@@ -403,8 +403,8 @@ setup_rows: list[tuple[float | None, list[Cell]]] = [
         [
             11,
             "Reset between runs",
-            "End Power Mode (restores settings). To clear app data: `adb shell pm clear com.optimizer`.",
-            "Setup screen returns, with your original brightness and timeout restored.",
+            "End Power Mode (restores settings). To clear app data (including the local recent-use map): `adb shell pm clear com.optimizer`.",
+            "Setup screen returns, with your original brightness and timeout restored. Ending at or below 30% pauses auto-start until charged above 30%.",
             "If brightness stayed dim, reopen the app once: startup recovery restores it.",
             "",
         ],
@@ -432,106 +432,119 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "T1",
-            "Six app blocker",
-            "1. Start Power Mode with three apps selected (for example Maps, WhatsApp, Music). 2. Open each selected app. 3. Open an app that is NOT selected. 4. Press Home. 5. Open Settings and the keyboard in a text field.",
-            "Selected apps open normally. The unselected app returns to the home screen within about one second. Home, Settings and the keyboard still work. Blocked count increases by one per blocked launch.",
-            "Unselected app stays open; selected app is blocked; home screen is blocked; keyboard disappears; phone becomes unusable.",
+            "Recent window and unused prompt",
+            "Use a debug build (licence bypass) or an unlocked release. 1. Open two apps, then return to Optimizer so they are recorded as recent. 2. Turn on the blocker and start Power Mode. 3. Open either of those two apps. 4. Open an app not opened in the last 30 minutes. 5. Tap Keep optimised. 6. Repeat with another unused app and tap Allow for 30 min.",
+            "Apps used in the last 30 minutes open freely and refresh their window. Any other launch shows the full-screen Allow / Keep optimised window. Keep optimised sends it Home and increases Blocked by one. Allow opens it for 30 minutes and Recent rises by one.",
+            "Unused app opens with no prompt; recent app is prompted; prompt loops or cannot be dismissed; Allow does not open the app; Blocked does not change; phone becomes unusable.",
             "Must pass",
             "",
             "",
         ],
-        110,
+        124,
     ),
     body_row(
         [
             "T2",
-            "Six app limit",
-            "1. Select six apps. 2. Try to select a seventh. 3. Deselect one, then select the new one.",
-            "The seventh selection is refused with a clear message, in the UI and in the native whitelist (count stays 6). After removing one, the swap works.",
-            "Seven apps are accepted; the count shows 7; the app starts a session with 7. The database also accepts allowed_app_count=7.",
+            "No six-app cap",
+            "1. Use or Allow seven different launchable apps so each is in the 30-minute recent window. 2. Open each again; none should prompt. 3. End the session and check the Supabase sessions row: allowed_app_count carries the recent count, not a cap at 6. 4. Run the security script: count 7 is accepted, 501 is rejected.",
+            "No picker and no six-app cap exist. Seven or more recent apps open freely, the Recent counter shows the real count, the database accepts 0-500 and rejects 501.",
+            "A seventh app is refused; Recent stops at 6; the database still rejects 7; a whitelist or picker screen remains.",
             "Must pass",
             "",
             "",
         ],
-        92,
+        112,
     ),
     body_row(
         [
             "T3",
-            "Calls, messages and keyboard",
-            "During an active session: 1. Make a call from the dialer and receive one. 2. Open the default SMS app and type. 3. Open the keyboard in a selected app. 4. Open the notification shade and quick settings.",
-            "Calls connect both ways, SMS opens, the keyboard appears, the shade opens. None of them is treated as a blocked app.",
-            "The dialer or SMS app is sent home; the keyboard is blocked; answering a call is impossible.",
+            "Calls, messages and essentials",
+            "During an active session: 1. Make a call from the dialer and receive one. 2. Open the default SMS app and type. 3. Open the keyboard in a recent app. 4. Press Home, open Settings, trigger a permission dialog, open the notification shade and quick settings. 5. Tap the Optimizer notification.",
+            "Calls connect both ways, SMS opens, the keyboard appears, Home/Settings/dialogs/shade all work. None is prompted or treated as an unused app. The notification opens Optimizer.",
+            "Dialer, SMS, keyboard, Settings or Home is prompted or sent Home; answering a call is impossible; notification does nothing.",
             "Must pass",
             "",
             "",
         ],
-        104,
+        108,
     ),
     body_row(
         [
             "T4",
-            "Screen control and restore",
-            "1. Note your normal brightness and screen timeout. 2. Start at a battery level where the policy says BALANCED or lower. 3. Watch the brightness and timeout in the active screen. 4. End the session.",
-            "Brightness is never brighter than your original, timeout is never longer, and both return exactly after End. The policy reason is readable.",
-            "The screen becomes brighter, the timeout gets longer, or your settings are not restored after End.",
+            "Auto-start at 30%",
+            "Use a debug build or an unlocked release. 1. Charge above 30% (for example 35%), leave Power Mode off, and confirm Setup shows Armed for 30% with Watcher ON. 2. At 31%+ while unplugged, confirm it does not start. 3. Let the battery reach 30% unplugged (or use a test device calibrated to 30). 4. Repeat once while charging at 30%: it must wait. 5. Reboot the phone and confirm the watcher returns armed. Optional: boot below 30% or skip 30 to check the missed-crossing catch-up at the first level at or below 30.",
+            "Never starts above 30%. At exactly 30% unplugged it starts on its own within about a minute; the active screen is tagged AUTO-STARTED AT 30%. Charging waits and starts once unplugged at 30%. After reboot the watcher restarts via BOOT_COMPLETED. A missed 30% starts at the first lower reading.",
+            "Starts at 31% or above; never starts at 30%; starts while charging; reboot leaves the watcher off; no notification appears.",
             "Must pass",
             "",
             "",
         ],
-        96,
+        132,
     ),
     body_row(
         [
             "T5",
-            "Power policy thresholds",
-            "1. Let the battery fall below 45%, then 20%, then 8% (or use a test phone over a day). 2. Read the level on the active screen at each step. 3. Plug in the charger during a session, then unplug.",
-            "Levels move FULL > BALANCED > SAVER > CRITICAL as battery falls. Below 20% background trimming starts. Charging pauses control and restores settings; unplugging resumes.",
-            "The level never changes; brightness changes randomly; trimming kills a selected app; charging leaves the screen dim.",
+            "Manual End below 30%",
+            "1. With the battery at or below 30%, start Power Mode manually (or let it auto-start). 2. End Power Mode. 3. Wait two minutes unplugged: auto-start must stay paused and must not restart. 4. Charge above 30% (for example 32%), unplug, then let the battery reach 30% again; auto-start should be armed again. 5. While paused below 30%, press Start Power Mode manually to confirm manual start still works.",
+            "Ending at or below 30% sets suppression. Nothing restarts while the battery is at or below 30%. Manual start works. Suppression clears once the battery rises above 30%, and auto-start works at the next 30%. Ending above 30% does not suppress.",
+            "Session immediately restarts after End below 30%; suppression never clears above 30%; manual Start is blocked; ending above 30% wrongly suppresses.",
             "Must pass",
             "",
             "",
         ],
-        104,
+        120,
     ),
     body_row(
         [
             "T6",
-            "Diagnostics and send log",
-            "1. Cause a block and a settings change. 2. Open Diagnostics. 3. Look for event names and counts. 4. Turn on airplane mode, press Send log, then turn the network back on. 5. Check the queue clears.",
-            "Events are readable (blocked, session_started, sync_flushed). No app names, text or screen content appear. Offline send is queued and uploads later. Sending twice does not duplicate rows.",
-            "The log is empty; it contains package names; the queue never drains; duplicate diagnostic rows appear.",
+            "Screen control and policy",
+            "1. Note your normal brightness and screen timeout. 2. Run a session as the battery falls through 45%, 20% and 8% (or use a test phone over a day). 3. Read the level, brightness and timeout on the active screen at each band. 4. Plug in the charger during the session, then unplug. 5. End the session.",
+            "Brightness is never brighter than the original and timeout never longer. Levels move FULL > BALANCED > CONSERVE > RESERVE with cut-offs at 45%, 20% and 8%; trimming starts below 20% and keeps recent/always-allowed apps. Charging pauses control and restores settings; unplugging resumes. End restores brightness and timeout exactly.",
+            "Screen gets brighter or timeout gets longer; settings are not restored after End or while charging; charging leaves the screen dim; policy reason is unreadable.",
             "Must pass",
             "",
             "",
         ],
-        104,
+        112,
     ),
     body_row(
         [
             "T7",
-            "Session summary and cloud rows",
-            "1. Run a session for at least five minutes. 2. End it. 3. Read the summary card. 4. In Supabase, open sessions and battery_samples for your device.",
-            "Summary shows duration, start and end level, allowed and blocked counts. Exactly one session row is completed, end_level is set, and battery samples exist. No second active session remains.",
-            "No row appears; two active sessions for one device; end_level is null; samples are missing; the client retries forever.",
+            "Licence gate",
+            "1. In the debug build confirm Setup shows Licence DEV and Power Mode can start (debug bypass for testing). 2. Install the release APK from CI on a clean install or after clearing app data. 3. Confirm the paywall appears and Power Mode cannot be started. 4. Read the licence panel and press Restore purchase. 5. Uninstall, reinstall the release APK, and repeat.",
+            "Debug is clearly marked DEV and usable for testing. Release stays locked on the paywall with Payments are not connected yet; nothing is charged; Restore purchase says there is nothing to restore; reinstall stays locked.",
+            "Release starts without a verified entitlement; the UI claims a purchase succeeded or charged; reinstall unlocks without a provider; debug bypass leaks into release.",
             "Must pass",
             "",
             "",
         ],
-        110,
+        112,
     ),
     body_row(
         [
             "T8",
-            "Five hour drain comparison",
-            "Run the Drain log twice on the same phone and similar use: Run A with Power Mode, Run B without. Use the same starting level (80% is convenient) and the same apps/activities. Do not charge during either run.",
-            "Run A lasts measurably longer than Run B, and both logs are complete. Record the real difference; do not round in your favour. If Run A is not longer, that is the finding.",
+            "Diagnostics, cloud and privacy",
+            "1. Cause a prompt Allow and Keep optimised, then start and end a session. 2. Open Diagnostics and check events and counts (for example prompt_needed, prompt_allowed, blocked, auto_started, session_started, sync_flushed). 3. Turn on airplane mode, press Send log, then go back online and check the queue clears. 4. In Supabase check sessions and battery_samples for the device. 5. Re-send the same batch and check there are no duplicate rows.",
+            "Log shows event names and counts only, never app names, package names, text or screen content. Offline logs queue and upload later. Cloud has one completed session row with end_level set, battery samples, and no second active row. Re-sending is idempotent and creates no duplicates.",
+            "Log contains app/package names or screen content; queue never drains; duplicate rows; two active sessions; end_level is null; session rows missing.",
+            "Must pass",
+            "",
+            "",
+        ],
+        112,
+    ),
+    body_row(
+        [
+            "T9",
+            "Ten-hour drain comparison",
+            "Run the Drain log twice on the same phone and similar use: Run A with Power Mode, Run B without. Use the same starting level (80% is convenient) and the same apps and activities. Do not charge during either run. Record both runs honestly, aiming at the full ten-hour window.",
+            "Run A lasts measurably longer than Run B and both logs are complete. Record the real difference; do not round in your favour. Ten hours is the target, never a guarantee. If Run A is not longer, that is the finding.",
             "One log is incomplete, the phone charged mid-run, usage was different, or only the best run is reported.",
             "Release gate",
             "",
             "",
         ],
-        118,
+        108,
     ),
 ]
 
@@ -573,7 +586,7 @@ for run, label in (("A", "A - Power Mode ON"), ("B", "B - Power Mode OFF")):
             24,
         )
     )
-    for minute in range(0, 301, 10):
+    for minute in range(0, 601, 20):
         drain_rows.append(
             body_row(
                 [
@@ -595,7 +608,7 @@ drain_rows.append(
     body_row(
         [
             "Rule",
-            "Start both runs at the same battery level, at the same time of day, with the same apps and the same screen-on pattern. A comparison is only honest if the only difference is Power Mode.",
+            "Start both runs at the same battery level, at the same time of day, with the same apps and the same screen-on pattern. A comparison is only honest if the only difference is Power Mode. The goal is ten hours; record the measured difference.",
             "",
             "",
             "",
@@ -650,8 +663,8 @@ trouble_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "Apps still open during a session",
-            "Blocker service is not enabled, or an OEM killed it.",
-            "Diagnostics should show blocker_connected. Re-enable Accessibility. On Xiaomi/Oppo/Vivo, allow Autostart and lock the app in recents.",
+            "Blocker service is not enabled, the session is not active, or an OEM killed the service. Note: apps used in the last 30 minutes are supposed to open without a prompt.",
+            "Diagnostics should show blocker_connected. Re-enable Accessibility and confirm the active session. On Xiaomi/Oppo/Vivo, allow Autostart and lock the app in recents.",
             "",
             "",
             "",
@@ -737,14 +750,36 @@ trouble_rows: list[tuple[float | None, list[Cell]]] = [
     ),
     body_row(
         [
-            "`7 apps` accepted somewhere",
-            "A new code path bypassed one of the three guards.",
-            "The UI, the Kotlin Store and the Postgres check must all reject 7. Run T2 and the security script; fix the layer that accepted it.",
+            "Unused app opens without the Allow prompt",
+            "Blocker is off, Power Mode is not active, the app was used in the last 30 minutes, or the app is on the always-allowed essentials list.",
+            "Check the Active screen and Diagnostics for blocker_connected/prompt_shown. Pick an app not opened in the last 30 minutes. Never block essentials; that is deliberate.",
             "",
             "",
             "",
         ],
-        46,
+        56,
+    ),
+    body_row(
+        [
+            "30% auto-start never fires",
+            "Watcher not running: release build is locked, blocker is off, notifications/battery exemption missing, or the OEM killed the foreground service. If you ended below 30%, suppression is expected until charged above 30%.",
+            "On a debug build confirm Setup shows Watcher ON and Licence DEV. Confirm the ongoing notification is present. Check Diagnostics for watcher_start_blocked and boot_received. Charge above 30% to re-arm after a manual End.",
+            "",
+            "",
+            "",
+        ],
+        64,
+    ),
+    body_row(
+        [
+            "Release build is stuck on the paywall",
+            "Expected until a payment provider is connected. Release builds stay locked (no debug bypass).",
+            "Use the debug APK with Metro for functional testing. Before selling, implement a real LicenseProvider (Google Play Billing or a device-bound web checkout) and its verification; client storage alone is not reinstall-proof.",
+            "",
+            "",
+            "",
+        ],
+        64,
     ),
     body_row(
         [
@@ -777,7 +812,7 @@ cloud_rows: list[tuple[float | None, list[Cell]]] = [
     title_row("CLOUD AND SECURITY", 6, 32),
     body_row(
         [
-            "Apply the migrations in order. 001 creates tables, constraints, triggers and row level security. 002 revokes the Supabase helper function from the public API and re-checks RLS.",
+            "Apply the migrations in order. 001 creates tables, constraints, triggers and row level security. 002 revokes the Supabase helper function from the public API and re-checks RLS. 003 removes the six-app cap and widens sessions.allowed_app_count to 0-500 (still just a count, never app names).",
             "",
             "",
             "",
@@ -823,13 +858,13 @@ cloud_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             4,
-            "Six app limit in the database",
-            "Try INSERT with allowed_app_count = 7.",
-            "Check constraint violation.",
-            "The UI can be bypassed; Postgres cannot.",
+            "Recent-app count bound (no six-app cap)",
+            "Try INSERT with allowed_app_count = 7 (accepted), then 501 (rejected).",
+            "7 is accepted; 501 fails the check constraint. Values 0-500 are valid counts.",
+            "v8 removed the six-app allow list; the database must still reject impossible counts.",
             "",
         ],
-        40,
+        52,
     ),
     body_row(
         [
@@ -923,7 +958,7 @@ cloud_rows: list[tuple[float | None, list[Cell]]] = [
         [
             "Run the script",
             "SUPABASE_URL=... SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... node supabase/tests/security-checks.mjs",
-            "Prints PASS for each check and exits 0.",
+            "Prints PASS for all 15 checks and exits 0.",
             "The service role key is only used locally for cleanup; it is never in the app.",
             "",
         ],
@@ -943,7 +978,7 @@ cloud_rows: list[tuple[float | None, list[Cell]]] = [
         [
             "Verify by hand",
             "select id, device_id, status, started_at, ended_at, start_level, end_level, allowed_app_count from sessions order by started_at desc limit 20;",
-            "At most one active row per device; completed rows have an end level.",
+            "At most one active row per device; completed rows have an end level; allowed_app_count is the recent-app count, never app names.",
             "This is the product's evidence.",
             "",
         ],
@@ -952,7 +987,7 @@ cloud_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "Source backup",
-            "SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node tools/backup-source.mjs --label v7",
+            "SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node tools/backup-source.mjs --label v8",
             "Snapshot and files stored; fingerprints verified on --verify.",
             "Recovery if the laptop is lost.",
             "",
@@ -966,18 +1001,18 @@ cloud_rows: list[tuple[float | None, list[Cell]]] = [
 # ---------------------------------------------------------------------------
 sheets = [
     ("Read me", readme_rows, [22, 82, 34, 8, 8, 8], None, None, ["A1:F1"], None),
-    ("Setup", setup_rows, [5, 26, 72, 52, 46, 2], "A2", "A1:F12", [], None),
-    ("Test plan", test_rows, [7, 24, 62, 56, 48, 12, 11, 34], "A2", "A1:H9", [], [("G2:G9", "result")]),
+    ("Setup", setup_rows, [5, 26, 72, 52, 46, 2], "A2", f"A1:F{len(setup_rows)}", [], None),
+    ("Test plan", test_rows, [7, 24, 62, 56, 48, 12, 11, 34], "A2", f"A1:H{len(test_rows)}", [], [(f"G2:G{len(test_rows)}", "result")]),
     (
         "Drain log",
         drain_rows,
         [20, 11, 11, 10, 11, 15, 12, 11, 40, 26],
         "A2",
-        "A1:J66",
+        f"A1:J{len(drain_rows)}",
         [],
         None,
     ),
-    ("Troubleshooting", trouble_rows, [34, 44, 78, 2, 2, 2], "A2", "A1:F15", [], None),
+    ("Troubleshooting", trouble_rows, [34, 44, 78, 2, 2, 2], "A2", f"A1:F{len(trouble_rows)}", [], None),
     ("Cloud + security", cloud_rows, [5, 34, 70, 48, 40, 2], None, None, ["A1:F1"], None),
 ]
 

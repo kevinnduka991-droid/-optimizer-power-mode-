@@ -3,7 +3,7 @@ import type {
   BatterySample,
   DeviceInfo,
   DiagnosticEntry,
-  NativeApp,
+  LicenseState,
   OptimizerStatus,
 } from '../types';
 
@@ -11,10 +11,11 @@ interface OptimizerNativeModule {
   addListener(eventName: string): void;
   removeListeners(count: number): void;
   getStatus(): Promise<OptimizerStatus>;
-  listInstalledApps(): Promise<NativeApp[]>;
-  setWhitelist(packages: string[]): Promise<{count: number}>;
   startSession(targetMinutes: number): Promise<OptimizerStatus>;
   endSession(): Promise<OptimizerStatus>;
+  getLicenseState(): Promise<LicenseState>;
+  beginPurchase(): Promise<LicenseState>;
+  restorePurchase(): Promise<LicenseState>;
   getDiagnostics(): Promise<DiagnosticEntry[]>;
   clearDiagnostics(): Promise<{ok: boolean}>;
   getBatterySamples(): Promise<BatterySample[]>;
@@ -60,7 +61,18 @@ function normaliseStatus(raw: Partial<OptimizerStatus>): OptimizerStatus {
     batteryLevel: Math.max(0, Math.min(100, Math.round(level))),
     charging: raw.charging ?? false,
     startLevel: raw.startLevel ?? null,
-    allowedAppCount: raw.allowedAppCount ?? 0,
+    autoStarted: raw.autoStarted ?? false,
+    recentAppCount: Math.max(0, Math.round(raw.recentAppCount ?? 0)),
+    recentWindowMinutes: Math.max(
+      1,
+      Math.round(raw.recentWindowMinutes ?? 30),
+    ),
+    autoStartLevel: Math.max(
+      1,
+      Math.min(100, Math.round(raw.autoStartLevel ?? 30)),
+    ),
+    autoStartSuppressed: raw.autoStartSuppressed ?? false,
+    watcherRunning: raw.watcherRunning ?? false,
     blockedCount: raw.blockedCount ?? 0,
     trimmedCount: raw.trimmedCount ?? 0,
     policy: raw.policy ?? {
@@ -80,11 +92,14 @@ function normaliseStatus(raw: Partial<OptimizerStatus>): OptimizerStatus {
   };
 }
 
-function normaliseApp(app: NativeApp): NativeApp {
+function normaliseLicense(raw: Partial<LicenseState>): LicenseState {
   return {
-    packageName: String(app.packageName ?? ''),
-    label: String(app.label ?? app.packageName ?? 'Unknown'),
-    icon: app.icon ? String(app.icon) : null,
+    unlocked: Boolean(raw.unlocked),
+    debugBypass: Boolean(raw.debugBypass),
+    provider: String(raw.provider ?? 'not_connected'),
+    providerConnected: Boolean(raw.providerConnected),
+    priceLabel: raw.priceLabel ? String(raw.priceLabel) : null,
+    message: String(raw.message ?? ''),
   };
 }
 
@@ -102,26 +117,24 @@ export const Optimizer = {
     return normaliseStatus(await requireNative().getStatus());
   },
 
-  async listInstalledApps(): Promise<NativeApp[]> {
-    const apps = await requireNative().listInstalledApps();
-    return [...apps]
-      .map(normaliseApp)
-      .filter(app => app.packageName.length > 0)
-      .sort((a, b) => a.label.localeCompare(b.label));
-  },
-
-  async setWhitelist(packages: string[]): Promise<number> {
-    const clean = Array.from(new Set(packages)).filter(Boolean).slice(0, 6);
-    const result = await requireNative().setWhitelist(clean);
-    return result.count;
-  },
-
   async startSession(targetMinutes: number): Promise<OptimizerStatus> {
     return normaliseStatus(await requireNative().startSession(targetMinutes));
   },
 
   async endSession(): Promise<OptimizerStatus> {
     return normaliseStatus(await requireNative().endSession());
+  },
+
+  async getLicenseState(): Promise<LicenseState> {
+    return normaliseLicense(await requireNative().getLicenseState());
+  },
+
+  async beginPurchase(): Promise<LicenseState> {
+    return normaliseLicense(await requireNative().beginPurchase());
+  },
+
+  async restorePurchase(): Promise<LicenseState> {
+    return normaliseLicense(await requireNative().restorePurchase());
   },
 
   async getDiagnostics(): Promise<DiagnosticEntry[]> {

@@ -27,7 +27,7 @@ export function SummaryScreen({summary, onDone}: Props) {
         message:
           `Optimizer Power Mode: ${formatDuration(summary.durationMinutes)} ` +
           `from ${from} to ${summary.endLevel}%. ` +
-          `${summary.allowedAppCount} apps allowed, ${summary.blockedCount} blocked. ` +
+          `${summary.recentAppCount} recent at start, ${summary.blockedCount} prompt${summary.blockedCount === 1 ? '' : 's'} blocked. ` +
           'Every extra minute counted.',
       });
     } catch {
@@ -48,7 +48,7 @@ export function SummaryScreen({summary, onDone}: Props) {
         </Text>
         <Text style={styles.sub}>
           from {summary.startLevel != null ? `${summary.startLevel}%` : '—'} to{' '}
-          {summary.endLevel}%
+          {summary.endLevel}%{summary.autoStarted ? ` • auto-started at ${summary.startLevel ?? 30}%` : ''}
         </Text>
       </View>
 
@@ -67,7 +67,7 @@ export function SummaryScreen({summary, onDone}: Props) {
             label="TARGET"
             value={formatDuration(summary.targetMinutes)}
           />
-          <Stat label="ALLOWED" value={`${summary.allowedAppCount}`} />
+          <Stat label="RECENT" value={`${summary.recentAppCount}`} />
           <Stat label="BLOCKED" value={`${summary.blockedCount}`} />
         </View>
         <View style={styles.matrixWrap}>

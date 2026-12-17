@@ -699,10 +699,12 @@ ${paint(c.lime, '  Ready.')}
 
   ${paint(c.bold, 'Next:')} open the Optimizer app on the phone.
   1. Turn on the app blocker (Accessibility).
-  2. Allow screen control and the battery exemption.
-  3. Pick up to six apps, then start Power Mode.
+  2. Allow screen control, background running and notifications.
+  3. Open Optimizer once so the 30% watcher starts. Power Mode then starts
+     itself at 30%; there is no app list to pick.
 
-  ${paint(c.dim, 'Then follow test-plan/optimizer-test-plan.xlsx.')}
+  ${paint(c.dim, 'Debug builds bypass the licence gate for testing. Release builds stay locked until a payment provider is connected.')}
+  ${paint(c.dim, 'Then follow optimizer-test-plan.xlsx.')}
   ${paint(c.dim, 'Offline log sharing and cloud sync are explained in README.md.')}
 `);
 }

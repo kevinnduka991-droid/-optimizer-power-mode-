@@ -23,8 +23,8 @@ android {
         applicationId "com.optimizer"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 11
-        versionName "7.4"
+        versionCode 12
+        versionName "8.0"
     }
 
     buildTypes {
@@ -38,6 +38,12 @@ android {
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
+    }
+
+    buildFeatures {
+        // LicenseManager reads BuildConfig.DEBUG to bypass the licence gate
+        // only in debug builds while no payment provider is connected.
+        buildConfig true
     }
 
     compileOptions {

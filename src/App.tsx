@@ -11,7 +11,7 @@ import {Banner} from './components/Banner';
 import {ActiveScreen} from './screens/ActiveScreen';
 import {BootScreen, UnsupportedScreen} from './screens/BootScreen';
 import {DiagnosticsScreen} from './screens/DiagnosticsScreen';
-import {PickerScreen} from './screens/PickerScreen';
+import {PaywallScreen} from './screens/PaywallScreen';
 import {SetupGuide} from './screens/SetupGuide';
 import {SetupScreen} from './screens/SetupScreen';
 import {SummaryScreen} from './screens/SummaryScreen';
@@ -23,8 +23,7 @@ export default function App() {
   const {
     screen,
     status,
-    apps,
-    selected,
+    license,
     samples,
     diagnostics,
     syncState,
@@ -34,9 +33,9 @@ export default function App() {
     notice,
     starting,
     ending,
+    licenseBusy,
     setScreen,
     refresh,
-    toggleApp,
     requestPermission,
     openAppInfo,
     openNotificationSettings,
@@ -50,12 +49,19 @@ export default function App() {
     retrySync,
     finishSummary,
     dismissNotice,
+    openPaywall,
+    closePaywall,
+    beginPurchase,
+    restorePurchase,
   } = api;
 
   const handleBack = useCallback(() => {
-    if (screen === 'picker') {
-      setScreen('setup');
-      return true;
+    if (screen === 'paywall') {
+      if (license?.unlocked) {
+        closePaywall();
+        return true;
+      }
+      return false;
     }
     if (screen === 'diagnostics') {
       closeDiagnostics();
@@ -66,7 +72,7 @@ export default function App() {
       return true;
     }
     return false;
-  }, [closeDiagnostics, finishSummary, screen, setScreen]);
+  }, [closeDiagnostics, closePaywall, finishSummary, license?.unlocked, screen]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', handleBack);
@@ -78,16 +84,15 @@ export default function App() {
     body = <UnsupportedScreen onRetry={() => void refresh()} />;
   } else if (screen === 'boot') {
     body = <BootScreen />;
-  } else if (screen === 'picker') {
+  } else if (screen === 'paywall') {
     body = (
-      <PickerScreen
-        apps={apps}
-        selected={selected}
-        accessibilityOn={status?.permissions.accessibility ?? false}
-        starting={starting}
-        onToggle={pkg => void toggleApp(pkg)}
-        onBack={() => setScreen('setup')}
-        onStart={() => void start()}
+      <PaywallScreen
+        license={license}
+        busy={licenseBusy}
+        canDismiss={Boolean(license?.unlocked)}
+        onBack={closePaywall}
+        onPurchase={() => void beginPurchase()}
+        onRestore={() => void restorePurchase()}
       />
     );
   } else if (screen === 'active' && status?.active) {
@@ -95,8 +100,6 @@ export default function App() {
       <ActiveScreen
         status={status}
         samples={samples}
-        apps={apps}
-        selected={selected}
         ending={ending}
         onEnd={() => void end()}
         onDiagnostics={openDiagnostics}
@@ -109,11 +112,10 @@ export default function App() {
     body = (
       <SetupGuide
         status={status}
-        selectedCount={selected.length}
         onPermission={kind => void requestPermission(kind)}
         onOpenAppInfo={() => void openAppInfo()}
         onOpenNotificationSettings={() => void openNotificationSettings()}
-        onContinue={() => setScreen(selected.length > 0 ? 'setup' : 'picker')}
+        onContinue={() => setScreen('setup')}
         onSkipLimited={() => void dismissGuide()}
         onDiagnostics={openDiagnostics}
       />
@@ -125,6 +127,7 @@ export default function App() {
         diagnostics={diagnostics}
         syncState={syncState}
         device={device}
+        license={license}
         onBack={closeDiagnostics}
         onSend={sendLog}
         onClear={clearLog}
@@ -137,13 +140,12 @@ export default function App() {
     body = (
       <SetupScreen
         status={status}
-        selected={selected}
-        apps={apps}
+        license={license}
         starting={starting}
-        onPick={() => setScreen('picker')}
         onStart={() => void start()}
         onDiagnostics={openDiagnostics}
         onOpenGuide={() => setScreen('guide')}
+        onOpenPaywall={openPaywall}
       />
     );
   }

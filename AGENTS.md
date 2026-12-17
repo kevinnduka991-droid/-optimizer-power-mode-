@@ -1,6 +1,6 @@
 # Battery Optimisation: project backup
 
-Owner: Kevin. Last updated: 17 Dec 2026. Current version: v7.4 (guided setup flow, versionCode 11).
+Owner: Kevin. Last updated: 17 Dec 2026. Current version: v8.0 (no allow list, 30% auto-start, unused-app prompt, licence paywall; versionCode 12) — **written locally, not yet compiled or run on a phone.** v7.4 is the last build compiled and verified on the Itel A100.
 
 ---
 
@@ -9,11 +9,14 @@ Owner: Kevin. Last updated: 17 Dec 2026. Current version: v7.4 (guided setup flo
 An Android app ("Optimizer", mode name "Power Mode") that keeps a phone alive for as long as possible, aiming at a 10 hour target.
 
 How it is different from a normal battery saver:
-- The user picks up to **6 apps** and turns Power Mode on.
-- The phone stays fully usable. Scrolling, home screen, phone calls, messages and the keyboard all work.
-- **Any app that is not on the list will not open.** It sends the user back to the home screen.
-- On top of that, **auto power control** dims the screen and stops background apps when the battery will not last.
-- A backend (Supabase) records sessions and battery readings so the thresholds can be tuned from real data.
+- There is **no allow list and no six-app cap**. Power Mode governs every launchable app on the phone.
+- Apps opened or allowed in the **last 30 minutes** open freely. Opening one again refreshes its window.
+- **Any other app shows an Allow for 30 min / Keep optimised window first.** Allow records a fresh 30-minute window; Keep optimised sends it Home.
+- Power Mode **starts itself when the battery reaches exactly 30%** (never above; waits while charging; a manual End at or below 30% pauses auto-start until the phone charges above 30%). A missed 30% crossing (boot, service start, skipped step) starts at the first lower reading. Manual start is always available.
+- Calls, messages, the keyboard, Settings, the launcher and system dialogs always stay usable.
+- On top of that, **auto power control** dims the screen, shortens the timeout and trims unused cached background apps when the battery will not last, restoring the user's settings afterwards.
+- A backend (Supabase) records sessions and battery readings so thresholds can be tuned from real data. Telemetry holds counts and events only, never app names or screen content.
+- Commercial model: **one-time paid app, no user accounts**, where deleting and re-downloading must still require payment. Paywall and entitlement gate exist; **no payment provider is connected yet**, so release builds stay locked and debug builds bypass for phone testing.
 - The look is for mass consumers: dark dashboard, lime green and orange, dot matrix and capsule charts.
 
 Honest limit: no app can guarantee 10 hours. The real promise is "make the battery last measurably longer", and the target is the goal the app steers towards.
@@ -24,18 +27,21 @@ Honest limit: no app can guarantee 10 hours. The real promise is "make the batte
 
 | Part | Status |
 |------|--------|
-| Blocker (Accessibility service, 6 app whitelist) | Written, **not yet run on a phone** |
-| Auto power control (brightness, screen timeout, stop background apps) | Written, **not yet run on a phone** |
-| Diagnostics log inside the app | Written |
-| Unit tests for the power-level decisions | Written, **not yet run** |
-| Supabase backend (tables, security rules, triggers) | **Built and tested** (12 security checks + retry test passed) |
-| Phone to cloud sync (offline queue, safe retries) | Written, **not yet run on a phone** |
+| v7.4 baseline (guided setup, whitelist blocker, power control, diagnostics) | **Compiled by CI and tested on Itel A100 / Android 15** |
+| v8 native code (recent-use map, accessibility-overlay Allow/Keep prompt, no cap) | Written locally, **not yet compiled or run on a phone** |
+| v8 30% watcher (`PowerService`, `AutoStartController`, `BootReceiver`) | Written locally, **not yet compiled or run on a phone** |
+| v8 licence paywall (`LicenseManager`, `PaywallScreen`) | Built; provider deliberately `not_connected`; release stays locked, debug bypasses |
+| Unit tests `PowerPolicyTest` + new `AutoStartPolicyTest` | 12 + 12 tests written; CI will run them, **not yet run** |
+| v8 JS/UI (`Setup`, `Paywall`, `Active`, `Diagnostics`, `Summary`, `SetupGuide`) | Written; `tsc --noEmit` and static self-check pass locally |
+| Supabase migrations 001 + 002 | **Built and tested** previously (12 security checks + retry test passed) |
+| Migration 003 (`allowed_app_count` widened 1–6 → 0–500) and 15-check security script | Written/updated locally; **not yet applied to the project or run live** |
 | Anonymous sign-ins | Switched on by Kevin |
-| UI v7 in the style of Kevin's reference images | Built, preview published |
-| One command setup (`node setup.js`) | Written, patching tested on a mock template |
-| Source code backup in Supabase | Done (snapshots `v5`, `v7`, fingerprints checked) |
+| Interactive v8 preview (`preview/index.html`) | Rewritten offline (setup, paywall, active, prompt, policy, diagnostics, summary) |
+| Test plan (`optimizer-test-plan.xlsx`) | Rebuilt for v8: nine on-phone tests, 10-hour drain log, migration 003 checklist |
+| One command setup (`node setup.js`) | v8 copy updated; patching tested previously on a mock template |
+| Source code backup in Supabase | Snapshots `v5`, `v7` stored and fingerprint-checked; **`v8` snapshot not yet uploaded** |
 
-The biggest gap: **nothing has been run on a real phone yet.** Everything else depends on that.
+The biggest gap: **v8 has not been compiled, unit-tested by CI, or run on a real phone yet.** v7.4 proved the basic blocker and power control on one phone; none of the v8 behaviour (prompt overlay, 30% auto-start, boot restart, paywall lock) has been seen on a device.
 
 ---
 
@@ -51,11 +57,12 @@ The biggest gap: **nothing has been run on a real phone yet.** Everything else d
 | v6 | `setup.js`: creates the project, installs libraries, patches Android files, configures the phone over adb. |
 | v7 | New UI from Kevin's two reference images. |
 | v7.3 | 10-hour target and universal status-bar insets. |
-| v7.4 | Guided permission setup, honest limited mode, faster permission refresh, blocker debounce fix. |
+| v7.4 | Guided permission setup, honest limited mode, faster permission refresh, blocker debounce fix. Compiled and verified on Itel A100. |
+| v8.0 | Removed the 6-app limit and picker. Recent-use window (30 min), unused-app Allow/Keep prompt via accessibility overlay, automatic Power Mode at 30% with boot receiver and manual-End suppression, one-time licence paywall built (provider not connected; release locked, debug bypass), migration 003 widens telemetry count to 0–500, v8 preview and nine-test plan. |
 
 How we worked: describe idea, check what Android allows, build, show a preview, Kevin reacts, fix. Skills consulted along the way: xlsx (test plan), frontend-design, think-before-coding, error-handling-as-design, security-discipline, performance-and-scaling, observability-by-default, testing-with-discernment, audit, data-modeling-discipline, migration-safety, auth-and-authorization, query-discipline, idempotency-and-side-effects.
 
-Other deliverables: `optimizer-test-plan.xlsx` (8 on-phone tests, setup steps, troubleshooting, a 10 hour drain log), interactive UI preview page.
+Other deliverables: `optimizer-test-plan.xlsx` (9 v8 on-phone tests, setup steps, troubleshooting, cloud/security checklist, 10-hour drain log), interactive v8 UI preview page.
 
 ---
 
@@ -65,42 +72,54 @@ Other deliverables: `optimizer-test-plan.xlsx` (8 on-phone tests, setup steps, t
 |---|-------|-----|
 | 1 | The shared chat link could not be read (empty page). | Worked from Kevin's own description of the idea. |
 | 2 | "There isn't any preview, it's empty." A zip of native Android code cannot render in chat. | Published an interactive phone-frame preview page. Now every version ships with zip + preview. |
-| 3 | App limit: I assumed 3 apps, the real limit is 6. | Limit enforced in the UI, in the native module and in the database. |
+| 3 | App limit: I assumed 3 apps, the real limit was 6. | Enforced in UI, native module and database in v1–v7.4. |
 | 4 | First design was plain, then a later one was generic. | Rebuilt from Kevin's reference images (v7), with the dot matrix meaning real time. |
-| 5 | Failures were swallowed silently (`runCatching`). | Every failure now goes through `Diag.guard` and is logged. Logs hold counts only, never app names. |
+| 5 | Failures were swallowed silently (`runCatching`). | Every failure now goes through `Diag.record`; logs hold counts only, never app names. |
 | 6 | No way to see what happens on the phone. | Diagnostics screen and a "Send this log to the developer" button. |
-| 7 | Power-level logic was hard to test. | Moved into pure functions (`PowerPolicy.kt`) with unit tests. |
-| 8 | Rules could be broken from the app side (second session, 7 apps, reopening a closed session). | Enforced in the database with constraints and triggers. |
+| 7 | Power-level logic was hard to test. | Moved into pure functions (`PowerPolicy.kt`, `AutoStartPolicy.kt`) with JVM unit tests. |
+| 8 | Rules could be broken from the app side (second session, reopening a closed session, oversized counts). | Enforced in the database with constraints and triggers. Migration 003 keeps the rule for v8: count 0–500 accepted, 501 rejected. |
 | 9 | Supabase had a helper function (`rls_auto_enable`) callable from the public API. | Revoked public execute. The safety net itself still works. |
 | 10 | A session left behind by a killed app would block the next upload. | New status `abandoned`. The client closes the stale one, then retries. |
 | 11 | Phones retry over bad networks, which could create duplicate rows. | Client-made ids, "ignore duplicates" upserts, an offline queue. Verified with a test. |
 | 12 | Too many manual setup steps. | `setup.js` does project creation, libraries, patching and phone setup automatically. |
 | 13 | Switching on anonymous sign-ins is not possible with the tools I have. | Kevin switched it on in the dashboard (the only truly manual step). |
-| 14 | Re-typing 16 source files into the database risks typos. | SHA-256 fingerprints computed locally and compared with the stored copies. All matched. |
+| 14 | Re-typing source files into the database risks typos. | SHA-256 fingerprints computed locally and compared with the stored copies. All matched for v5/v7. |
+| 15 | v8 removes the picker, so "protected apps" data model no longer applies. | Replaced with an on-device recent-use timestamp map (`usage_last_foreground`); telemetry keeps only the count in the existing `allowed_app_count` column (now 0–500). |
+| 16 | Android 12+ restricts background foreground-service starts, and Android 15 restricts some FGS types from `BOOT_COMPLETED`. | Watcher starts when the app is foregrounded or from `BOOT_COMPLETED`/`MY_PACKAGE_REPLACED` using the existing `specialUse` FGS type, which is not on Android 15's forbidden list. OEM battery managers remain an honest risk. |
+| 17 | An auto-started native session could abandon a healthy cloud row when JS re-syncs status. | `SyncClient.startSession` reuses a pending record with the same `startedAt` (and retries flush); `useOptimizer` detects native active sessions and queues sync once per `startedAt`; shared local-state load prevents races. |
+| 18 | `LicenseManager` reads `BuildConfig.DEBUG`, but AGP can omit BuildConfig generation unless enabled. | Added `buildFeatures { buildConfig true }` in `android/app/build.gradle`; release stays locked, debug bypasses. |
+| 19 | Stale v7 copy could mislead users about app lists and exact auto-start. | Updated strings, setup/test plan/README/AGENTS to v8; auto-start label shows the actual start level and diagnostics distinguishes watcher paused vs running; preview copy says payments are not connected. |
 
 Platform limits we accepted:
 - **Android only.** iOS does not allow one app to block others.
 - Normal apps cannot change refresh rate, Wi-Fi, mobile data, Bluetooth or the system Battery Saver, so we do not touch them.
 - Stopping background apps only works on cached processes. They can restart.
 - Google Play restricts Accessibility apps.
+- Android 12+ can refuse background foreground-service starts; `BOOT_COMPLETED`/`MY_PACKAGE_REPLACED` and foreground refreshes are the supported re-entry points. Aggressive OEM battery managers may still kill the watcher.
+- Google Play Billing can restore a one-time non-consumable purchase via `queryPurchasesAsync` tied to the buyer's Google account, but needs Play distribution and Console product setup. Direct-download APKs cannot use Play Billing; reinstall-resistant licensing needs a backend-verified, device-bound entitlement. No client-side check is uncrackable on a rooted phone.
 
 ---
 
 ## 5. What is still unverified (be honest about these)
 
-1. The code has never been compiled or run on a phone. Expect a few small compile fixes.
-2. The Kotlin unit tests have not been run.
-3. Thresholds (brightness values, level cut-offs) are first guesses. Real drain data is needed.
-4. Phone-to-Supabase upload has not run end to end yet.
-5. Behaviour on phones with aggressive battery managers is unknown.
+1. v8 Kotlin/JS has not been compiled by CI or run on a phone yet. Expect possible small compile fixes.
+2. The Kotlin unit tests (12 `PowerPolicyTest` + 12 `AutoStartPolicyTest`) have not been executed locally; CI will run `./gradlew testDebugUnitTest`.
+3. The v8 prompt overlay, recent-use recording, 30% auto-start, boot restart and manual-End suppression have not been exercised on a device.
+4. Migration 003 has not been applied to the Supabase project; the updated 15-check security script has not run live.
+5. Phone-to-Supabase upload has still not run end to end from the app (local `src/config.ts` holds placeholders, so cloud sync is off until `setup.js` or Kevin writes real values).
+6. Thresholds (brightness values, level cut-offs) are still first guesses. Real drain data is needed.
+7. Auto-start and the watcher on phones with aggressive battery managers (Xiaomi, Oppo, Vivo, Samsung, Huawei, Tecno/Infinix) are unknown.
+8. Live payments are not connected: release builds stay on the paywall and nothing can be charged or unlocked. Reinstall-proof licensing is **not yet active**.
 
 ---
 
 ## 6. Where everything lives
 
 - **Supabase project:** "Battery Optimisation App". Tables: `devices`, `sessions`, `battery_samples`, `diagnostic_logs`, `profiles`, and the private `source_snapshots` / `source_files` (open to nobody except the project owner).
-- **Source backup:** `source_files` under snapshot `v7` (latest, 16 files) and `v5`.
-- **App config:** `src/config.ts` holds the project URL and the publishable key (safe in the app; the database rules are the real protection).
+- **Migrations:** `supabase/migrations/001_schema.sql`, `002_security_hardening.sql`, `003_v8_unlimited_apps.sql` (run in order).
+- **Source backup:** `source_files` under snapshots `v7` (16 files) and `v5`; run `node tools/backup-source.mjs --label v8` after v8 is stable.
+- **App config:** `src/config.ts` holds the project URL and the publishable key (safe in the app; the database rules are the real protection). Local workspace currently has placeholders so cloud stays off.
+- **Release artifacts:** CI workflow `.github/workflows/android-build.yml` builds debug (`optimizer-debug-apk`, needs Metro) and standalone release (`optimizer-release-apk-standalone`; v8 release is paywall-locked). v7.4 release APK was verified on the Itel A100.
 - **Run it:** unzip, open a terminal in the folder, `node setup.js` (phone plugged in with USB debugging on).
 
 ---
@@ -108,49 +127,55 @@ Platform limits we accepted:
 ## 7. How to make this a huge success
 
 ### Step 1: prove it works (this decides everything)
-- Run the 8 tests in the spreadsheet on a real phone. Send the Diagnostics log.
-- Do one full 10 hour run, then measure **the same phone without Power Mode** under similar use. The difference is your product.
+- Get CI green for v8, then install the debug build and run the nine tests in `optimizer-test-plan.xlsx` on a real phone. Send the Diagnostics log if anything fails.
+- Verify the release APK stays honestly locked on the paywall until a provider is connected.
+- Do one full 10 hour run with Power Mode, then measure **the same phone without Power Mode** under similar use. The difference is your product.
 - Publish **measured** results ("X% longer on a Tecno / Infinix / Samsung phone") instead of promising hours. A claim you can show beats a claim you can only make.
 
 ### Step 2: make it reliable on the phones people really own
 - Test on the 5 most common phone brands in your market. Battery managers on some brands kill background services, so list the fix per brand inside the app (a short guided screen).
 - Add a crash reporter and use the `battery_samples` table to see which phones drain faster than expected.
+- Watch whether the 30% watcher restarts after reboot/update and whether OEMs keep the `specialUse` foreground service alive.
 
 ### Step 3: make it effortless for ordinary people
-- First run in 3 screens: what it does, switch on the blocker, pick apps. No jargon.
-- One tap start: home screen shortcut, quick settings tile, and **auto start when the battery drops to a level the user chooses** (for example 20%). This is the feature people will actually feel.
-- Presets people understand: "Outage", "Commute", "Night". Each is a saved app list and duration.
-- A notification when a session ends, with the result ("You got 10h 10m from 80%").
-- A share card of that result. This is cheap marketing.
+- Keep first run short: what it does, switch on the blocker, finish the four permissions. No jargon. Guided setup and 30-minute recent rule are already built.
+- One tap start is already there; auto-start at 30% is built and needs device proof. Later: home screen shortcut and quick settings tile.
+- Keep the session summary notification/share card and make sure it works for auto-started sessions.
+- Presets ("Outage", "Commute", "Night") can come after the core loop is proven.
 
 ### Step 4: get to a beta before you build more
 - Recruit 20 to 50 real users (friends, campus groups, WhatsApp communities, people in places where power cuts are common). Watch the data in Supabase, ask what confused them, fix that first.
 - Track four numbers: how many start a second session, how many still use it after 7 days, average battery gained, crash-free sessions.
 
 ### Step 5: plan for the distribution risk now
-- Google Play requires a justification for Accessibility use. Prepare a short demo video and a plain explanation ("blocks apps the user chose to block, reads no screen content").
+- Google Play requires a justification for Accessibility use. Prepare a short demo video and a plain explanation ("prompts before opening apps the user has not used recently, blocks only after the user chooses Keep optimised, reads no screen content").
 - Keep a Plan B: a direct APK download from your own site, and other Android stores. Do not build the business on a single store decision.
 - Write a privacy policy and add a "delete my data" button. The database already minimises what it keeps (counts, never app names).
 
 ### Step 6: money, without hurting trust
 - No ads. A battery app that wastes battery with ads loses on its own promise.
-- Free: Power Mode with a small number of presets. Paid: auto start, unlimited presets, history and insights, strict mode (a later Device Owner option). Price it in a way your market can pay (a low one-time or a small monthly price).
+- Direction chosen: one-time paid app, no user accounts. Paywall and licence gate are built; **do not sell until a real provider is connected**.
+- Choose the route: Google Play Billing one-time non-consumable (restores via buyer's Google account) or direct-APK web checkout plus a backend that verifies payment and issues a device-bound entitlement token. Test delete/reinstall/re-download before charging anyone.
 
 ### Step 7: grow the product's brain
 - Use real drain curves to replace guessed thresholds with a tuned model, and send updated settings remotely so you do not need an app update for every tweak.
 - Later options: a strict mode that truly locks other apps (Device Owner), usage insights ("this app cost you 18%"), and the hardware reserve battery idea as a separate product line.
 
 ### Suggested order
-1. Device test and fixes.
-2. Real drain data, tune thresholds.
-3. Onboarding, auto start, session summary.
-4. Small beta, then fix what they struggle with.
-5. Play Store closed testing with the Accessibility justification, in parallel with the direct APK.
-6. Pricing and launch.
+1. CI compile for v8 and fix compile errors.
+2. Device test with debug build + Metro (prompt, recent window, 30% start, boot, suppression, restore) and release locked check.
+3. Apply migration 003; run 15-check security script; upload v8 source backup.
+4. Real drain data, tune thresholds; full 10-hour comparison.
+5. Choose/connect the payment provider and prove reinstall/re-download locking.
+6. Small beta, then fix what users struggle with; Play Store closed testing + direct APK.
+7. Launch.
 
 ---
 
 ## 8. Immediate next actions
-1. Run `node setup.js` with the phone connected.
-2. Work through the test plan spreadsheet. Note Pass/Fail.
-3. Tap Diagnostics, then "Send this log to the developer". Claude reads it from Supabase and fixes what broke.
+1. Push v8 changes and wait for CI: typecheck, self-check, Kotlin unit tests, debug + release APKs.
+2. Install the debug APK with Metro on a phone and work through the nine tests in `optimizer-test-plan.xlsx`. Note Pass/Fail.
+3. Confirm the release APK stays locked on the honest paywall.
+4. Apply `003_v8_unlimited_apps.sql` to the Supabase project and run `supabase/tests/security-checks.mjs` (15 checks).
+5. Decide the payment route and implement `LicenseProvider`; do not claim reinstall-proof licensing until that is wired and tested.
+6. Tap Diagnostics, then "Send this log to the developer" if something breaks; logs carry counts only.

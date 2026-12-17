@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
-<title>Optimizer / Power Mode — v7 interactive preview</title>
+<title>Optimizer / Power Mode — v8 interactive preview</title>
 <style>
   :root {
     --bg: #070907;
@@ -1399,8 +1399,97 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
   }
-</style>
-</head>
+
+  /* ------------------------------------------------------------- v8 bits */
+  .auto-row { display: flex; align-items: center; gap: 14px; }
+  .auto-big {
+    font-family: var(--mono);
+    font-size: 38px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -1.8px;
+    color: var(--lime);
+  }
+  .auto-title { font-size: 13px; font-weight: 700; }
+  .auto-copy { margin-top: 4px; font-size: 10.5px; line-height: 1.55; color: var(--muted); }
+  .auto-meta {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .meta-val {
+    margin-top: 3px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--lime);
+  }
+  .meta-val.bad { color: var(--orange); }
+  .rules { display: flex; flex-direction: column; gap: 12px; }
+  .rule { display: flex; gap: 10px; align-items: flex-start; }
+  .rule-num {
+    width: 22px;
+    flex: none;
+    padding-top: 2px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.6px;
+    color: var(--lime);
+  }
+  .rule-title { font-size: 12px; font-weight: 700; }
+  .rule-copy { margin-top: 2px; font-size: 10.5px; line-height: 1.55; color: var(--muted); }
+  .auto-tag {
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 1px;
+    color: var(--lime);
+  }
+  .prompt-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 45;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(7, 9, 7, 0.86);
+    backdrop-filter: blur(3px);
+  }
+  .prompt-overlay[hidden] { display: none; }
+  .prompt-card {
+    width: 100%;
+    padding: 24px 22px;
+    border-radius: 24px;
+    border: 1px solid var(--line-bright);
+    background: var(--surface);
+    text-align: center;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  }
+  .prompt-icon {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 14px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    background: var(--raised);
+    border: 1px solid var(--line);
+  }
+  .prompt-eyebrow {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 1.7px;
+    color: var(--lime);
+  }
+  .prompt-title { margin-top: 8px; font-size: 23px; font-weight: 800; letter-spacing: -0.5px; }
+  .prompt-copy { margin: 10px 0 18px; font-size: 11.5px; line-height: 1.65; color: var(--text-soft); }
+  .prompt-note { margin-top: 12px; font-size: 9.5px; color: var(--faint); }
+  .hero-meta { margin-top: 8px; }
+</style></head>
 <body>
 
 <header class="site-head">
@@ -1408,7 +1497,7 @@
     <div class="mark">↯</div>
     <div>
       <div class="brand-name">OPTIMIZER</div>
-      <div class="brand-sub">POWER MODE · v7 · INTERACTIVE PREVIEW</div>
+      <div class="brand-sub">POWER MODE · v8 · INTERACTIVE PREVIEW</div>
     </div>
   </div>
   <div class="head-pill">SIMULATED · NOT CONNECTED TO A PHONE</div>
@@ -1417,10 +1506,10 @@
 <main class="stage">
   <section class="phone-col">
     <div class="col-head">
-      <h1>Six apps.<br /><span>Everything else waits.</span></h1>
+      <h1>Every app.<br /><span>Only what you use.</span></h1>
       <p>
-        The real v7 flow, clickable. Turn on access, choose apps, start a
-        session and watch the power policy react as the battery falls.
+        The real v8 flow, clickable. Auto-start at 30%, recent-use window,
+        unused-app prompt, the licence gate and counts-only diagnostics.
       </p>
     </div>
 
@@ -1440,7 +1529,7 @@
         <section class="screen active" id="screen-setup">
           <div class="hdr">
             <div>
-              <div class="eyebrow">Optimizer / V7</div>
+              <div class="eyebrow">Optimizer / V8</div>
               <h2>Power Mode</h2>
             </div>
             <span class="pill lime">10h target</span>
@@ -1448,10 +1537,11 @@
 
           <div class="hero-copy">
             <div class="kicker">KEEP THE PHONE ALIVE</div>
-            <p class="big">Pick six apps.<br /><span>Use the rest of the day.</span></p>
+            <p class="big">Every app.<br /><span>Only what you use.</span></p>
             <p>
-              Unlisted apps send you home. Calls, messages, the keyboard and
-              the home screen keep working.
+              Power Mode starts on its own at 30%. Apps opened or allowed in the
+              last 30 minutes open freely. Anything else asks first — keep it
+              optimised and it returns Home.
             </p>
           </div>
 
@@ -1466,20 +1556,20 @@
           <div class="panel">
             <div class="panel-top">
               <span class="panel-title">The plan</span>
-              <span class="panel-right">One tap</span>
+              <span class="panel-right">No allow list</span>
             </div>
             <div class="stats-row">
               <div>
-                <div class="stat-val">6</div>
-                <div class="stat-label">Apps</div>
+                <div class="stat-val lime">30%</div>
+                <div class="stat-label">Auto-start</div>
               </div>
               <div>
-                <div class="stat-val lime">10h</div>
+                <div class="stat-val">30m</div>
+                <div class="stat-label">Recent window</div>
+              </div>
+              <div>
+                <div class="stat-val">10h</div>
                 <div class="stat-label">Target</div>
-              </div>
-              <div>
-                <div class="stat-val">0</div>
-                <div class="stat-label">Distractions</div>
               </div>
             </div>
             <div class="matrix-wrap">
@@ -1490,15 +1580,75 @@
 
           <div class="panel lime">
             <div class="panel-top">
-              <span class="panel-title">Allowed apps</span>
-              <span class="panel-right" id="setup-app-count">3 / 6</span>
+              <span class="panel-title">Auto-start</span>
+              <span class="panel-right" id="auto-now">78% NOW</span>
             </div>
-            <div id="setup-apps"></div>
-            <button class="btn dark small" id="edit-apps" style="margin-top:12px">Edit apps</button>
+            <div class="auto-row">
+              <div class="auto-big">30%</div>
+              <div>
+                <div class="auto-title" id="auto-title">Armed for 30%</div>
+                <div class="auto-copy" id="auto-copy">
+                  Power Mode starts itself when the battery reaches 30% — never
+                  above. The ongoing notification keeps the watcher alive.
+                </div>
+              </div>
+            </div>
+            <div class="auto-meta">
+              <div>
+                <div class="stat-label">Watcher</div>
+                <div class="meta-val" id="watch-val">ON</div>
+              </div>
+              <div>
+                <div class="stat-label">Recent apps</div>
+                <div class="meta-val" id="recent-count">3</div>
+              </div>
+              <div>
+                <div class="stat-label">Licence</div>
+                <div class="meta-val" id="licence-val">DEV</div>
+              </div>
+            </div>
+            <button class="btn dark small" id="drop-to-30" style="margin-top:14px">Simulate drop to 30%</button>
+          </div>
+
+          <div class="panel">
+            <div class="panel-top">
+              <span class="panel-title">How apps are governed</span>
+              <span class="panel-right">AUTOMATIC</span>
+            </div>
+            <div class="rules">
+              <div class="rule">
+                <div class="rule-num">01</div>
+                <div>
+                  <div class="rule-title">Recent apps open freely</div>
+                  <div class="rule-copy">Apps opened or allowed in the last 30 minutes are treated as in use. Opening one again refreshes its window.</div>
+                </div>
+              </div>
+              <div class="rule">
+                <div class="rule-num">02</div>
+                <div>
+                  <div class="rule-title">Unused apps ask first</div>
+                  <div class="rule-copy">Any other launch shows an Allow / Keep optimised window. Allow opens it for 30 minutes; Keep optimised sends it Home.</div>
+                </div>
+              </div>
+              <div class="rule">
+                <div class="rule-num">03</div>
+                <div>
+                  <div class="rule-title">Unused apps are trimmed</div>
+                  <div class="rule-copy">When power control trims background processes, only recent apps and always-allowed system apps are kept.</div>
+                </div>
+              </div>
+              <div class="rule">
+                <div class="rule-num">04</div>
+                <div>
+                  <div class="rule-title">Essentials never block</div>
+                  <div class="rule-copy">Calls, messages, the keyboard, Settings, the launcher and system dialogs always work.</div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="end-block">
-            <button class="btn" id="start-from-setup">Start Power Mode</button>
+            <button class="btn" id="start-from-setup">Start Power Mode now</button>
             <div class="hint" id="setup-hint"></div>
           </div>
 
@@ -1507,39 +1657,108 @@
               No app can promise ten hours. Optimizer makes the battery last
               measurably longer and steers toward the target.
             </p>
-            <button class="link" data-go="diagnostics">Diagnostics →</button>
+            <div style="display:flex;gap:24px;justify-content:center">
+              <button class="link" data-go="diagnostics">Diagnostics →</button>
+              <button class="link" data-go="paywall">Licence →</button>
+            </div>
           </div>
         </section>
 
-        <!-- PICKER ----------------------------------------------------- -->
-        <section class="screen" id="screen-picker">
+        <!-- PAYWALL ---------------------------------------------------- -->
+        <section class="screen" id="screen-paywall">
           <div class="hdr">
             <button class="back" data-go="setup" aria-label="Back">‹</button>
             <div style="flex:1;padding-left:2px">
-              <div class="eyebrow">Allowed list</div>
-              <h2>Six apps, max</h2>
+              <div class="eyebrow">Optimizer / Licence</div>
+              <h2>Unlock Power Mode</h2>
             </div>
-            <div style="font-family:var(--mono);font-size:23px;font-weight:700;color:var(--lime);letter-spacing:-1px;padding-top:4px">
-              <span id="pick-count">3</span><span style="font-size:10px;color:var(--faint)"> / 6</span>
+            <span class="pill orange">Locked</span>
+          </div>
+
+          <div class="hero-copy">
+            <div class="kicker">ONE-TIME PURCHASE</div>
+            <p class="big">Pay once.<br /><span>Keep it.</span></p>
+            <p>
+              No subscription. No ads. No app account. Once a payment provider
+              is connected, one licence unlocks Power Mode and restores when you
+              reinstall on the same store account or device.
+            </p>
+          </div>
+
+          <div class="panel lime">
+            <div class="panel-top">
+              <span class="panel-title">What you get</span>
+              <span class="panel-right">FULL POWER MODE</span>
+            </div>
+            <div class="rules">
+              <div class="rule">
+                <div class="rule-num">01</div>
+                <div>
+                  <div class="rule-title">Automatic at 30%</div>
+                  <div class="rule-copy">Power Mode starts itself when the battery reaches 30% — never above.</div>
+                </div>
+              </div>
+              <div class="rule">
+                <div class="rule-num">02</div>
+                <div>
+                  <div class="rule-title">Every app governed</div>
+                  <div class="rule-copy">No allow list and no six-app cap. The whole phone follows one rule.</div>
+                </div>
+              </div>
+              <div class="rule">
+                <div class="rule-num">03</div>
+                <div>
+                  <div class="rule-title">Unused apps ask first</div>
+                  <div class="rule-copy">Recent apps open freely. Anything else shows an Allow / Keep optimised window first.</div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="search">
-            <span>⌕</span>
-            <input id="search" type="text" placeholder="Search installed apps" autocomplete="off" spellcheck="false" />
+          <div class="panel orange">
+            <div class="panel-top">
+              <span class="panel-title">Licence status</span>
+              <span class="panel-right">NOT UNLOCKED</span>
+            </div>
+            <div class="privacy" style="margin:0 0 12px;border-color:rgba(255,107,44,.35);background:rgba(255,107,44,.05)">
+              <div class="privacy-title" style="color:var(--orange)">Payments are not connected yet</div>
+              <p>No payment provider is wired in this build. Nothing is charged, and release builds stay locked until a provider verifies a purchase.</p>
+            </div>
+            <div class="env-row">
+              <span class="env-label">Price</span>
+              <span class="env-value">Not set</span>
+            </div>
+            <div class="env-row" style="border-bottom:0">
+              <span class="env-label">Provider</span>
+              <span class="env-value">Not connected</span>
+            </div>
+            <button class="btn" disabled style="margin-top:14px;width:100%">Purchase provider not connected</button>
+            <button class="btn dark small" id="restore-btn" style="margin-top:8px;width:100%">Restore purchase</button>
           </div>
 
-          <div class="picker-note">
-            Calls, messages, keyboard, settings and the home screen always work.
+          <div class="panel">
+            <div class="panel-top">
+              <span class="panel-title">How licensing will work</span>
+              <span class="panel-right">HONEST LIMIT</span>
+            </div>
+            <p class="body-copy">
+              Release builds will verify a one-time entitlement through a real
+              provider: either Google Play Billing or a device-bound web checkout.
+              Reinstalling restores the same entitlement without creating an app
+              account. Client-side storage alone can be tampered with on a rooted
+              phone; the provider is the protection.
+            </p>
+            <p class="body-copy" style="margin-top:10px">
+              Debug builds bypass this gate so the blocker, prompt and 30%
+              auto-start can be tested on a phone. That is why the dashboard
+              shows DEV above.
+            </p>
           </div>
 
-          <div class="app-grid" id="app-grid"></div>
-
-          <div class="picker-foot">
-            <div class="hint" id="pick-hint"></div>
-            <button class="btn" id="start-from-picker">Start</button>
-            <button class="btn dark small" data-go="setup">Save and go back</button>
-          </div>
+          <p class="honest">
+            Optimizer never records app names in diagnostics or cloud sync.
+            Licence checks will carry only purchase status, never app usage.
+          </p>
         </section>
 
         <!-- ACTIVE ----------------------------------------------------- -->
@@ -1557,6 +1776,7 @@
               <div class="hero-label">Remaining</div>
               <div class="hero-value" id="remaining">4h 12m</div>
               <div class="hero-caption" id="remaining-cap">of 10h target</div>
+              <div class="auto-tag" id="auto-tag" hidden>AUTO-STARTED AT 30%</div>
               <div class="progress"><i id="progress" style="width:16%"></i></div>
               <div class="elapsed" id="elapsed">48m elapsed · started at 78%</div>
             </div>
@@ -1573,6 +1793,12 @@
           <div class="banner info" id="charge-banner" hidden>
             <span class="dot"></span>
             Charging — power control is paused while the phone is plugged in.
+          </div>
+
+          <div class="banner" id="blocker-banner" hidden>
+            <span class="dot"></span>
+            <span>App blocker is off. Unused apps open without the Allow prompt until you turn it back on.</span>
+            <button class="fix" data-go="setup">FIX</button>
           </div>
 
           <div class="banner" id="write-banner">
@@ -1594,7 +1820,7 @@
             </div>
             <div class="matrix-wrap" style="border-top:0;padding-top:0">
               <div class="matrix" data-matrix="active"></div>
-              <div class="matrix-cap" id="clock-cap">48 min in · 3 apps allowed</div>
+              <div class="matrix-cap" id="clock-cap">48 min in · 3 recent apps</div>
             </div>
           </div>
 
@@ -1631,12 +1857,12 @@
                 <div class="counter-label">Trimmed</div>
               </div>
               <div>
-                <div class="counter-val" id="c-allowed">3</div>
-                <div class="counter-label">Allowed</div>
+                <div class="counter-val" id="c-recent">3</div>
+                <div class="counter-label">Recent</div>
               </div>
             </div>
             <div class="sim-row">
-              <button class="mini" id="sim-block">Simulate blocked app</button>
+              <button class="mini" id="sim-unused">Simulate unused app</button>
               <button class="mini" id="sim-charge">Plug in charger</button>
             </div>
           </div>
@@ -1654,18 +1880,26 @@
 
           <div class="panel lime">
             <div class="panel-top">
-              <span class="panel-title">Allowed apps</span>
-              <span class="panel-right" id="active-app-count">3 / 6</span>
+              <span class="panel-title">App rule</span>
+              <span class="panel-right">30 MIN WINDOW</span>
             </div>
-            <div class="apps-row" id="active-apps"></div>
-            <div class="locked-note">
-              The list is locked while Power Mode is on. End the session to edit it.
+            <div class="auto-row" style="margin-bottom:10px">
+              <div class="auto-big" id="active-recent">3</div>
+              <div class="auto-copy" style="margin-top:0" id="active-recent-label">apps in use or recently used</div>
             </div>
+            <p class="body-copy">
+              Apps opened or allowed in the last 30 minutes open freely. Opening
+              any other app shows an Allow / Keep optimised window first — Allow
+              adds it to the window, Keep optimised sends it Home.
+            </p>
           </div>
 
           <div class="end-block">
             <button class="btn ghost" id="end-session">End Power Mode</button>
-            <div class="hint">Ending restores your own brightness and screen timeout.</div>
+            <div class="hint">
+              Ending restores your own brightness and screen timeout. Below 30%,
+              auto-start stays paused until the battery charges above 30%.
+            </div>
           </div>
         </section>
 
@@ -1763,8 +1997,8 @@
                 <div class="stat-label">Target</div>
               </div>
               <div>
-                <div class="stat-val" id="summary-allowed">3</div>
-                <div class="stat-label">Allowed</div>
+                <div class="stat-val" id="summary-recent">3</div>
+                <div class="stat-label">Recent</div>
               </div>
               <div>
                 <div class="stat-val" id="summary-blocked">27</div>
@@ -1789,6 +2023,22 @@
           </p>
         </section>
 
+        <!-- PROMPT OVERLAY -------------------------------------------- -->
+        <div class="prompt-overlay" id="prompt-overlay" hidden>
+          <div class="prompt-card" role="dialog" aria-modal="true" aria-labelledby="prompt-app">
+            <div class="prompt-icon" id="prompt-icon">◎</div>
+            <div class="prompt-eyebrow">POWER MODE</div>
+            <div class="prompt-title" id="prompt-app">Browser</div>
+            <div class="prompt-copy">
+              Not used in the last 30 minutes. Allow it for the next 30 minutes,
+              or keep it optimised?
+            </div>
+            <button class="btn" id="prompt-allow" style="width:100%">Allow for 30 min</button>
+            <button class="btn ghost" id="prompt-deny" style="width:100%;margin-top:8px;border-color:rgba(255,107,44,.5);color:var(--orange)">Keep optimised</button>
+            <div class="prompt-note">Unused apps are kept optimised to save battery.</div>
+          </div>
+        </div>
+
         <div class="homebar"></div>
         <div class="toast" id="toast"></div>
       </div>
@@ -1798,7 +2048,7 @@
   <aside class="rail">
     <nav class="screens-nav" aria-label="Preview screens">
       <button data-go="setup" class="active"><b>01</b>Setup</button>
-      <button data-go="picker"><b>02</b>Apps</button>
+      <button data-go="paywall"><b>02</b>Licence</button>
       <button data-go="active"><b>03</b>Session</button>
       <button data-go="diagnostics"><b>04</b>Log</button>
       <button data-go="summary"><b>05</b>Result</button>
@@ -1807,18 +2057,18 @@
     <div class="card">
       <h3>Try it</h3>
       <ol class="try">
-        <li>Tap the four access rows. App blocker is the only required one; start stays off until it is on and one app is picked.</li>
-        <li>Open Apps and pick a seventh. Six is the limit in the UI, the native store and the database.</li>
-        <li>Start a session. The policy projects the drain, so it moves BALANCED → CONSERVE → RESERVE when the 10h target is at risk, plus hard cut-offs at 45%, 20% and 8%.</li>
-        <li>Tap “Simulate blocked app” to watch the counter and the lime event. Plug in the charger to pause control.</li>
-        <li>End the session, then share the result card. Sending the log twice is safe.</li>
+        <li>Tap the four access rows, then press “Simulate drop to 30%”. This build is debug, so the licence gate is bypassed and the watcher starts Power Mode at 30%.</li>
+        <li>Start a session and use “Simulate unused app”. The overlay offers Allow for 30 min or Keep optimised; Keep optimised sends it Home and increments blocked.</li>
+        <li>The policy projects drain, so it moves FULL → BALANCED → CONSERVE → RESERVE when the 10h target is at risk, plus cut-offs at 45%, 20% and 8%.</li>
+        <li>End below 30%: auto-start pauses until the battery charges above 30%. Plug in the charger to watch control pause.</li>
+        <li>Open Licence to see the honest locked release state: payments are not connected yet.</li>
       </ol>
     </div>
 
     <div class="card">
       <h3>Colour language</h3>
       <div class="legend">
-        <div class="legend-row"><span class="swatch" style="background:var(--lime)"></span>Lime — power, allowed, healthy</div>
+        <div class="legend-row"><span class="swatch" style="background:var(--lime)"></span>Lime — power, recent, healthy</div>
         <div class="legend-row"><span class="swatch" style="background:var(--orange)"></span>Orange — warning, reserve, action needed</div>
         <div class="legend-row"><span class="swatch" style="background:var(--line-bright)"></span>Grey — off, pending, not measured</div>
       </div>
@@ -1827,9 +2077,10 @@
     <div class="card">
       <h3>What is real here</h3>
       <p>
-        The screens, copy, colour rules, six-app limit, policy thresholds and
-        counts-only diagnostics match the v7 source. The battery, timer and
-        upload are simulated so the preview can run in a browser.
+        The screens, copy, colour rules, 30% auto-start rule, 30-minute recent
+        window, unused-app prompt, licence gate and policy thresholds match the
+        v8 source. The battery, timer and upload are simulated so the preview
+        can run in a browser.
       </p>
       <p>
         Native Kotlin must run on a real phone. Nothing on this page reads your
@@ -1841,8 +2092,8 @@
 </main>
 
 <footer class="site-foot">
-  <span>Optimizer / Power Mode · v7</span>
-  <span>Android only · no app names in telemetry · no five-hour promise</span>
+  <span>Optimizer / Power Mode · v8</span>
+  <span>Android only · no app names in telemetry · no ten-hour promise</span>
 </footer>
 
 <script>
@@ -1851,41 +2102,28 @@
 
   /* --------------------------------------------------------------- data */
   var APPS = [
-    {id: 'com.maps', name: 'Maps', glyph: '◆', bg: 'linear-gradient(150deg,#4f9a70,#21503a)'},
-    {id: 'com.chat', name: 'Chat', glyph: '✦', bg: 'linear-gradient(150deg,#3fae76,#1e6544)'},
-    {id: 'com.music', name: 'Music', glyph: '♫', bg: 'linear-gradient(150deg,#b1507c,#67263f)'},
-    {id: 'com.camera', name: 'Camera', glyph: '◉', bg: 'linear-gradient(150deg,#5574a3,#283a58)'},
-    {id: 'com.notes', name: 'Notes', glyph: '≡', bg: 'linear-gradient(150deg,#c7a84e,#6d5820)'},
-    {id: 'com.bank', name: 'Bank', glyph: 'B', bg: 'linear-gradient(150deg,#3f5f8f,#1e2e48)'},
-    {id: 'com.photos', name: 'Photos', glyph: '▣', bg: 'linear-gradient(150deg,#4aa5a0,#1f5250)'},
-    {id: 'com.mail', name: 'Mail', glyph: '✉', bg: 'linear-gradient(150deg,#4c86c4,#244064)'},
-    {id: 'com.browser', name: 'Browser', glyph: '◎', bg: 'linear-gradient(150deg,#d07a3a,#763b15)'},
-    {id: 'com.calendar', name: 'Calendar', glyph: '31', bg: 'linear-gradient(150deg,#b2504a,#5f211d)'},
-    {id: 'com.files', name: 'Files', glyph: '▤', bg: 'linear-gradient(150deg,#b7a04c,#66551c)'},
-    {id: 'com.clock', name: 'Clock', glyph: '◔', bg: 'linear-gradient(150deg,#5c6a78,#2b343c)'},
-    {id: 'com.translate', name: 'Translate', glyph: '文', bg: 'linear-gradient(150deg,#46988b,#1d4a43)'},
-    {id: 'com.podcasts', name: 'Podcasts', glyph: '◍', bg: 'linear-gradient(150deg,#8b62b5,#452a61)'},
-    {id: 'com.games', name: 'Games', glyph: '▷', bg: 'linear-gradient(150deg,#6a71c9,#30356e)'},
-    {id: 'com.contacts', name: 'Contacts', glyph: '☰', bg: 'linear-gradient(150deg,#5c7f99,#2a3e4c)'},
-    {id: 'com.weather', name: 'Weather', glyph: '☀', bg: 'linear-gradient(150deg,#d49a3d,#7a5314)'},
-    {id: 'com.fitness', name: 'Fitness', glyph: '♥', bg: 'linear-gradient(150deg,#c4544f,#67211e)'},
-    {id: 'com.scanner', name: 'Scanner', glyph: '▦', bg: 'linear-gradient(150deg,#6f7a72,#323a35)'},
-    {id: 'com.recorder', name: 'Recorder', glyph: '●', bg: 'linear-gradient(150deg,#a8514b,#5b2521)'}
+    {id: 'com.maps', name: 'Maps', glyph: '◆'},
+    {id: 'com.chat', name: 'Chat', glyph: '✦'},
+    {id: 'com.music', name: 'Music', glyph: '♫'},
+    {id: 'com.browser', name: 'Browser', glyph: '◎'},
+    {id: 'com.camera', name: 'Camera', glyph: '◉'},
+    {id: 'com.notes', name: 'Notes', glyph: '≡'},
+    {id: 'com.mail', name: 'Mail', glyph: '✉'},
+    {id: 'com.games', name: 'Games', glyph: '▷'}
   ];
-
+  var AUTO_LEVEL = 30;
+  var RECENT_WINDOW = 30;
+  var TARGET = 600;
+  var DOT_MIN = Math.max(1, Math.ceil(TARGET / 30));
   var DEMO_SUMMARY = {
     duration: 252,
     start: 78,
     end: 22,
-    target: 600,
-    allowed: 3,
+    target: TARGET,
+    recent: 3,
     blocked: 27,
-    demo: true
+    auto: false
   };
-
-  var LIMIT = 6;
-  var TARGET = 600;
-  var DOT_MIN = Math.max(1, Math.ceil(TARGET / 30));
 
   var state = {
     screen: 'setup',
@@ -1895,7 +2133,10 @@
     elapsed: 0,
     target: TARGET,
     running: false,
-    selected: ['com.maps', 'com.chat', 'com.music'],
+    autoStarted: false,
+    autoStartSuppressed: false,
+    watcherRunning: true,
+    recentIds: ['com.maps', 'com.chat', 'com.music'],
     blocked: 0,
     trimmed: 0,
     samples: [88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78],
@@ -1903,14 +2144,21 @@
     queue: 0,
     cloud: true,
     summary: null,
+    promptApp: null,
+    lastLevel: 'full',
+    license: {
+      unlocked: true,
+      debugBypass: true,
+      provider: 'not_connected',
+      connected: false,
+      price: null
+    },
     permissions: {
       accessibility: true,
       writeSettings: false,
       battery: false,
       notifications: true
-    },
-    lastLevel: 'full',
-    search: ''
+    }
   };
 
   var timer = null;
@@ -1951,13 +2199,6 @@
       if (APPS[i].id === id) { return APPS[i]; }
     }
     return null;
-  }
-
-  function appIcon(app, size) {
-    var radius = Math.round(size * 0.27);
-    return '<div class="app-icon" style="width:' + size + 'px;height:' + size +
-      'px;border-radius:' + radius + 'px;background:' + app.bg +
-      ';font-size:' + Math.round(size * 0.4) + 'px">' + esc(app.glyph) + '</div>';
   }
 
   function toast(message) {
@@ -2091,28 +2332,28 @@
       {
         key: 'accessibility',
         title: 'App blocker',
-        detail: 'Sends apps you did not pick back home. Reads no screen content.',
+        detail: 'Watches app launches and shows the Allow / Keep optimised prompt. Reads no screen content.',
         action: 'Enable',
         required: true
       },
       {
         key: 'writeSettings',
         title: 'Screen control',
-        detail: 'Lets Power Mode dim the screen and shorten the timeout.',
+        detail: 'Dims the screen and shortens timeout when the battery needs it.',
         action: 'Allow',
         required: false
       },
       {
         key: 'battery',
         title: 'Stay awake',
-        detail: 'Asks Android not to kill the session in the background.',
+        detail: 'Keeps the 30% watcher and an active session alive in the background.',
         action: 'Allow',
         required: false
       },
       {
         key: 'notifications',
-        title: 'Session status',
-        detail: 'Shows a quiet live notification and the result at the end.',
+        title: 'Auto-start status',
+        detail: 'Quiet ongoing notification for the watcher and sessions. Counts only.',
         action: 'Allow',
         required: false
       }
@@ -2134,88 +2375,56 @@
     $('perm-count').textContent = on + ' / 4 ON';
   }
 
-  function selectedApps() {
-    return APPS.filter(function (app) { return state.selected.indexOf(app.id) !== -1; });
-  }
-
   function paintSetup() {
     paintPermissions();
-    var list = selectedApps();
-    $('setup-app-count').textContent = list.length + ' / 6';
-    if (list.length === 0) {
-      $('setup-apps').innerHTML =
-        '<div class="empty-copy">No apps yet. Pick the ones that matter for this stretch.</div>';
-    } else {
-      $('setup-apps').innerHTML = '<div class="apps-row">' + list.map(function (app) {
-        return '<div class="app-tile">' + appIcon(app, 44) +
-          '<span class="app-label">' + esc(app.name) + '</span></div>';
-      }).join('') + '</div>';
+    state.watcherRunning =
+      state.license.unlocked &&
+      (state.permissions.accessibility || state.running);
+
+    $('auto-now').textContent = Math.round(state.battery) + '% NOW';
+    var title = 'Armed for 30%';
+    var copy = 'Power Mode starts itself when the battery reaches 30% — never above. The ongoing notification keeps the watcher alive.';
+    if (!state.watcherRunning) {
+      title = 'Watcher off';
+      copy = 'Turn on the app blocker and unlock Optimizer to arm the 30% watcher.';
+    } else if (state.autoStartSuppressed) {
+      title = 'Auto-start paused';
+      copy = 'You ended Power Mode at or below 30%. Charge above 30% to re-arm auto-start, or start manually.';
+    } else if (state.charging) {
+      title = 'Charging — waiting';
+      copy = 'Auto-start waits until the charger is unplugged. Above 30% it stays armed for the drop to 30%.';
     }
-    $('edit-apps').textContent = list.length ? 'Edit apps' : 'Choose up to 6 apps';
+    $('auto-title').textContent = title;
+    $('auto-copy').textContent = copy;
+
+    var watch = $('watch-val');
+    watch.textContent = state.watcherRunning ? 'ON' : 'OFF';
+    watch.className = 'meta-val' + (state.watcherRunning ? '' : ' bad');
+    $('recent-count').textContent = String(state.recentIds.length);
+    var lic = $('licence-val');
+    lic.textContent = state.license.unlocked
+      ? (state.license.debugBypass ? 'DEV' : 'ACTIVE')
+      : 'LOCKED';
+    lic.className = 'meta-val' + (state.license.unlocked ? '' : ' bad');
+
     var hint = $('setup-hint');
     if (!state.permissions.accessibility) {
       hint.textContent = 'Turn on the app blocker above before starting.';
       hint.className = 'hint warn';
-    } else if (list.length === 0) {
-      hint.textContent = 'Pick at least one app first.';
+    } else if (!state.license.unlocked) {
+      hint.textContent = 'Unlock Optimizer with a one-time purchase before starting.';
+      hint.className = 'hint warn';
+    } else if (state.autoStartSuppressed) {
+      hint.textContent = 'Auto-start is paused below 30%. Charge above 30% or start manually now.';
       hint.className = 'hint warn';
     } else {
-      hint.textContent = list.length + ' app' + (list.length === 1 ? '' : 's') +
-        ' allowed. Everything else returns home.';
+      hint.textContent = 'Auto-starts at 30%. Manual start is available anytime.';
       hint.className = 'hint';
     }
-    $('start-from-setup').disabled = !state.permissions.accessibility || list.length === 0;
+    $('start-from-setup').disabled =
+      !state.permissions.accessibility || !state.license.unlocked;
     $('dot-label').textContent = DOT_MIN + ' min / dot';
     matrixCells(document.querySelector('[data-matrix="setup"]'), 0, false);
-  }
-
-  function paintPicker() {
-    var needle = state.search.trim().toLowerCase();
-    var filtered = APPS.filter(function (app) {
-      if (!needle) { return true; }
-      return app.name.toLowerCase().indexOf(needle) !== -1 ||
-        app.id.toLowerCase().indexOf(needle) !== -1;
-    }).sort(function (a, b) {
-      var aSel = state.selected.indexOf(a.id) !== -1 ? 0 : 1;
-      var bSel = state.selected.indexOf(b.id) !== -1 ? 0 : 1;
-      if (aSel !== bSel) { return aSel - bSel; }
-      return a.name.localeCompare(b.name);
-    });
-
-    if (filtered.length === 0) {
-      $('app-grid').innerHTML =
-        '<div class="empty-copy" style="grid-column:1/-1;padding:40px 20px;text-align:center">' +
-        'No apps match “' + esc(state.search) + '”. Try a shorter search.</div>';
-    } else {
-      $('app-grid').innerHTML = filtered.map(function (app) {
-        var selected = state.selected.indexOf(app.id) !== -1;
-        var dim = !selected && state.selected.length >= LIMIT;
-        return '<button class="pick' + (selected ? ' selected' : '') +
-          (dim ? ' dim' : '') + '" data-app="' + app.id + '" aria-pressed="' + selected + '">' +
-          '<span class="icon-frame">' + appIcon(app, 50) +
-          '<span class="check">✓</span></span>' +
-          '<span class="label">' + esc(app.name) + '</span></button>';
-      }).join('');
-    }
-
-    $('pick-count').textContent = String(state.selected.length);
-    var hint = $('pick-hint');
-    if (!state.permissions.accessibility) {
-      hint.textContent = 'The blocker is off. Turn it on in Setup first.';
-      hint.className = 'hint warn';
-    } else if (state.selected.length >= LIMIT) {
-      hint.textContent = 'Limit reached. Remove an app to swap it.';
-      hint.className = 'hint warn';
-    } else {
-      var left = LIMIT - state.selected.length;
-      hint.textContent = left + ' slot' + (left === 1 ? '' : 's') + ' left';
-      hint.className = 'hint';
-    }
-    var start = $('start-from-picker');
-    start.disabled = state.selected.length === 0 || !state.permissions.accessibility;
-    start.textContent = state.selected.length === 0
-      ? 'Pick at least one app'
-      : 'Start with ' + state.selected.length + ' app' + (state.selected.length === 1 ? '' : 's');
   }
 
   function pushSample() {
@@ -2223,7 +2432,6 @@
     if (state.samples.length === 0 || state.samples[state.samples.length - 1] !== level) {
       state.samples.push(level);
     }
-    // Keep time, not just value: one reading per simulated dot interval.
     if (state.samples.length > 30) { state.samples.shift(); }
   }
 
@@ -2263,6 +2471,9 @@
       ? 'TARGET REACHED · STILL RUNNING'
       : 'OF ' + formatMinutes(state.target).toUpperCase() + ' TARGET';
 
+    var autoTag = $('auto-tag');
+    autoTag.hidden = !state.autoStarted;
+
     var progress = clamp(state.elapsed / Math.max(1, state.target), 0, 1);
     var fill = $('progress');
     fill.style.width = Math.round(progress * 100) + '%';
@@ -2276,6 +2487,7 @@
     setDial($('dial-active'), state.battery, state.charging ? '#ff6b2c' : accent);
 
     $('charge-banner').hidden = !state.charging;
+    $('blocker-banner').hidden = Boolean(state.permissions.accessibility);
     $('write-banner').hidden = Boolean(state.permissions.writeSettings);
     $('battery-banner').hidden = Boolean(state.permissions.battery);
 
@@ -2285,7 +2497,7 @@
       over
     );
     $('clock-cap').textContent = state.elapsed + ' min in · ' +
-      state.selected.length + ' apps allowed';
+      state.recentIds.length + ' recent app' + (state.recentIds.length === 1 ? '' : 's');
 
     $('policy-right').textContent = policy.label;
     var big = $('policy-big');
@@ -2302,13 +2514,11 @@
 
     $('c-blocked').textContent = String(state.blocked);
     $('c-trimmed').textContent = String(state.trimmed);
-    $('c-allowed').textContent = String(state.selected.length);
+    $('c-recent').textContent = String(state.recentIds.length);
 
-    $('active-app-count').textContent = state.selected.length + ' / 6';
-    $('active-apps').innerHTML = selectedApps().map(function (app) {
-      return '<div class="app-tile">' + appIcon(app, 44) +
-        '<span class="app-label">' + esc(app.name) + '</span></div>';
-    }).join('');
+    $('active-recent').textContent = String(state.recentIds.length);
+    $('active-recent-label').textContent =
+      'app' + (state.recentIds.length === 1 ? '' : 's') + ' in use or recently used';
 
     paintChart();
 
@@ -2327,6 +2537,9 @@
       ['Screen control', state.permissions.writeSettings ? 'GRANTED' : 'NOT GRANTED', state.permissions.writeSettings],
       ['Battery exemption', state.permissions.battery ? 'IGNORED' : 'OPTIMISED', state.permissions.battery],
       ['Notifications', state.permissions.notifications ? 'ON' : 'OFF', state.permissions.notifications],
+      ['Auto-start watcher', state.watcherRunning ? 'ON AT 30%' : (state.autoStartSuppressed ? 'PAUSED BELOW 30%' : 'OFF'), state.watcherRunning],
+      ['Recent window', RECENT_WINDOW + 'm • ' + state.recentIds.length + ' RECENT', true],
+      ['Licence', state.license.unlocked ? (state.license.debugBypass ? 'DEBUG BYPASS' : 'UNLOCKED') : 'LOCKED', state.license.unlocked],
       ['Cloud sync', state.cloud ? 'CONFIGURED' : 'NOT CONFIGURED', state.cloud],
       ['Sync identity', state.cloud ? '3f9c2a1b…' : 'PENDING', state.cloud],
       ['Upload queue', state.queue > 0 ? state.queue + ' PENDING' : 'EMPTY', state.queue === 0],
@@ -2341,12 +2554,12 @@
 
     var list = $('log-list');
     if (state.events.length === 0) {
-      list.innerHTML = '<div class="empty-copy" style="padding:10px 0">No events recorded yet. Start a session or simulate a block.</div>';
+      list.innerHTML = '<div class="empty-copy" style="padding:10px 0">No events recorded yet. Start a session or simulate a prompt.</div>';
     } else {
       var html = '';
       state.events.slice().reverse().forEach(function (entry) {
         var cls = entry.name.indexOf('sync') === 0 ? ' sync'
-          : entry.name.indexOf('blocked') === 0 ? ' blocked' : '';
+          : entry.name.indexOf('blocked') === 0 || entry.name.indexOf('prompt_denied') === 0 ? ' blocked' : '';
         html += '<div class="log-row"><span class="log-time">' + entry.at + '</span>' +
           '<span class="log-event' + cls + '">' + esc(entry.name) + '</span>' +
           '<span class="log-count">×' + entry.count + '</span></div>';
@@ -2360,9 +2573,10 @@
     var data = state.summary || DEMO_SUMMARY;
     var dots = clamp(Math.round(data.duration / DOT_MIN), 0, 30);
     $('summary-duration').textContent = formatMinutes(data.duration);
-    $('summary-sub').textContent = 'from ' + data.start + '% to ' + data.end + '%';
+    $('summary-sub').textContent = 'from ' + data.start + '% to ' + data.end + '%' +
+      (data.auto ? ' • auto-started at 30%' : '');
     $('summary-target').textContent = formatMinutes(data.target);
-    $('summary-allowed').textContent = String(data.allowed);
+    $('summary-recent').textContent = String(data.recent);
     $('summary-blocked').textContent = String(data.blocked);
     $('summary-cap').textContent = dots + ' × ' + DOT_MIN + ' min · ' + data.duration + ' min total';
     $('dial-summary-pct').textContent = Math.round(data.end) + '%';
@@ -2377,7 +2591,6 @@
   function paintAll() {
     paintStatusBar();
     paintSetup();
-    paintPicker();
     paintActive();
     paintDiagnostics();
     paintSummary();
@@ -2387,6 +2600,7 @@
   function setScreen(name) {
     if (state.screen === name) { return; }
     state.screen = name;
+    closePrompt();
     var screens = document.querySelectorAll('.screen');
     for (var i = 0; i < screens.length; i += 1) {
       screens[i].classList.toggle('active', screens[i].id === 'screen-' + name);
@@ -2398,40 +2612,54 @@
     var screen = $('screen-' + name);
     if (screen) { screen.scrollTop = 0; }
     if (name === 'setup') { paintSetup(); }
-    if (name === 'picker') { paintPicker(); }
     if (name === 'active') { paintActive(); }
     if (name === 'diagnostics') { paintDiagnostics(); }
     if (name === 'summary') { paintSummary(); }
   }
 
-  function startSession() {
+  function startSession(auto) {
     if (!state.permissions.accessibility) {
       toast('Turn on the app blocker first.');
       setScreen('setup');
       return;
     }
-    if (state.selected.length === 0) {
-      toast('Pick at least one app first.');
-      setScreen('picker');
+    if (!state.license.unlocked) {
+      toast('Unlock Optimizer before starting Power Mode.');
+      setScreen('paywall');
       return;
     }
-    state.battery = 78;
-    state.startBattery = 78;
+    if (!auto) {
+      state.charging = false;
+    }
+    if (auto) {
+      state.battery = 30;
+      state.startBattery = 30;
+      state.charging = false;
+      state.autoStarted = true;
+    } else {
+      state.startBattery = Math.round(state.battery);
+      state.autoStarted = false;
+    }
     state.elapsed = 0;
     state.target = TARGET;
     state.blocked = 0;
     state.trimmed = 0;
-    state.charging = false;
-    state.samples = [88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78];
+    state.autoStartSuppressed = false;
+    state.samples = [Math.round(state.battery)];
     state.events = [];
     state.summary = null;
     state.running = true;
-    state.lastLevel = 'full';
+    state.lastLevel = policyFor(
+      Math.round(state.battery), state.charging, state.startBattery, 0, TARGET
+    ).key;
     addEvent('session_started');
-    addEvent('blocker_connected');
+    if (state.permissions.accessibility) { addEvent('blocker_connected'); }
+    if (auto) { addEvent('auto_started'); }
     setScreen('active');
     paintAll();
-    toast('Session started. Unlisted apps go home.');
+    toast(auto
+      ? 'Auto-started at 30%. Unused apps now ask first.'
+      : 'Session started. Unused apps now ask first.');
     if (timer) { clearInterval(timer); }
     timer = setInterval(tick, 1000);
   }
@@ -2455,7 +2683,7 @@
       state.lastLevel = policy.key;
       addEvent('policy_' + policy.key);
       if (policy.trim && state.trimmed === 0) {
-        state.trimmed = state.selected.length + 2;
+        state.trimmed = state.recentIds.length + 2;
         addEvent('background_trimmed');
       }
       if (state.screen === 'diagnostics') { paintDiagnostics(); }
@@ -2472,14 +2700,15 @@
   function endSession(empty) {
     if (timer) { clearInterval(timer); timer = null; }
     state.running = false;
+    state.autoStartSuppressed = Math.round(state.battery) <= AUTO_LEVEL;
     state.summary = {
       duration: state.elapsed,
       start: state.startBattery,
       end: Math.round(state.battery),
       target: state.target,
-      allowed: state.selected.length,
+      recent: state.recentIds.length,
       blocked: state.blocked,
-      demo: false
+      auto: state.autoStarted
     };
     addEvent('session_completed');
     state.queue += 1;
@@ -2487,6 +2716,8 @@
     paintSummary();
     if (empty) {
       toast('Battery empty — the session ended cleanly.');
+    } else if (state.autoStartSuppressed) {
+      toast('Session closed at or below 30%. Auto-start pauses until above 30%.');
     } else {
       toast('Session closed. Your own screen settings are back.');
     }
@@ -2494,12 +2725,95 @@
 
   function endEarly() {
     if (state.elapsed < 10) {
-      // A preview tap should still show a believable card.
       state.elapsed = 48;
-      state.battery = 78 - 2.4;
-      state.samples = state.samples.slice(0, 11);
+      state.battery = Math.max(0, state.startBattery - 2.4);
+      state.samples = [Math.round(state.startBattery), Math.round(state.battery)];
     }
     endSession(false);
+  }
+
+  function dropToThirty() {
+    if (!state.permissions.accessibility) {
+      toast('Turn on the app blocker before auto-start.');
+      return;
+    }
+    if (!state.license.unlocked) {
+      toast('Unlock Optimizer before auto-start.');
+      setScreen('paywall');
+      return;
+    }
+    if (state.charging) {
+      toast('Auto-start waits while charging. Unplug the charger first.');
+      return;
+    }
+    if (state.autoStartSuppressed) {
+      toast('Auto-start is paused below 30%. Charge above 30% to re-arm.');
+      return;
+    }
+    if (state.running) {
+      toast('Power Mode is already running.');
+      setScreen('active');
+      return;
+    }
+    startSession(true);
+  }
+
+  function openUnusedPrompt() {
+    if (!state.running) {
+      toast('Start a session first.');
+      setScreen('setup');
+      return;
+    }
+    if (!state.permissions.accessibility) {
+      toast('Turn on the app blocker first.');
+      return;
+    }
+    var app = null;
+    for (var i = 0; i < APPS.length; i += 1) {
+      if (state.recentIds.indexOf(APPS[i].id) === -1) {
+        app = APPS[i];
+        break;
+      }
+    }
+    app = app || APPS[0];
+    state.promptApp = app.id;
+    $('prompt-icon').textContent = app.glyph;
+    $('prompt-app').textContent = app.name;
+    $('prompt-overlay').hidden = false;
+    addEvent('prompt_needed');
+    addEvent('prompt_shown');
+    paintDiagnostics();
+  }
+
+  function closePrompt() {
+    $('prompt-overlay').hidden = true;
+    state.promptApp = null;
+  }
+
+  function allowPrompt() {
+    var app = state.promptApp ? appById(state.promptApp) : null;
+    if (!app) { closePrompt(); return; }
+    if (state.recentIds.indexOf(app.id) === -1) {
+      state.recentIds.push(app.id);
+    }
+    closePrompt();
+    addEvent('prompt_allowed');
+    paintActive();
+    paintSetup();
+    paintDiagnostics();
+    toast(app.name + ' allowed for 30 minutes.');
+  }
+
+  function denyPrompt() {
+    var app = state.promptApp ? appById(state.promptApp) : null;
+    if (!app) { closePrompt(); return; }
+    closePrompt();
+    state.blocked += 1;
+    addEvent('prompt_denied');
+    addEvent('blocked');
+    paintActive();
+    paintDiagnostics();
+    toast('Kept optimised — ' + app.name + ' sent Home. Counts only.');
   }
 
   function sendLog() {
@@ -2520,7 +2834,7 @@
     var data = state.summary || DEMO_SUMMARY;
     var text = 'Optimizer Power Mode: ' + formatMinutes(data.duration) +
       ' from ' + data.start + '% to ' + data.end + '%. ' +
-      data.allowed + ' apps allowed, ' + data.blocked + ' blocked. ' +
+      data.recent + ' recent at start, ' + data.blocked + ' blocked. ' +
       'Every extra minute counted.';
     if (navigator.share) {
       navigator.share({title: 'Optimizer result', text: text}).catch(function () {});
@@ -2542,32 +2856,12 @@
     state.permissions[key] = next;
     addEvent(next ? 'permission_on' : 'permission_off');
     paintSetup();
+    paintActive();
     if (key === 'accessibility') {
-      paintPicker();
       toast(next
-        ? 'App blocker on. Unlisted apps will go home.'
-        : 'Blocker off. Unlisted apps can open again.');
+        ? 'App blocker on. Unused apps now ask before opening.'
+        : 'Blocker off. Unused apps can open again.');
     }
-  }
-
-  function toggleApp(id) {
-    var index = state.selected.indexOf(id);
-    if (index !== -1) {
-      state.selected.splice(index, 1);
-      addEvent('allowed_list_changed');
-      paintPicker();
-      paintSetup();
-      return;
-    }
-    if (state.selected.length >= LIMIT) {
-      toast('Six is the limit. Remove one app to swap it.');
-      addEvent('limit_refused');
-      return;
-    }
-    state.selected.push(id);
-    addEvent('allowed_list_changed');
-    paintPicker();
-    paintSetup();
   }
 
   function resetDemo() {
@@ -2576,23 +2870,35 @@
     state.startBattery = 78;
     state.charging = false;
     state.elapsed = 0;
+    state.target = TARGET;
     state.running = false;
-    state.selected = ['com.maps', 'com.chat', 'com.music'];
+    state.autoStarted = false;
+    state.autoStartSuppressed = false;
+    state.watcherRunning = true;
+    state.recentIds = ['com.maps', 'com.chat', 'com.music'];
     state.blocked = 0;
     state.trimmed = 0;
     state.samples = [88, 87, 86, 85, 84, 83, 82, 81, 80, 79, 78];
     state.events = [];
     state.queue = 0;
+    state.cloud = true;
     state.summary = null;
+    state.promptApp = null;
+    state.lastLevel = 'full';
+    state.license = {
+      unlocked: true,
+      debugBypass: true,
+      provider: 'not_connected',
+      connected: false,
+      price: null
+    };
     state.permissions = {
       accessibility: true,
       writeSettings: false,
       battery: false,
       notifications: true
     };
-    state.search = '';
-    state.lastLevel = 'full';
-    $('search').value = '';
+    closePrompt();
     state.screen = 'setup';
     var screens = document.querySelectorAll('.screen');
     for (var i = 0; i < screens.length; i += 1) {
@@ -2623,29 +2929,20 @@
     var perm = event.target.closest('[data-perm]');
     if (perm) {
       togglePermission(perm.getAttribute('data-perm'));
-      return;
-    }
-
-    var pick = event.target.closest('[data-app]');
-    if (pick) {
-      toggleApp(pick.getAttribute('data-app'));
     }
   });
 
-  $('edit-apps').addEventListener('click', function () { setScreen('picker'); });
-  $('start-from-setup').addEventListener('click', startSession);
-  $('start-from-picker').addEventListener('click', startSession);
+  $('drop-to-30').addEventListener('click', dropToThirty);
+  $('start-from-setup').addEventListener('click', function () { startSession(false); });
   $('end-session').addEventListener('click', endEarly);
-  $('sim-block').addEventListener('click', function () {
-    state.blocked += 1;
-    addEvent('blocked_app');
-    paintActive();
-    toast('Unlisted app sent home. Counts only — no app name recorded.');
-  });
+  $('sim-unused').addEventListener('click', openUnusedPrompt);
+  $('prompt-allow').addEventListener('click', allowPrompt);
+  $('prompt-deny').addEventListener('click', denyPrompt);
   $('sim-charge').addEventListener('click', function () {
     state.charging = !state.charging;
     addEvent(state.charging ? 'charging_paused' : 'power_resumed');
     paintActive();
+    paintSetup();
     toast(state.charging
       ? 'Charging: brightness and timeout are back to your own settings.'
       : 'Unplugged: power control resumed.');
@@ -2662,6 +2959,11 @@
     paintActive();
     toast('Battery exemption granted (simulated).');
   });
+  $('restore-btn').addEventListener('click', function () {
+    addEvent('restore_attempt');
+    paintDiagnostics();
+    toast('No payment provider is connected, so there is nothing to restore yet.');
+  });
   $('send-log').addEventListener('click', sendLog);
   $('clear-log').addEventListener('click', function () {
     state.events = [];
@@ -2671,10 +2973,6 @@
   $('share-result').addEventListener('click', shareResult);
   $('done-summary').addEventListener('click', function () { setScreen('setup'); });
   $('reset-demo').addEventListener('click', resetDemo);
-  $('search').addEventListener('input', function (event) {
-    state.search = event.target.value;
-    paintPicker();
-  });
 
   /* ---------------------------------------------------------------- boot */
   document.querySelectorAll('.matrix').forEach(function (grid) {

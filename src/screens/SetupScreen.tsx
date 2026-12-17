@@ -4,21 +4,23 @@ import {DotMatrix} from '../components/DotMatrix';
 import {Header, Pill} from '../components/Header';
 import {Panel} from '../components/Panel';
 import {PrimaryButton} from '../components/PrimaryButton';
-import {AppIcon} from '../components/AppIcon';
-import {TARGET_MINUTES} from '../config';
+import {
+  AUTO_START_LEVEL,
+  RECENT_WINDOW_MINUTES,
+  TARGET_MINUTES,
+} from '../config';
 import {formatDuration} from '../format';
 import {colors, mono, type} from '../theme';
-import type {NativeApp, OptimizerStatus} from '../types';
+import type {LicenseState, OptimizerStatus} from '../types';
 
 interface Props {
   status: OptimizerStatus | null;
-  selected: string[];
-  apps: NativeApp[];
+  license: LicenseState | null;
   starting: boolean;
-  onPick: () => void;
   onStart: () => void;
   onDiagnostics: () => void;
   onOpenGuide: () => void;
+  onOpenPaywall: () => void;
 }
 
 const DOT_COUNT = 30;
@@ -41,13 +43,12 @@ function joinTitles(items: string[]): string {
 
 export function SetupScreen({
   status,
-  selected,
-  apps,
+  license,
   starting,
-  onPick,
   onStart,
   onDiagnostics,
   onOpenGuide,
+  onOpenPaywall,
 }: Props) {
   const permissions = status?.permissions;
   const values: Record<string, boolean> = {
@@ -61,16 +62,35 @@ export function SetupScreen({
   );
   const done = PERMISSIONS.length - missing.length;
   const allAccess = missing.length === 0;
-  const selectedApps = apps.filter(app => selected.includes(app.packageName));
   const canStart =
-    Boolean(permissions?.accessibility) && selected.length > 0 && !starting;
+    Boolean(permissions?.accessibility) &&
+    Boolean(license?.unlocked) &&
+    !starting;
+
+  const autoStartTitle = !status?.permissions.accessibility
+    ? 'Blocker off — watcher stopped'
+    : status?.autoStartSuppressed
+      ? 'Auto-start paused'
+      : status?.charging && (status?.batteryLevel ?? 100) <= AUTO_START_LEVEL
+        ? 'Charging — waiting'
+        : status?.watcherRunning
+          ? 'Armed for 30%'
+          : 'Starting watcher…';
+  const autoStartBody = !status?.permissions.accessibility
+    ? 'Turn on the app blocker in guided setup so the 30% watcher can run.'
+    : status?.autoStartSuppressed
+      ? 'You ended Power Mode at or below 30%. Charge above 30% to re-arm auto-start, or start manually.'
+      : status?.charging
+        ? 'Auto-start waits until the charger is unplugged. Above 30% it stays armed for the drop to 30%.'
+        : 'Power Mode starts itself when the battery reaches 30% — never above. The ongoing notification keeps the watcher alive.';
+  const recentCount = status?.recentAppCount ?? 0;
 
   return (
     <ScrollView
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}>
       <Header
-        eyebrow="Optimizer / V7"
+        eyebrow="Optimizer / V8"
         title="Power Mode"
         right={<Pill label={`${TARGET_LABEL} target`} />}
       />
@@ -78,12 +98,13 @@ export function SetupScreen({
       <View style={styles.hero}>
         <Text style={styles.kicker}>KEEP THE PHONE ALIVE</Text>
         <Text style={styles.headline}>
-          Six apps.{'\n'}
-          <Text style={{color: colors.lime}}>Everything else waits.</Text>
+          Every app.{'\n'}
+          <Text style={{color: colors.lime}}>Only what you use.</Text>
         </Text>
         <Text style={styles.heroBody}>
-          Pick the apps you need. Unlisted apps close. Calls, messages, the
-          keyboard and the home screen keep working.
+          Power Mode starts on its own at {AUTO_START_LEVEL}%. Apps you opened
+          or allowed in the last {RECENT_WINDOW_MINUTES} minutes open freely.
+          Anything else asks first — keep it optimised and it returns Home.
         </Text>
       </View>
 
@@ -99,7 +120,7 @@ export function SetupScreen({
             <View style={styles.accessText}>
               <Text style={styles.accessTitle}>Everything is on</Text>
               <Text style={styles.accessDetail}>
-                Blocker, screen control, background session and notifications
+                Blocker, screen control, background auto-start and notifications
                 are ready.
               </Text>
             </View>
@@ -113,7 +134,7 @@ export function SetupScreen({
             </Text>
             <Text style={styles.accessDetail}>
               {done === 0
-                ? 'Power Mode cannot block apps or manage the battery until setup is complete.'
+                ? 'Power Mode cannot watch apps or manage the battery until setup is complete.'
                 : `Missing: ${joinTitles(missing)}.`}
             </Text>
             <PrimaryButton
@@ -127,11 +148,11 @@ export function SetupScreen({
         )}
       </Panel>
 
-      <Panel title="The plan" right="ONE TAP">
+      <Panel title="The plan" right="NO ALLOW LIST">
         <View style={styles.stats}>
-          <Stat value="6" label="APPS" />
-          <Stat value={TARGET_LABEL} label="TARGET" accent />
-          <Stat value="0" label="DISTRACTIONS" />
+          <Stat value={`${AUTO_START_LEVEL}%`} label="AUTO-START" accent />
+          <Stat value={`${RECENT_WINDOW_MINUTES}m`} label="RECENT WINDOW" />
+          <Stat value={TARGET_LABEL} label="TARGET" />
         </View>
         <View style={styles.matrixWrap}>
           <DotMatrix total={DOT_COUNT} filled={0} columns={15} dotSize={6} gap={4} />
@@ -142,37 +163,68 @@ export function SetupScreen({
       </Panel>
 
       <Panel
-        title="Allowed apps"
-        right={`${selected.length} / 6`}
-        accent={colors.lime}>
-        {selectedApps.length === 0 ? (
-          <Text style={styles.empty}>
-            No apps yet. Pick the ones that matter for this stretch.
-          </Text>
-        ) : (
-          <View style={styles.selectedRow}>
-            {selectedApps.map(app => (
-              <View key={app.packageName} style={styles.selectedApp}>
-                <AppIcon app={app} size={46} />
-                <Text style={styles.selectedLabel} numberOfLines={1}>
-                  {app.label}
-                </Text>
-              </View>
-            ))}
+        title="Auto-start"
+        right={`${status?.batteryLevel ?? '—'}% NOW`}
+        accent={status?.autoStartSuppressed ? colors.orange : colors.lime}>
+        <View style={styles.autoTop}>
+          <Text style={styles.autoValue}>{AUTO_START_LEVEL}%</Text>
+          <View style={styles.autoText}>
+            <Text style={styles.autoTitle}>{autoStartTitle}</Text>
+            <Text style={styles.autoBody}>{autoStartBody}</Text>
           </View>
-        )}
-        <PrimaryButton
-          label={selected.length ? 'Edit apps' : 'Choose up to 6 apps'}
-          variant="dark"
-          small
-          onPress={onPick}
-          style={{marginTop: 14}}
+        </View>
+        <View style={styles.autoMeta}>
+          <MetaChip
+            label="WATCHER"
+            value={status?.watcherRunning ? 'ON' : 'OFF'}
+            ok={Boolean(status?.watcherRunning)}
+          />
+          <MetaChip
+            label="RECENT APPS"
+            value={`${recentCount}`}
+            ok={recentCount > 0}
+          />
+          <MetaChip
+            label="LICENCE"
+            value={
+              license?.unlocked
+                ? license.debugBypass
+                  ? 'DEV'
+                  : 'ACTIVE'
+                : 'LOCKED'
+            }
+            ok={Boolean(license?.unlocked)}
+          />
+        </View>
+      </Panel>
+
+      <Panel title="How apps are governed" right="AUTOMATIC">
+        <Rule
+          number="01"
+          title="Recent apps open freely"
+          body={`Apps opened or allowed in the last ${RECENT_WINDOW_MINUTES} minutes are treated as in use. Opening one again refreshes its window.`}
+        />
+        <Rule
+          number="02"
+          title="Unused apps ask first"
+          body="Any other launch shows an Allow / Keep optimised window. Allow opens it for 30 minutes; Keep optimised sends it Home."
+        />
+        <Rule
+          number="03"
+          title="Unused apps are trimmed"
+          body="When power control trims background processes, only recent apps and always-allowed system apps are kept."
+        />
+        <Rule
+          number="04"
+          title="Essentials never block"
+          body="Calls, messages, the keyboard, Settings, the launcher and system dialogs always work."
+          last
         />
       </Panel>
 
       <View style={styles.startBlock}>
         <PrimaryButton
-          label={starting ? 'Starting…' : 'Start Power Mode'}
+          label={starting ? 'Starting…' : 'Start Power Mode now'}
           onPress={onStart}
           disabled={!canStart}
           loading={starting}
@@ -181,8 +233,15 @@ export function SetupScreen({
           <Text style={[styles.startHint, styles.startHintWarn]}>
             Turn on the app blocker in guided setup before starting.
           </Text>
-        ) : selected.length === 0 ? (
-          <Text style={styles.startHint}>Pick at least one app first.</Text>
+        ) : !license?.unlocked ? (
+          <Text style={[styles.startHint, styles.startHintWarn]}>
+            Unlock Optimizer with a one-time purchase before starting.
+          </Text>
+        ) : status?.autoStartSuppressed ? (
+          <Text style={[styles.startHint, styles.startHintWarn]}>
+            Auto-start is paused below {AUTO_START_LEVEL}%. Charge above{' '}
+            {AUTO_START_LEVEL}% or start manually now.
+          </Text>
         ) : !allAccess ? (
           <Text style={[styles.startHint, styles.startHintWarn]}>
             Limited mode: {joinTitles(missing).toLowerCase()}{' '}
@@ -190,8 +249,8 @@ export function SetupScreen({
           </Text>
         ) : (
           <Text style={styles.startHint}>
-            {selected.length} app{selected.length === 1 ? '' : 's'} allowed.
-            Everything else returns home.
+            Auto-starts at {AUTO_START_LEVEL}%. Manual start is available
+            anytime.
           </Text>
         )}
       </View>
@@ -201,9 +260,14 @@ export function SetupScreen({
           No app can promise ten hours. Optimizer makes the battery last
           measurably longer and steers toward the target.
         </Text>
-        <Pressable onPress={onDiagnostics} accessibilityRole="button">
-          <Text style={styles.link}>Diagnostics →</Text>
-        </Pressable>
+        <View style={styles.footerLinks}>
+          <Pressable onPress={onDiagnostics} accessibilityRole="button">
+            <Text style={styles.link}>Diagnostics →</Text>
+          </Pressable>
+          <Pressable onPress={onOpenPaywall} accessibilityRole="button">
+            <Text style={styles.link}>Licence →</Text>
+          </Pressable>
+        </View>
       </View>
     </ScrollView>
   );
@@ -224,6 +288,47 @@ function Stat({
         {value}
       </Text>
       <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function MetaChip({
+  label,
+  value,
+  ok,
+}: {
+  label: string;
+  value: string;
+  ok: boolean;
+}) {
+  return (
+    <View style={styles.metaChip}>
+      <Text style={styles.metaChipLabel}>{label}</Text>
+      <Text style={[styles.metaChipValue, {color: ok ? colors.lime : colors.orange}]}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+function Rule({
+  number,
+  title,
+  body,
+  last,
+}: {
+  number: string;
+  title: string;
+  body: string;
+  last?: boolean;
+}) {
+  return (
+    <View style={[styles.rule, last && styles.ruleLast]}>
+      <Text style={styles.ruleNumber}>{number}</Text>
+      <View style={styles.ruleText}>
+        <Text style={styles.ruleTitle}>{title}</Text>
+        <Text style={styles.ruleBody}>{body}</Text>
+      </View>
     </View>
   );
 }
@@ -251,7 +356,7 @@ const styles = StyleSheet.create({
   heroBody: {
     ...type.body,
     marginTop: 14,
-    maxWidth: 340,
+    maxWidth: 350,
   },
   accessReady: {
     flexDirection: 'row',
@@ -319,26 +424,91 @@ const styles = StyleSheet.create({
     color: colors.faint,
     marginTop: 12,
   },
-  selectedRow: {
+  autoTop: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: -4,
-  },
-  selectedApp: {
-    width: '16.66%',
-    paddingHorizontal: 4,
     alignItems: 'center',
-    marginBottom: 8,
   },
-  selectedLabel: {
-    fontSize: 9.5,
-    color: colors.muted,
-    marginTop: 5,
-    textAlign: 'center',
+  autoValue: {
+    fontFamily: mono,
+    fontSize: 38,
+    lineHeight: 42,
+    fontWeight: '700',
+    letterSpacing: -1.8,
+    color: colors.lime,
+    marginRight: 14,
   },
-  empty: {
-    ...type.small,
+  autoText: {
+    flex: 1,
+  },
+  autoTitle: {
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  autoBody: {
+    fontSize: 11.5,
+    lineHeight: 17,
     color: colors.muted,
+    marginTop: 2,
+  },
+  autoMeta: {
+    flexDirection: 'row',
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    marginTop: 14,
+    paddingTop: 12,
+  },
+  metaChip: {
+    flex: 1,
+  },
+  metaChipLabel: {
+    ...type.micro,
+    fontSize: 8,
+    color: colors.faint,
+  },
+  metaChipValue: {
+    fontFamily: mono,
+    fontSize: 14,
+    fontWeight: '700',
+    marginTop: 3,
+    letterSpacing: 0.4,
+  },
+  rule: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingBottom: 12,
+    marginBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  ruleLast: {
+    paddingBottom: 0,
+    marginBottom: 0,
+    borderBottomWidth: 0,
+  },
+  ruleNumber: {
+    fontFamily: mono,
+    fontSize: 10,
+    color: colors.lime,
+    width: 28,
+    marginTop: 2,
+    letterSpacing: 0.8,
+  },
+  ruleText: {
+    flex: 1,
+  },
+  ruleTitle: {
+    fontSize: 13.5,
+    lineHeight: 18,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  ruleBody: {
+    fontSize: 11.5,
+    lineHeight: 17,
+    color: colors.muted,
+    marginTop: 2,
   },
   startBlock: {
     paddingHorizontal: 20,
@@ -366,12 +536,16 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     maxWidth: 330,
   },
+  footerLinks: {
+    flexDirection: 'row',
+    gap: 26,
+    marginTop: 16,
+  },
   link: {
     fontFamily: mono,
     fontSize: 11,
     letterSpacing: 1,
     color: colors.lime,
-    marginTop: 16,
     textTransform: 'uppercase',
   },
 });

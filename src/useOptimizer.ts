@@ -2,7 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {AppState, Share} from 'react-native';
 import {
-  MAX_APPS,
   SAMPLE_SYNC_MS,
   STATUS_POLL_MS,
   TARGET_MINUTES,
@@ -14,14 +13,13 @@ import type {
   BatterySample,
   DeviceInfo,
   DiagnosticEntry,
-  NativeApp,
+  LicenseState,
   OptimizerStatus,
   PermissionKind,
   ScreenName,
   SessionSummary,
 } from './types';
 
-const SELECTED_KEY = 'optimizer.selected.v1';
 const GUIDE_DISMISSED_KEY = 'optimizer.guide.dismissed.v1';
 const STATUS_EVENT = 'optimizerStatus';
 const BLOCKED_EVENT = 'optimizerBlocked';
@@ -37,17 +35,16 @@ function allPermissionsOn(status: OptimizerStatus | null): boolean {
   const permissions = status?.permissions;
   return Boolean(
     permissions?.accessibility &&
-      permissions.writeSettings &&
-      permissions.batteryOptimizationIgnored &&
-      permissions.notifications,
+      permissions?.writeSettings &&
+      permissions?.batteryOptimizationIgnored &&
+      permissions?.notifications,
   );
 }
 
 export interface OptimizerApi {
   screen: ScreenName;
   status: OptimizerStatus | null;
-  apps: NativeApp[];
-  selected: string[];
+  license: LicenseState | null;
   samples: BatterySample[];
   diagnostics: DiagnosticEntry[];
   syncState: SyncState | null;
@@ -57,9 +54,9 @@ export interface OptimizerApi {
   notice: string | null;
   starting: boolean;
   ending: boolean;
+  licenseBusy: boolean;
   setScreen: (screen: ScreenName) => void;
   refresh: () => Promise<void>;
-  toggleApp: (packageName: string) => Promise<void>;
   requestPermission: (kind: PermissionKind) => Promise<void>;
   openAppInfo: () => Promise<void>;
   openNotificationSettings: () => Promise<void>;
@@ -73,13 +70,16 @@ export interface OptimizerApi {
   retrySync: () => Promise<void>;
   finishSummary: () => void;
   dismissNotice: () => void;
+  openPaywall: () => void;
+  closePaywall: () => void;
+  beginPurchase: () => Promise<void>;
+  restorePurchase: () => Promise<void>;
 }
 
 export function useOptimizer(): OptimizerApi {
   const [screen, setScreenState] = useState<ScreenName>('boot');
   const [status, setStatus] = useState<OptimizerStatus | null>(null);
-  const [apps, setApps] = useState<NativeApp[]>([]);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [license, setLicense] = useState<LicenseState | null>(null);
   const [samples, setSamples] = useState<BatterySample[]>([]);
   const [diagnostics, setDiagnostics] = useState<DiagnosticEntry[]>([]);
   const [syncState, setSyncState] = useState<SyncState | null>(null);
@@ -89,17 +89,46 @@ export function useOptimizer(): OptimizerApi {
   const [notice, setNotice] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [licenseBusy, setLicenseBusy] = useState(false);
 
   const screenRef = useRef<ScreenName>('boot');
   const diagOriginRef = useRef<ScreenName>('setup');
-  const selectedRef = useRef<string[]>([]);
+  const licenseRef = useRef<LicenseState | null>(null);
   const guideDismissedRef = useRef(false);
   const lastSampleAtRef = useRef(0);
+  const syncedStartRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
 
   const setScreen = useCallback((next: ScreenName) => {
     screenRef.current = next;
     setScreenState(next);
+  }, []);
+
+  const applyLicense = useCallback((next: LicenseState) => {
+    licenseRef.current = next;
+    setLicense(next);
+  }, []);
+
+  // Native PowerService can auto-start at 30% without JS running. Whenever
+  // status shows an active session that has not been queued for sync yet,
+  // record it (SyncClient reuses a matching pending row on repeat calls).
+  const trackSession = useCallback((next: OptimizerStatus) => {
+    if (!next.active || next.startedAt == null) {
+      if (!next.active) {
+        syncedStartRef.current = null;
+      }
+      return;
+    }
+    if (syncedStartRef.current === next.startedAt) {
+      return;
+    }
+    syncedStartRef.current = next.startedAt;
+    void sync.startSession({
+      startedAt: next.startedAt,
+      startLevel: next.startLevel ?? next.batteryLevel,
+      targetMinutes: next.targetMinutes,
+      allowedAppCount: next.recentAppCount,
+    });
   }, []);
 
   const refreshDiagnostics = useCallback(async () => {
@@ -137,6 +166,7 @@ export function useOptimizer(): OptimizerApi {
         return;
       }
       setStatus(next);
+      trackSession(next);
       if (next.active) {
         const fresh = await Optimizer.getBatterySamples();
         if (mountedRef.current) {
@@ -161,10 +191,7 @@ export function useOptimizer(): OptimizerApi {
         ) {
           setScreen('active');
         }
-      } else if (
-        screenRef.current === 'setup' ||
-        screenRef.current === 'picker'
-      ) {
+      } else if (screenRef.current === 'setup') {
         const needsGuide =
           !allPermissionsOn(next) &&
           (!next.permissions.accessibility || !guideDismissedRef.current);
@@ -179,7 +206,7 @@ export function useOptimizer(): OptimizerApi {
       }
     }
     void refreshSyncState();
-  }, [refreshSyncState, setScreen]);
+  }, [refreshSyncState, setScreen, trackSession]);
 
   const bootstrap = useCallback(async () => {
     if (!isNativeAvailable) {
@@ -187,35 +214,23 @@ export function useOptimizer(): OptimizerApi {
       return;
     }
     try {
-      const [nextStatus, installed, storedRaw, guideDismissedRaw] =
-        await Promise.all([
-          Optimizer.getStatus(),
-          Optimizer.listInstalledApps(),
-          AsyncStorage.getItem(SELECTED_KEY),
-          AsyncStorage.getItem(GUIDE_DISMISSED_KEY),
-        ]);
+      const [nextStatus, nextLicense, guideDismissedRaw] = await Promise.all([
+        Optimizer.getStatus(),
+        Optimizer.getLicenseState(),
+        AsyncStorage.getItem(GUIDE_DISMISSED_KEY),
+      ]);
       if (!mountedRef.current) {
         return;
       }
-      let stored: string[] = [];
-      if (storedRaw) {
-        try {
-          const parsed = JSON.parse(storedRaw);
-          if (Array.isArray(parsed)) {
-            stored = parsed.filter(
-              (item): item is string => typeof item === 'string',
-            );
-          }
-        } catch {
-          stored = [];
-        }
-      }
-      stored = Array.from(new Set(stored)).slice(0, MAX_APPS);
-      selectedRef.current = stored;
-      setSelected(stored);
-      setApps(installed);
+      applyLicense(nextLicense);
       setStatus(nextStatus);
+      trackSession(nextStatus);
       guideDismissedRef.current = guideDismissedRaw === '1';
+
+      if (!nextLicense.unlocked) {
+        setScreen('paywall');
+        return;
+      }
 
       if (nextStatus.active) {
         lastSampleAtRef.current = 0;
@@ -225,7 +240,6 @@ export function useOptimizer(): OptimizerApi {
         }
       }
 
-      await Optimizer.setWhitelist(stored);
       const needsGuide =
         !nextStatus.active &&
         !allPermissionsOn(nextStatus) &&
@@ -251,7 +265,7 @@ export function useOptimizer(): OptimizerApi {
         setScreen('setup');
       }
     }
-  }, [setScreen]);
+  }, [applyLicense, setScreen, trackSession]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -330,29 +344,6 @@ export function useOptimizer(): OptimizerApi {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const toggleApp = useCallback(async (packageName: string) => {
-    const current = selectedRef.current;
-    let next: string[];
-    if (current.includes(packageName)) {
-      next = current.filter(item => item !== packageName);
-    } else {
-      if (current.length >= MAX_APPS) {
-        setNotice(`Power Mode allows ${MAX_APPS} apps. Remove one first.`);
-        return;
-      }
-      next = [...current, packageName];
-    }
-    selectedRef.current = next;
-    setSelected(next);
-    try {
-      await AsyncStorage.setItem(SELECTED_KEY, JSON.stringify(next));
-      await Optimizer.setWhitelist(next);
-      setError(null);
-    } catch (err) {
-      setError(friendly(err));
-    }
-  }, []);
-
   const requestPermission = useCallback<OptimizerApi['requestPermission']>(
     async kind => {
       try {
@@ -411,17 +402,21 @@ export function useOptimizer(): OptimizerApi {
     setStarting(true);
     try {
       const current = await Optimizer.getStatus();
+      if (!licenseRef.current?.unlocked) {
+        setNotice('Unlock Optimizer before starting Power Mode.');
+        setScreen('paywall');
+        return;
+      }
       if (!current.permissions.accessibility) {
         setNotice('Turn on the Optimizer blocker in guided setup before starting.');
         setScreen('guide');
         return;
       }
-      if (selectedRef.current.length === 0) {
-        setNotice('Pick at least one app first.');
-        setScreen('picker');
+      if (current.active) {
+        setStatus(current);
+        setScreen('active');
         return;
       }
-      await Optimizer.setWhitelist(selectedRef.current);
       const next = await Optimizer.startSession(TARGET_MINUTES);
       if (!mountedRef.current) {
         return;
@@ -431,12 +426,7 @@ export function useOptimizer(): OptimizerApi {
       setStatus(next);
       setScreen('active');
       setError(null);
-      void sync.startSession({
-        startedAt: next.startedAt ?? Date.now(),
-        startLevel: next.startLevel ?? next.batteryLevel,
-        targetMinutes: TARGET_MINUTES,
-        allowedAppCount: selectedRef.current.length,
-      });
+      trackSession(next);
       void refreshDiagnostics();
     } catch (err) {
       setError(friendly(err));
@@ -445,7 +435,7 @@ export function useOptimizer(): OptimizerApi {
         setStarting(false);
       }
     }
-  }, [refreshDiagnostics, setScreen, starting]);
+  }, [refreshDiagnostics, setScreen, starting, trackSession]);
 
   const end = useCallback(async () => {
     if (ending) {
@@ -453,11 +443,23 @@ export function useOptimizer(): OptimizerApi {
     }
     setEnding(true);
     try {
-      const before = status;
+      // Read the latest native state first so auto-started sessions and
+      // counters are accurate even if the last UI poll is a few seconds old.
+      const before = await Optimizer.getStatus().catch(() => status);
+      if (before?.active && before.startedAt != null) {
+        syncedStartRef.current = before.startedAt;
+        await sync.startSession({
+          startedAt: before.startedAt,
+          startLevel: before.startLevel ?? before.batteryLevel,
+          targetMinutes: before.targetMinutes,
+          allowedAppCount: before.recentAppCount,
+        });
+      }
       const next = await Optimizer.endSession();
       if (!mountedRef.current) {
         return;
       }
+      syncedStartRef.current = null;
       const endedAt = Date.now();
       const freshSamples = await Optimizer.getBatterySamples();
       setSamples(freshSamples);
@@ -473,8 +475,9 @@ export function useOptimizer(): OptimizerApi {
           Math.round((endedAt - startedAt) / 60_000),
         ),
         targetMinutes: before?.targetMinutes ?? TARGET_MINUTES,
-        allowedAppCount: before?.allowedAppCount ?? selectedRef.current.length,
+        recentAppCount: before?.recentAppCount ?? 0,
         blockedCount: before?.blockedCount ?? 0,
+        autoStarted: before?.autoStarted ?? false,
       };
       setSummary(result);
       setScreen('summary');
@@ -507,6 +510,8 @@ export function useOptimizer(): OptimizerApi {
       setScreen('summary');
     } else if (origin === 'guide') {
       setScreen('guide');
+    } else if (origin === 'paywall' && !licenseRef.current?.unlocked) {
+      setScreen('paywall');
     } else {
       setScreen('setup');
     }
@@ -554,11 +559,69 @@ export function useOptimizer(): OptimizerApi {
 
   const dismissNotice = useCallback(() => setNotice(null), []);
 
+  const openPaywall = useCallback(() => {
+    setScreen('paywall');
+  }, [setScreen]);
+
+  const closePaywall = useCallback(() => {
+    if (!licenseRef.current?.unlocked) {
+      return;
+    }
+    setScreen(status?.permissions.accessibility ? 'setup' : 'guide');
+  }, [setScreen, status?.permissions.accessibility]);
+
+  const runLicenseAction = useCallback(
+    async (action: 'purchase' | 'restore') => {
+      if (licenseBusy) {
+        return;
+      }
+      setLicenseBusy(true);
+      try {
+        const next =
+          action === 'purchase'
+            ? await Optimizer.beginPurchase()
+            : await Optimizer.restorePurchase();
+        if (!mountedRef.current) {
+          return;
+        }
+        applyLicense(next);
+        if (next.unlocked) {
+          if (next.debugBypass) {
+            setNotice(
+              next.message ||
+                'Developer build: the licence gate is bypassed for testing.',
+            );
+          } else {
+            setNotice('Licence active on this device.');
+          }
+          await bootstrap();
+        } else {
+          setNotice(next.message || 'No licence is active on this device yet.');
+        }
+      } catch (err) {
+        setError(friendly(err));
+      } finally {
+        if (mountedRef.current) {
+          setLicenseBusy(false);
+        }
+      }
+    },
+    [applyLicense, bootstrap, licenseBusy],
+  );
+
+  const beginPurchase = useCallback(
+    () => runLicenseAction('purchase'),
+    [runLicenseAction],
+  );
+  const restorePurchase = useCallback(
+    () => runLicenseAction('restore'),
+    [runLicenseAction],
+  );
+
   return {
     screen,
     status,
-    apps,
-    selected,
+    license,
     samples,
     diagnostics,
     syncState,
@@ -568,9 +631,9 @@ export function useOptimizer(): OptimizerApi {
     notice,
     starting,
     ending,
+    licenseBusy,
     setScreen,
     refresh,
-    toggleApp,
     requestPermission,
     openAppInfo,
     openNotificationSettings,
@@ -584,5 +647,9 @@ export function useOptimizer(): OptimizerApi {
     retrySync,
     finishSummary,
     dismissNotice,
+    openPaywall,
+    closePaywall,
+    beginPurchase,
+    restorePurchase,
   };
 }

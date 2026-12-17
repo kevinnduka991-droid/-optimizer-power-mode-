@@ -16,8 +16,14 @@ export const SUPABASE_ANON_KEY = 'YOUR-PUBLISHABLE-KEY';
 /** The honest promise: steer towards ten hours. */
 export const TARGET_MINUTES = 600;
 
-/** Kevin's real limit. Enforced here, in Kotlin and in Postgres. */
-export const MAX_APPS = 6;
+/** Auto Power Mode starts when the battery reaches this level. */
+export const AUTO_START_LEVEL = 30;
+
+/** Apps opened or allowed within this window may open without a prompt. */
+export const RECENT_WINDOW_MINUTES = 30;
+
+/** Upper bound for counts-only telemetry after the six-app cap was removed. */
+export const MAX_TELEMETRY_APP_COUNT = 500;
 
 /** How often the UI refreshes battery / session state. */
 export const STATUS_POLL_MS = 10_000;

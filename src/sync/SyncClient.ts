@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {MAX_APPS, isCloudConfigured} from '../config';
+import {MAX_TELEMETRY_APP_COUNT, isCloudConfigured} from '../config';
 import {Optimizer} from '../native/Optimizer';
 import type {BatterySample, DeviceInfo, DiagnosticEntry} from '../types';
 import {backoffMs, outbox} from './queue';
@@ -71,6 +71,7 @@ class SyncClient {
   private finished: PendingSession[] = [];
   private pendingSamples: PendingSampleBatch[] = [];
   private pendingLoaded = false;
+  private pendingLoadPromise: Promise<void> | null = null;
   private lastError: string | null = null;
   private lastFlushAt: number | null = null;
   private uploadedSessions = 0;
@@ -144,6 +145,19 @@ class SyncClient {
       return;
     }
     await this.loadLocalState();
+    // Refreshing status (or a JS reload) can call this again for a session
+    // that native auto-started. Reuse the local record instead of abandoning
+    // a healthy session and creating a duplicate row.
+    if (
+      this.pending &&
+      this.pending.endedAt == null &&
+      this.pending.startedAt === input.startedAt
+    ) {
+      this.sessionId = this.pending.id;
+      // If the first upload failed offline, retry now without duplicating.
+      void this.flush();
+      return;
+    }
     if (this.pending) {
       if (this.pending.endedAt == null) {
         this.pending.endedAt = Date.now();
@@ -160,9 +174,11 @@ class SyncClient {
       startedAt: input.startedAt,
       startLevel: Math.max(0, Math.min(100, Math.round(input.startLevel))),
       targetMinutes: Math.max(1, Math.min(720, Math.round(input.targetMinutes))),
+      // v8 has no allow-list. The wire column now carries the count of
+      // recently used apps when the session began (clamped to a safe count).
       allowedAppCount: Math.max(
-        1,
-        Math.min(MAX_APPS, input.allowedAppCount),
+        0,
+        Math.min(MAX_TELEMETRY_APP_COUNT, Math.round(input.allowedAppCount)),
       ),
       endedAt: null,
       endLevel: null,
@@ -576,42 +592,55 @@ class SyncClient {
     if (this.pendingLoaded) {
       return;
     }
-    this.pendingLoaded = true;
-    try {
-      const raw = await AsyncStorage.getItem(PENDING_KEY);
-      if (raw) {
-        this.pending = JSON.parse(raw) as PendingSession;
-      }
-    } catch {
-      this.pending = null;
+    if (!this.pendingLoadPromise) {
+      // One shared load so concurrent callers (auto-start detection vs end)
+      // never race and overwrite freshly written pending state.
+      this.pendingLoadPromise = (async () => {
+        try {
+          const raw = await AsyncStorage.getItem(PENDING_KEY);
+          if (raw) {
+            this.pending = JSON.parse(raw) as PendingSession;
+          }
+        } catch {
+          this.pending = null;
+        }
+        try {
+          const raw = await AsyncStorage.getItem(PENDING_FINISHED_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw) as PendingSession[];
+            this.finished = Array.isArray(parsed)
+              ? parsed.filter(
+                  item =>
+                    item != null &&
+                    typeof item.id === 'string' &&
+                    typeof item.startedAt === 'number',
+                )
+              : [];
+          }
+        } catch {
+          this.finished = [];
+        }
+        try {
+          const raw = await AsyncStorage.getItem(PENDING_SAMPLES_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw) as PendingSampleBatch[];
+            this.pendingSamples = Array.isArray(parsed) ? parsed : [];
+          }
+        } catch {
+          this.pendingSamples = [];
+        }
+        if (!this.sessionId && this.pending && this.pending.endedAt == null) {
+          this.sessionId = this.pending.id;
+        }
+        this.pendingLoaded = true;
+      })();
     }
     try {
-      const raw = await AsyncStorage.getItem(PENDING_FINISHED_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as PendingSession[];
-        this.finished = Array.isArray(parsed)
-          ? parsed.filter(
-              item =>
-                item != null &&
-                typeof item.id === 'string' &&
-                typeof item.startedAt === 'number',
-            )
-          : [];
+      await this.pendingLoadPromise;
+    } finally {
+      if (this.pendingLoaded) {
+        this.pendingLoadPromise = null;
       }
-    } catch {
-      this.finished = [];
-    }
-    try {
-      const raw = await AsyncStorage.getItem(PENDING_SAMPLES_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as PendingSampleBatch[];
-        this.pendingSamples = Array.isArray(parsed) ? parsed : [];
-      }
-    } catch {
-      this.pendingSamples = [];
-    }
-    if (!this.sessionId && this.pending && this.pending.endedAt == null) {
-      this.sessionId = this.pending.id;
     }
   }
 

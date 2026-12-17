@@ -5,33 +5,52 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import com.optimizer.Diag
 import com.optimizer.EventBus
 import com.optimizer.MainActivity
 import com.optimizer.R
+import com.optimizer.SessionState
 import com.optimizer.Store
 
 /**
- * Keeps the decision loop alive while the user is inside an allowed app and
- * the React Native activity is in the background.
+ * Always-on when licensed and the blocker is enabled.
+ *
+ * Idle: watches the battery and starts Power Mode at 30% (AutoStartPolicy).
+ * Active: keeps the power-control loop alive while the user is in another app.
+ * The foreground notification is required by Android and shows counts/levels
+ * only, never app names.
  */
 class PowerService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var batteryManager: BatteryManager
+    private var receiverRegistered = false
+
+    private val batteryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != Intent.ACTION_BATTERY_CHANGED) {
+                return
+            }
+            handler.removeCallbacks(tick)
+            handler.post(tick)
+        }
+    }
 
     private val tick = object : Runnable {
         override fun run() {
             try {
                 doTick()
             } finally {
-                if (Store.isActive(this@PowerService)) {
+                if (AutoStartController.shouldRun(this@PowerService)) {
                     handler.postDelayed(this, 60_000L)
                 }
             }
@@ -40,27 +59,61 @@ class PowerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
         batteryManager = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         createChannel()
-        startForegroundCompat(buildNotification(0, "starting", "Preparing power control"))
+        startForegroundCompat(
+            buildNotification(0, "Optimizer", "Starting automatic protection"),
+        )
+        try {
+            val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+            if (Build.VERSION.SDK_INT >= 33) {
+                // ACTION_BATTERY_CHANGED is a protected system broadcast, so
+                // EXPORTED is safe and guarantees delivery on every OEM build.
+                registerReceiver(batteryReceiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                registerReceiver(batteryReceiver, filter)
+            }
+            receiverRegistered = true
+        } catch (_: Throwable) {
+            Diag.record(this, "battery_listener_failed")
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!Store.isActive(this)) {
+        if (!AutoStartController.shouldRun(this)) {
             stopSelf()
             return START_NOT_STICKY
         }
-        val session = Store.session(this)
-        if (session != null) {
-            val elapsed = elapsedMinutes(session)
-            val remaining = (session.targetMinutes - elapsed).coerceAtLeast(0)
-            startForegroundCompat(
-                buildNotification(
-                    readBattery().first,
-                    "Power Mode",
-                    "${formatMinutes(remaining)} left • tap to open",
-                ),
-            )
+        val reading = readBattery()
+        if (!Store.isActive(this)) {
+            if (reading == null) {
+                startForegroundCompat(
+                    buildNotification(0, "Auto-start watcher", "Waiting for a battery reading"),
+                )
+            } else {
+                startForegroundCompat(
+                    buildNotification(
+                        reading.first,
+                        autoTitle(reading.first, reading.second),
+                        autoText(reading.first, reading.second),
+                    ),
+                )
+            }
+        } else {
+            val session = Store.session(this)
+            if (session != null) {
+                val elapsed = elapsedMinutes(session)
+                val remaining = (session.targetMinutes - elapsed).coerceAtLeast(0)
+                startForegroundCompat(
+                    buildNotification(
+                        reading?.first ?: 0,
+                        "Power Mode",
+                        "${formatMinutes(remaining)} left • tap to open",
+                    ),
+                )
+            }
         }
         handler.removeCallbacks(tick)
         handler.post(tick)
@@ -68,7 +121,16 @@ class PowerService : Service() {
     }
 
     override fun onDestroy() {
+        isRunning = false
         handler.removeCallbacksAndMessages(null)
+        if (receiverRegistered) {
+            try {
+                unregisterReceiver(batteryReceiver)
+            } catch (_: Throwable) {
+                // Already unregistered during teardown.
+            }
+            receiverRegistered = false
+        }
         // Never leave the phone dim after the service dies.
         PowerController.restore(this)
         EventBus.emit("optimizerStatus")
@@ -78,21 +140,74 @@ class PowerService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun doTick() {
-        val session = Store.session(this) ?: run {
+        if (!AutoStartController.shouldRun(this)) {
             stopSelf()
             return
         }
-        val (level, charging) = readBattery()
-        val elapsed = elapsedMinutes(session)
+        val reading = readBattery()
+        if (reading == null) {
+            notify(
+                buildNotification(
+                    0,
+                    "Auto-start watcher",
+                    "Battery reading unavailable • trying again",
+                ),
+            )
+            return
+        }
+        val (level, charging) = reading
+        var session = Store.session(this)
+        if (session == null) {
+            PowerController.recoverIfNeeded(this)
+            val auto = AutoStartPolicy.evaluate(
+                AutoStartInput(
+                    active = false,
+                    batteryLevel = level,
+                    charging = charging,
+                    suppressed = Store.isAutoSuppressed(this),
+                ),
+            )
+            if (auto.clearSuppression) {
+                Store.setAutoSuppressed(this, false)
+            }
+            if (auto.startSession) {
+                session = startAutoSession(level, charging)
+            }
+            if (session == null) {
+                notify(
+                    buildNotification(
+                        level,
+                        autoTitle(level, charging),
+                        autoText(level, charging),
+                    ),
+                )
+                return
+            }
+        }
+
+        val active = session
+        val elapsed = elapsedMinutes(active)
         val input = PolicyInput(
             batteryLevel = level,
-            startLevel = session.startLevel,
+            startLevel = active.startLevel,
             elapsedMinutes = elapsed,
-            targetMinutes = session.targetMinutes,
+            targetMinutes = active.targetMinutes,
             charging = charging,
         )
         val decision = PowerPolicy.decide(input)
         Store.addSample(this, level, charging)
+
+        val auto = AutoStartPolicy.evaluate(
+            AutoStartInput(
+                active = true,
+                batteryLevel = level,
+                charging = charging,
+                suppressed = Store.isAutoSuppressed(this),
+            ),
+        )
+        if (auto.clearSuppression) {
+            Store.setAutoSuppressed(this, false)
+        }
 
         if (charging) {
             // Controls pause while plugged in, and the user's settings return.
@@ -107,11 +222,12 @@ class PowerService : Service() {
             }
             PowerController.apply(this, decision)
             if (decision.trimBackground) {
-                PowerController.trimBackground(this, Store.whitelist(this))
+                // v8: recent apps and system essentials stay; unused cached apps are trimmed.
+                PowerController.trimBackground(this, Store.recentPackages(this))
             }
         }
 
-        val remaining = (session.targetMinutes - elapsed).coerceAtLeast(0)
+        val remaining = (active.targetMinutes - elapsed).coerceAtLeast(0)
         notify(
             buildNotification(
                 level,
@@ -122,7 +238,59 @@ class PowerService : Service() {
         EventBus.emit("optimizerStatus")
     }
 
-    private fun readBattery(): Pair<Int, Boolean> {
+    private fun startAutoSession(level: Int, charging: Boolean): SessionState? {
+        return try {
+            val snapshot = PowerController.snapshot(this)
+            if (snapshot != null) {
+                Store.saveSnapshot(this, snapshot)
+            } else {
+                Diag.record(this, "write_settings_missing")
+            }
+            Store.startSession(
+                this,
+                startLevel = level,
+                targetMinutes = PowerPolicy.TARGET_MINUTES,
+                autoStarted = true,
+            )
+            Store.clearSamples(this)
+            Store.addSample(this, level, charging)
+            Store.setAutoSuppressed(this, false)
+            Diag.record(this, "auto_started")
+            EventBus.emit("optimizerStatus")
+            Store.session(this)
+        } catch (_: Throwable) {
+            Store.endSession(this)
+            PowerController.restore(this)
+            Diag.record(this, "auto_start_failed")
+            null
+        }
+    }
+
+    private fun autoTitle(level: Int, charging: Boolean): String {
+        return when {
+            Store.isAutoSuppressed(this) -> "Auto-start paused"
+            charging -> "Charging • auto-start waiting"
+            level > AutoStartPolicy.LEVEL -> "Auto-start armed"
+            else -> "Power Mode starting"
+        }
+    }
+
+    private fun autoText(level: Int, charging: Boolean): String {
+        return when {
+            Store.isAutoSuppressed(this) ->
+                "Battery $level% • charge above ${AutoStartPolicy.LEVEL}% to re-arm"
+            charging && level <= AutoStartPolicy.LEVEL ->
+                "Battery $level% • unplug to start Power Mode"
+            charging ->
+                "Battery $level% • auto-start pauses while charging"
+            level > AutoStartPolicy.LEVEL ->
+                "Battery $level% • Power Mode starts at ${AutoStartPolicy.LEVEL}%"
+            else ->
+                "Battery $level% • starting Power Mode"
+        }
+    }
+
+    private fun readBattery(): Pair<Int, Boolean>? {
         return try {
             val capacity = batteryManager.getIntProperty(
                 BatteryManager.BATTERY_PROPERTY_CAPACITY,
@@ -138,26 +306,32 @@ class PowerService : Service() {
         }
     }
 
-    private fun stickyBattery(): Pair<Int, Boolean> {
+    private fun stickyBattery(): Pair<Int, Boolean>? {
         return try {
-            val intent = registerReceiver(
-                null,
-                android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED),
-            )
-            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
-            val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-            val pct = if (level >= 0 && scale > 0) level * 100 / scale else 0
+            val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+            val intent = if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(null, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                registerReceiver(null, filter)
+            } ?: return null
+            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+            if (level < 0 || scale <= 0) {
+                return null
+            }
+            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+            val pct = (level * 100 / scale).coerceIn(0, 100)
             val charging =
                 status == BatteryManager.BATTERY_STATUS_CHARGING ||
                     status == BatteryManager.BATTERY_STATUS_FULL
-            pct.coerceIn(0, 100) to charging
+            pct to charging
         } catch (_: Throwable) {
-            0 to false
+            null
         }
     }
 
-    private fun elapsedMinutes(session: com.optimizer.SessionState): Int {
+    private fun elapsedMinutes(session: SessionState): Int {
         val elapsedMs = System.currentTimeMillis() - session.startedAt
         return (elapsedMs / 60_000L).toInt().coerceAtLeast(0)
     }
@@ -234,6 +408,9 @@ class PowerService : Service() {
     companion object {
         private const val CHANNEL_ID = "optimizer_power_mode"
         private const val NOTIFICATION_ID = 7701
+
+        @Volatile
+        var isRunning: Boolean = false
 
         fun start(context: Context) {
             val intent = Intent(context, PowerService::class.java)

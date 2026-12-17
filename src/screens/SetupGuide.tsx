@@ -14,7 +14,6 @@ import type {OptimizerStatus, PermissionKind} from '../types';
 
 interface Props {
   status: OptimizerStatus | null;
-  selectedCount: number;
   onPermission: (kind: PermissionKind) => void;
   onOpenAppInfo: () => void;
   onOpenNotificationSettings: () => void;
@@ -38,9 +37,9 @@ const STEPS: Step[] = [
     key: 'accessibility',
     field: 'accessibility',
     label: 'Turn on App blocker',
-    short: 'Required to send unlisted apps home.',
+    short: 'Required to watch app launches and show the Allow prompt.',
     detail:
-      'Android calls this an accessibility service. Optimizer only checks which app is coming to the front. It never reads screen content or keystrokes.',
+      'Android calls this an accessibility service. Optimizer only checks which app is coming to the front, shows the Allow / Keep optimised prompt for unused apps, and never reads screen content or keystrokes.',
     instructions: [
       'Tap “Optimizer app blocker” under Downloaded apps',
       'Turn on “Use Optimizer app blocker”',
@@ -76,13 +75,13 @@ const STEPS: Step[] = [
   {
     key: 'notifications',
     field: 'notifications',
-    label: 'Show session status',
-    short: 'Quiet ongoing notification and end-of-session result.',
+    label: 'Show status and auto-start',
+    short: 'Quiet ongoing notification for the 30% watcher and sessions.',
     detail:
-      'Android requires a visible notification for an active foreground session. Optimizer shows battery level, time remaining and counts only — never app names.',
+      'Android requires a visible notification for a foreground service. Optimizer keeps a quiet notification for the automatic 30% watcher and any active session. It shows battery level, time remaining and counts only — never app names.',
     instructions: [
       'Tap “Allow” when Android asks to send notifications',
-      'A quiet ongoing notification appears while Power Mode is on',
+      'A quiet ongoing notification appears while the 30% watcher or a session is running',
     ],
     action: 'Allow notifications',
   },
@@ -97,7 +96,6 @@ function permissionOn(
 
 export function SetupGuide({
   status,
-  selectedCount,
   onPermission,
   onOpenAppInfo,
   onOpenNotificationSettings,
@@ -188,7 +186,7 @@ export function SetupGuide({
         </Text>
         <Text style={styles.lead}>
           {allDone
-            ? 'Power Mode now has the access it needs to block unlisted apps and manage battery settings. Pick the apps you want to keep available.'
+            ? 'Power Mode now has the access it needs to govern every app, prompt for unused ones and start itself at 30%.'
             : `Step ${Math.max(1, currentIndex + 1)} of ${STEPS.length}. Enable each item below so Power Mode can do its job. Android will show its own confirmation for each one.`}
         </Text>
       </View>
@@ -252,20 +250,14 @@ export function SetupGuide({
       {allDone ? (
         <View style={styles.readyCard}>
           <Text style={styles.readyEyebrow}>READY</Text>
-          <Text style={styles.readyTitle}>
-            {selectedCount > 0
-              ? `${selectedCount} app${selectedCount === 1 ? '' : 's'} on your allow list`
-              : 'Choose what stays available'}
-          </Text>
+          <Text style={styles.readyTitle}>Automatic protection is ready</Text>
           <Text style={styles.readyBody}>
-            {selectedCount > 0
-              ? 'Open the dashboard and start Power Mode whenever you need it.'
-              : 'Pick up to 6 apps. Everything else returns Home while Power Mode is on. Calls, messages, keyboard, Settings and the home screen always work.'}
+            Power Mode starts on its own at 30%. Apps opened or allowed in the
+            last 30 minutes open freely; anything else asks before it opens.
+            Calls, messages, keyboard, Settings and the home screen always work.
           </Text>
           <PrimaryButton
-            label={
-              selectedCount > 0 ? 'Open Power Mode dashboard' : 'Choose allowed apps'
-            }
+            label="Open Power Mode dashboard"
             onPress={onContinue}
             style={{marginTop: 16}}
           />
