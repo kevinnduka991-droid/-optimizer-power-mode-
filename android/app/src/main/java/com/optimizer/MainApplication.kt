@@ -7,10 +7,8 @@ import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeHost
 import com.facebook.react.ReactPackage
-import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.load
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.facebook.react.defaults.DefaultReactNativeHost
-import com.facebook.react.soloader.OpenSourceMergedSoMapping
 import com.facebook.soloader.SoLoader
 
 class MainApplication : Application(), ReactApplication {
@@ -18,8 +16,12 @@ class MainApplication : Application(), ReactApplication {
     override val reactNativeHost: ReactNativeHost =
         object : DefaultReactNativeHost(this) {
             override fun getPackages(): List<ReactPackage> =
-                PackageList(this).packages.apply {
-                    add(OptimizerPackage())
+                try {
+                    PackageList(this).packages.apply {
+                        add(OptimizerPackage())
+                    }
+                } catch (_: Throwable) {
+                    listOf(OptimizerPackage())
                 }
 
             override fun getJSMainModuleName(): String = "index"
@@ -58,21 +60,14 @@ class MainApplication : Application(), ReactApplication {
             }
         } catch (_: Throwable) {
         }
+        // Use the safest init path. OpenSourceMergedSoMapping can cause native
+        // crashes on some devices/ABI mixes; the plain init is slower but reliable.
         try {
-            SoLoader.init(this, OpenSourceMergedSoMapping)
-        } catch (_: Throwable) {
-            try {
-                SoLoader.init(this, false)
-            } catch (inner: Throwable) {
-                try { Log.e("Optimizer", "SoLoader init failed", inner) } catch (_: Throwable) {}
-            }
-        }
-        try {
-            if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
-                load()
-            }
+            SoLoader.init(this, false)
         } catch (t: Throwable) {
             try { Diag.recordCrash(this, t) } catch (_: Throwable) {}
+            try { Log.e("Optimizer", "SoLoader init failed", t) } catch (_: Throwable) {}
         }
+        // New architecture is disabled for this app; do not load it.
     }
 }
