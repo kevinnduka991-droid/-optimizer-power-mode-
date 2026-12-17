@@ -23,8 +23,8 @@ android {
         applicationId "com.optimizer"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 8
-        versionName "7.1"
+        versionCode 9
+        versionName "7.2"
     }
 
     buildTypes {

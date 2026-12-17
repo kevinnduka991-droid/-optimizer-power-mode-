@@ -11,6 +11,8 @@ import {formatDuration} from '../format';
 import {colors, levelColor, levelLabel, mono, type} from '../theme';
 import type {BatterySample, NativeApp, OptimizerStatus} from '../types';
 
+const DOT_COUNT = 30;
+
 interface Props {
   status: OptimizerStatus;
   samples: BatterySample[];
@@ -41,7 +43,11 @@ export function ActiveScreen({
     1,
     Math.max(0, status.elapsedMinutes / Math.max(1, status.targetMinutes)),
   );
-  const dots = Math.min(30, Math.max(0, Math.round(status.elapsedMinutes / 10)));
+  const dotMinutes = Math.max(1, Math.ceil(status.targetMinutes / DOT_COUNT));
+  const dots = Math.min(
+    DOT_COUNT,
+    Math.max(0, Math.round(status.elapsedMinutes / dotMinutes)),
+  );
   const values = samples.map(sample => sample.level);
 
   return (
@@ -118,10 +124,10 @@ export function ActiveScreen({
         </Pressable>
       ) : null}
 
-      <Panel title="Session clock" right="10 MIN / DOT">
+      <Panel title="Session clock" right={`${dotMinutes} MIN / DOT`}>
         <View style={styles.matrixCenter}>
           <DotMatrix
-            total={30}
+            total={DOT_COUNT}
             filled={dots}
             columns={15}
             dotSize={7}

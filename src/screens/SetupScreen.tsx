@@ -5,6 +5,8 @@ import {Header, Pill} from '../components/Header';
 import {Panel} from '../components/Panel';
 import {PrimaryButton} from '../components/PrimaryButton';
 import {AppIcon} from '../components/AppIcon';
+import {TARGET_MINUTES} from '../config';
+import {formatDuration} from '../format';
 import {colors, mono, type} from '../theme';
 import type {NativeApp, OptimizerStatus} from '../types';
 
@@ -20,6 +22,10 @@ interface Props {
     kind: 'accessibility' | 'writeSettings' | 'battery' | 'notifications',
   ) => void;
 }
+
+const DOT_COUNT = 30;
+const DOT_MINUTES = Math.max(1, Math.ceil(TARGET_MINUTES / DOT_COUNT));
+const TARGET_LABEL = formatDuration(TARGET_MINUTES).replace(' 00m', '');
 
 const PERMISSIONS = [
   {
@@ -81,7 +87,7 @@ export function SetupScreen({
       <Header
         eyebrow="Optimizer / V7"
         title="Power Mode"
-        right={<Pill label="5h target" />}
+        right={<Pill label={`${TARGET_LABEL} target`} />}
       />
 
       <View style={styles.hero}>
@@ -147,12 +153,14 @@ export function SetupScreen({
       <Panel title="The plan" right="ONE TAP">
         <View style={styles.stats}>
           <Stat value="6" label="APPS" />
-          <Stat value="5h" label="TARGET" accent />
+          <Stat value={TARGET_LABEL} label="TARGET" accent />
           <Stat value="0" label="DISTRACTIONS" />
         </View>
         <View style={styles.matrixWrap}>
-          <DotMatrix total={30} filled={0} columns={15} dotSize={6} gap={4} />
-          <Text style={styles.matrixCaption}>30 × 10 MIN • REAL TIME</Text>
+          <DotMatrix total={DOT_COUNT} filled={0} columns={15} dotSize={6} gap={4} />
+          <Text style={styles.matrixCaption}>
+            {DOT_COUNT} × {DOT_MINUTES} MIN • REAL TIME
+          </Text>
         </View>
       </Panel>
 

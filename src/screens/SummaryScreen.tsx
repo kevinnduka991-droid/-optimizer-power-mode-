@@ -15,7 +15,8 @@ interface Props {
 }
 
 export function SummaryScreen({summary, onDone}: Props) {
-  const dots = Math.min(30, Math.round(summary.durationMinutes / 10));
+  const dotMinutes = Math.max(1, Math.ceil(summary.targetMinutes / 30));
+  const dots = Math.min(30, Math.round(summary.durationMinutes / dotMinutes));
 
   const share = async () => {
     const from =
@@ -81,7 +82,7 @@ export function SummaryScreen({summary, onDone}: Props) {
               : colors.orange}
           />
           <Text style={styles.matrixCaption}>
-            {dots} × 10 MIN • {summary.durationMinutes} MIN TOTAL
+            {dots} × {dotMinutes} MIN • {summary.durationMinutes} MIN TOTAL
           </Text>
         </View>
       </Panel>

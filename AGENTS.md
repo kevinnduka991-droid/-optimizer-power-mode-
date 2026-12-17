@@ -6,7 +6,7 @@ Owner: Kevin. Last updated: 13 Dec 2026. Current version: v7 (source zip `optimi
 
 ## 1. End goal
 
-An Android app ("Optimizer", mode name "Power Mode") that keeps a phone alive for as long as possible, aiming at a 5 hour target.
+An Android app ("Optimizer", mode name "Power Mode") that keeps a phone alive for as long as possible, aiming at a 10 hour target.
 
 How it is different from a normal battery saver:
 - The user picks up to **6 apps** and turns Power Mode on.
@@ -16,7 +16,7 @@ How it is different from a normal battery saver:
 - A backend (Supabase) records sessions and battery readings so the thresholds can be tuned from real data.
 - The look is for mass consumers: dark dashboard, lime green and orange, dot matrix and capsule charts.
 
-Honest limit: no app can guarantee 5 hours. The real promise is "make the battery last measurably longer", and the target is the goal the app steers towards.
+Honest limit: no app can guarantee 10 hours. The real promise is "make the battery last measurably longer", and the target is the goal the app steers towards.
 
 ---
 
@@ -53,7 +53,7 @@ The biggest gap: **nothing has been run on a real phone yet.** Everything else d
 
 How we worked: describe idea, check what Android allows, build, show a preview, Kevin reacts, fix. Skills consulted along the way: xlsx (test plan), frontend-design, think-before-coding, error-handling-as-design, security-discipline, performance-and-scaling, observability-by-default, testing-with-discernment, audit, data-modeling-discipline, migration-safety, auth-and-authorization, query-discipline, idempotency-and-side-effects.
 
-Other deliverables: `optimizer-test-plan.xlsx` (8 on-phone tests, setup steps, troubleshooting, a 5 hour drain log), interactive UI preview page.
+Other deliverables: `optimizer-test-plan.xlsx` (8 on-phone tests, setup steps, troubleshooting, a 10 hour drain log), interactive UI preview page.
 
 ---
 
@@ -107,7 +107,7 @@ Platform limits we accepted:
 
 ### Step 1: prove it works (this decides everything)
 - Run the 8 tests in the spreadsheet on a real phone. Send the Diagnostics log.
-- Do one full 5 hour run, then measure **the same phone without Power Mode** under similar use. The difference is your product.
+- Do one full 10 hour run, then measure **the same phone without Power Mode** under similar use. The difference is your product.
 - Publish **measured** results ("X% longer on a Tecno / Infinix / Samsung phone") instead of promising hours. A claim you can show beats a claim you can only make.
 
 ### Step 2: make it reliable on the phones people really own
@@ -118,7 +118,7 @@ Platform limits we accepted:
 - First run in 3 screens: what it does, switch on the blocker, pick apps. No jargon.
 - One tap start: home screen shortcut, quick settings tile, and **auto start when the battery drops to a level the user chooses** (for example 20%). This is the feature people will actually feel.
 - Presets people understand: "Outage", "Commute", "Night". Each is a saved app list and duration.
-- A notification when a session ends, with the result ("You got 5h 10m from 80%").
+- A notification when a session ends, with the result ("You got 10h 10m from 80%").
 - A share card of that result. This is cheap marketing.
 
 ### Step 4: get to a beta before you build more

@@ -2,7 +2,7 @@
 
 An Android app that keeps a phone alive for longer. Pick up to **six apps**, turn on Power Mode, and every other app sends you back to the home screen. Calls, messages, the keyboard, Settings and the home screen keep working. On top of that, auto power control dims the screen, shortens the timeout and pauses background apps when the battery will not last.
 
-The target is five hours. **No app can guarantee five hours.** The real promise is: make the battery last measurably longer, and steer towards the target. Publish measured results, never a promised number of hours.
+The target is ten hours. **No app can guarantee ten hours.** The real promise is: make the battery last measurably longer, and steer towards the target. Publish measured results, never a promised number of hours.
 
 Version: **v7**. Android only. It reads no screen content and stores no app names in telemetry.
 
@@ -62,7 +62,7 @@ Then on the phone: open **Optimizer**, turn on the four accesses (App blocker is
 | Six-app blocker | Any launchable app outside the list is sent home. The always-allowed set covers the dialer, SMS, keyboard, Settings, the launcher and system UI. |
 | Auto power control | FULL → BALANCED → CONSERVE → RESERVE. It projects the drain against the time left, with hard cut-offs at 45%, 20% and 8%. Brightness never exceeds your own setting, the timeout never gets longer, and your original values return when the session ends or the charger is plugged in. |
 | Background trimming | Below 20%, cached background processes are trimmed. They can restart; this is an Android limit, not a bug. |
-| Session clock | 30 dots, one per 10 minutes. The session keeps running after the target is reached. |
+| Session clock | 30 dots, one per 20 minutes at a 10-hour target. The session keeps running after the target is reached. |
 | Battery samples | One reading per minute, stored on the phone and uploaded in batches. |
 | Diagnostics | Event names and counts, capped at 200 entries. "Send log" uploads counts only. |
 | Session summary | Duration, start and end level, allowed and blocked counts, plus a share card. |

@@ -1443,7 +1443,7 @@
               <div class="eyebrow">Optimizer / V7</div>
               <h2>Power Mode</h2>
             </div>
-            <span class="pill lime">5h target</span>
+            <span class="pill lime">10h target</span>
           </div>
 
           <div class="hero-copy">
@@ -1474,7 +1474,7 @@
                 <div class="stat-label">Apps</div>
               </div>
               <div>
-                <div class="stat-val lime">5h</div>
+                <div class="stat-val lime">10h</div>
                 <div class="stat-label">Target</div>
               </div>
               <div>
@@ -1484,7 +1484,7 @@
             </div>
             <div class="matrix-wrap">
               <div class="matrix" data-matrix="setup"></div>
-              <div class="matrix-cap">30 × 10 min · real time</div>
+              <div class="matrix-cap">30 × 20 min · real time</div>
             </div>
           </div>
 
@@ -1556,7 +1556,7 @@
             <div class="hero-left">
               <div class="hero-label">Remaining</div>
               <div class="hero-value" id="remaining">4h 12m</div>
-              <div class="hero-caption" id="remaining-cap">of 5h target</div>
+              <div class="hero-caption" id="remaining-cap">of 10h target</div>
               <div class="progress"><i id="progress" style="width:16%"></i></div>
               <div class="elapsed" id="elapsed">48m elapsed · started at 78%</div>
             </div>
@@ -1590,7 +1590,7 @@
           <div class="panel">
             <div class="panel-top">
               <span class="panel-title">Session clock</span>
-              <span class="panel-right">10 min / dot</span>
+              <span class="panel-right" id="dot-label">20 min / dot</span>
             </div>
             <div class="matrix-wrap" style="border-top:0;padding-top:0">
               <div class="matrix" data-matrix="active"></div>
@@ -1759,7 +1759,7 @@
             </div>
             <div class="stats-row">
               <div>
-                <div class="stat-val" id="summary-target">5h</div>
+                <div class="stat-val" id="summary-target">10h</div>
                 <div class="stat-label">Target</div>
               </div>
               <div>
@@ -1773,7 +1773,7 @@
             </div>
             <div class="matrix-wrap">
               <div class="matrix" data-matrix="summary"></div>
-              <div class="matrix-cap" id="summary-cap">25 × 10 min · 252 min total</div>
+              <div class="matrix-cap" id="summary-cap">12 × 20 min · 252 min total</div>
             </div>
           </div>
 
@@ -1809,7 +1809,7 @@
       <ol class="try">
         <li>Tap the four access rows. App blocker is the only required one; start stays off until it is on and one app is picked.</li>
         <li>Open Apps and pick a seventh. Six is the limit in the UI, the native store and the database.</li>
-        <li>Start a session. The policy projects the drain, so it moves BALANCED → CONSERVE → RESERVE when the 5h target is at risk, plus hard cut-offs at 45%, 20% and 8%.</li>
+        <li>Start a session. The policy projects the drain, so it moves BALANCED → CONSERVE → RESERVE when the 10h target is at risk, plus hard cut-offs at 45%, 20% and 8%.</li>
         <li>Tap “Simulate blocked app” to watch the counter and the lime event. Plug in the charger to pause control.</li>
         <li>End the session, then share the result card. Sending the log twice is safe.</li>
       </ol>
@@ -1877,14 +1877,15 @@
     duration: 252,
     start: 78,
     end: 22,
-    target: 300,
+    target: 600,
     allowed: 3,
     blocked: 27,
     demo: true
   };
 
   var LIMIT = 6;
-  var TARGET = 300;
+  var TARGET = 600;
+  var DOT_MIN = Math.max(1, Math.ceil(TARGET / 30));
 
   var state = {
     screen: 'setup',
@@ -2164,6 +2165,7 @@
       hint.className = 'hint';
     }
     $('start-from-setup').disabled = !state.permissions.accessibility || list.length === 0;
+    $('dot-label').textContent = DOT_MIN + ' min / dot';
     matrixCells(document.querySelector('[data-matrix="setup"]'), 0, false);
   }
 
@@ -2221,7 +2223,7 @@
     if (state.samples.length === 0 || state.samples[state.samples.length - 1] !== level) {
       state.samples.push(level);
     }
-    // Keep time, not just value: one reading per simulated ten minutes.
+    // Keep time, not just value: one reading per simulated dot interval.
     if (state.samples.length > 30) { state.samples.shift(); }
   }
 
@@ -2279,7 +2281,7 @@
 
     matrixCells(
       document.querySelector('[data-matrix="active"]'),
-      clamp(Math.round(state.elapsed / 10), 0, 30),
+      clamp(Math.round(state.elapsed / DOT_MIN), 0, 30),
       over
     );
     $('clock-cap').textContent = state.elapsed + ' min in · ' +
@@ -2356,13 +2358,13 @@
 
   function paintSummary() {
     var data = state.summary || DEMO_SUMMARY;
-    var dots = clamp(Math.round(data.duration / 10), 0, 30);
+    var dots = clamp(Math.round(data.duration / DOT_MIN), 0, 30);
     $('summary-duration').textContent = formatMinutes(data.duration);
     $('summary-sub').textContent = 'from ' + data.start + '% to ' + data.end + '%';
     $('summary-target').textContent = formatMinutes(data.target);
     $('summary-allowed').textContent = String(data.allowed);
     $('summary-blocked').textContent = String(data.blocked);
-    $('summary-cap').textContent = dots + ' × 10 min · ' + data.duration + ' min total';
+    $('summary-cap').textContent = dots + ' × ' + DOT_MIN + ' min · ' + data.duration + ' min total';
     $('dial-summary-pct').textContent = Math.round(data.end) + '%';
     setDial($('dial-summary'), data.end, data.end <= 15 ? '#ff6b2c' : '#c9ff3d');
     matrixCells(

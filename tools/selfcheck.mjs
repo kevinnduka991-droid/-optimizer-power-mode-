@@ -417,7 +417,7 @@ check('README states the honest limits and the setup command', () => {
   return {
     ok:
       readme.includes('node setup.js') &&
-      /five hours|5 hours/i.test(readme) &&
+      /ten hours|10 hours/i.test(readme) &&
       /not verified|unverified|never been compiled|not been run on a (real )?phone/i.test(readme),
   };
 });
