@@ -2,6 +2,7 @@ package com.optimizer
 
 import android.app.AlertDialog
 import android.os.Bundle
+import androidx.core.view.WindowCompat
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultReactActivityDelegate
@@ -11,6 +12,11 @@ class MainActivity : ReactActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // React Native screens expect null (not a restored fragment state).
         super.onCreate(null)
+        try {
+            // Prevent edge-to-edge overlap with status bar on Android 15+ (SDK 35).
+            WindowCompat.setDecorFitsSystemWindows(window, true)
+        } catch (_: Throwable) {
+        }
         showLastCrashIfAny()
     }
 
