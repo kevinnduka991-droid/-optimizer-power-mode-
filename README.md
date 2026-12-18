@@ -206,7 +206,7 @@ supabase/
   tests/                  Live security and retry checks (15)
 test-plan/                .xlsx builder (no pip, no openpyxl)
 preview/                  Self-contained interactive phone preview
-tools/                    selfcheck (77 checks) and source-backup scripts
+tools/                    selfcheck (80 checks) and source-backup scripts
 setup.js                  One-command setup
 ```
 

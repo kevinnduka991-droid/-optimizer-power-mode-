@@ -10,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
-import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -32,7 +31,6 @@ import com.optimizer.Store
  */
 class PowerService : Service() {
     private val handler = Handler(Looper.getMainLooper())
-    private lateinit var batteryManager: BatteryManager
     private var receiverRegistered = false
 
     private val batteryReceiver = object : BroadcastReceiver() {
@@ -60,7 +58,6 @@ class PowerService : Service() {
     override fun onCreate() {
         super.onCreate()
         isRunning = true
-        batteryManager = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         createChannel()
         startForegroundCompat(
             buildNotification(0, "Optimizer", "Starting automatic protection"),
@@ -290,46 +287,7 @@ class PowerService : Service() {
         }
     }
 
-    private fun readBattery(): Pair<Int, Boolean>? {
-        return try {
-            val capacity = batteryManager.getIntProperty(
-                BatteryManager.BATTERY_PROPERTY_CAPACITY,
-            )
-            val charging = batteryManager.isCharging
-            if (capacity in 0..100) {
-                capacity to charging
-            } else {
-                stickyBattery()
-            }
-        } catch (_: Throwable) {
-            stickyBattery()
-        }
-    }
-
-    private fun stickyBattery(): Pair<Int, Boolean>? {
-        return try {
-            val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
-            val intent = if (Build.VERSION.SDK_INT >= 33) {
-                registerReceiver(null, filter, Context.RECEIVER_NOT_EXPORTED)
-            } else {
-                @Suppress("DEPRECATION")
-                registerReceiver(null, filter)
-            } ?: return null
-            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
-            if (level < 0 || scale <= 0) {
-                return null
-            }
-            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-            val pct = (level * 100 / scale).coerceIn(0, 100)
-            val charging =
-                status == BatteryManager.BATTERY_STATUS_CHARGING ||
-                    status == BatteryManager.BATTERY_STATUS_FULL
-            pct to charging
-        } catch (_: Throwable) {
-            null
-        }
-    }
+    private fun readBattery(): Pair<Int, Boolean>? = BatteryReader.read(this)
 
     private fun elapsedMinutes(session: SessionState): Int {
         val elapsedMs = System.currentTimeMillis() - session.startedAt

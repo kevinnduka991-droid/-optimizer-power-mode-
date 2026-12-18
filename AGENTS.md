@@ -96,6 +96,7 @@ Other deliverables: `optimizer-test-plan.xlsx` (9 v8 on-phone tests, setup steps
 | 20 | Debug APK could not load JS from Metro on the phone: `usesCleartextTraffic="false"` in the main manifest blocked cleartext to `localhost`. | Added a debug-only manifest plus network config allowing cleartext only for `localhost`, `127.0.0.1` and `10.0.2.2`; release keeps cleartext off. Verified on the phone with Metro. |
 | 21 | During phone testing the Active screen showed Background **PAUSED** while trimming was actually active. | Label and preview changed to **TRIMMING / NORMAL**; 77th self-check guard added (pending CI + phone install). |
 | 22 | Phone appeared not to be charging during testing. | Test setup had left `stay_on_while_plugged_in=7` (screen forced on), the phone was on a 500 mA computer USB port, and the test build's power control was active; screen draw exceeded the port's 500 mA so net charge hovered around zero. Restored `stay_on_while_plugged_in=0`, original brightness 59 / auto / 15 s timeout, disabled accessibility, uninstalled the test build and ran `dumpsys battery reset`. Charge counter then rose slowly; use a wall charger for normal charging. Never leave stay-on enabled after phone tests. |
+| 23 | Stage 1 phone test: at 29% while plugged into the 500 mA USB port, Power Mode auto-started and applied power control even though a charger was connected. | Android 15's `BatteryManager.isCharging()` follows BatteryStats, which reports false while the level is flat/falling on a weak charger, so "waits while charging" failed. `PowerService` and `OptimizerModule` now read level and charger state from the sticky battery broadcast (`BatteryReader`) and treat `EXTRA_PLUGGED != 0` or status CHARGING/FULL as charging (`BatteryCharging.isPluggedOrCharging`). 5 JVM tests added; pending CI and phone retest. |
 
 Platform limits we accepted:
 - **Android only.** iOS does not allow one app to block others.
@@ -112,7 +113,7 @@ Platform limits we accepted:
 1. Auto-start at exactly 30%, never above 30%, waiting while charging, and starting at a missed lower reading have not been run on a device.
 2. Manual End at or below 30% suppressing auto-start, and re-arming once charged above 30%, have not been run on a device.
 3. Watcher restart after reboot (`BootReceiver`), and an auto-started session appearing in the app, notification and summary, have not been run on a device.
-4. The Stage 1 fixes (`TRIMMING` label, 77th self-check, docs) have not been compiled by CI or installed on the phone yet.
+4. The charging-detection fix (new `BatteryCharging.kt`, 5 unit tests, 3 new self-checks) and the Stage 1 fixes (`TRIMMING` label, docs) have not been compiled by CI or installed on the phone yet.
 5. Migration 003 has not been applied to the Supabase project; the updated 15-check security script has not run live.
 6. Phone-to-Supabase upload has still not run end to end from the app (local `src/config.ts` holds placeholders, so cloud sync is off until `setup.js` or Kevin writes real values).
 7. Thresholds (brightness values, level cut-offs) are still first guesses, and the promised 10-hour A/B drain comparison has not been measured.

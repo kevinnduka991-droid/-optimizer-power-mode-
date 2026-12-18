@@ -4,9 +4,7 @@ import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.net.Uri
-import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -22,6 +20,7 @@ import com.optimizer.license.LicenseManager
 import com.optimizer.license.LicenseState
 import com.optimizer.power.AutoStartController
 import com.optimizer.power.AutoStartPolicy
+import com.optimizer.power.BatteryReader
 import com.optimizer.power.PolicyDecision
 import com.optimizer.power.PowerController
 import com.optimizer.power.PowerLevel
@@ -510,38 +509,7 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         return map
     }
 
-    private fun readBattery(): Pair<Int, Boolean>? {
-        val manager = reactContext.getSystemService(Context.BATTERY_SERVICE)
-            as? BatteryManager
-        if (manager != null) {
-            val capacity = manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-            if (capacity in 0..100) {
-                return capacity to manager.isCharging
-            }
-        }
-        return try {
-            val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
-            val intent = if (Build.VERSION.SDK_INT >= 33) {
-                reactContext.registerReceiver(null, filter, Context.RECEIVER_NOT_EXPORTED)
-            } else {
-                @Suppress("DEPRECATION")
-                reactContext.registerReceiver(null, filter)
-            } ?: return null
-            val batteryLevel = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
-            if (batteryLevel < 0 || scale <= 0) {
-                return null
-            }
-            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-            val pct = (batteryLevel * 100 / scale).coerceIn(0, 100)
-            val charging =
-                status == BatteryManager.BATTERY_STATUS_CHARGING ||
-                    status == BatteryManager.BATTERY_STATUS_FULL
-            pct to charging
-        } catch (_: Throwable) {
-            null
-        }
-    }
+    private fun readBattery(): Pair<Int, Boolean>? = BatteryReader.read(reactContext)
 
     private fun batteryOptimizationIgnored(): Boolean {
         return try {

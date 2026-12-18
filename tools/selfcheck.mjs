@@ -95,12 +95,14 @@ heading('Project files');
   ['Power service', `${JAVA}/power/PowerService.kt`],
   ['Auto-start controller', `${JAVA}/power/AutoStartController.kt`],
   ['Auto-start policy', `${JAVA}/power/AutoStartPolicy.kt`],
+  ['Battery charging reader', `${JAVA}/power/BatteryCharging.kt`],
   ['License manager', `${JAVA}/license/LicenseManager.kt`],
   ['Boot receiver', `${JAVA}/BootReceiver.kt`],
   ['State store', `${JAVA}/Store.kt`],
   ['Power policy', `${JAVA}/power/PowerPolicy.kt`],
   ['Power policy tests', `${TEST}/power/PowerPolicyTest.kt`],
   ['Auto-start tests', `${TEST}/power/AutoStartPolicyTest.kt`],
+  ['Battery charging tests', `${TEST}/power/BatteryChargingTest.kt`],
   ['Schema', 'supabase/migrations/001_schema.sql'],
   ['Hardening migration', 'supabase/migrations/002_security_hardening.sql'],
   ['v8 migration', 'supabase/migrations/003_v8_unlimited_apps.sql'],
@@ -407,6 +409,24 @@ check('Auto-start uses the 30% policy and manual End suppresses restart', () => 
     kotlinModule.includes('level <= AutoStartPolicy.LEVEL') &&
     kotlinModule.includes('setAutoSuppressed');
   return {ok};
+});
+
+check('Charging wait uses charger connection, not BatteryStats isCharging', () => {
+  const power = read(`${JAVA}/power/PowerService.kt`);
+  const battery = read(`${JAVA}/power/BatteryCharging.kt`);
+  const tests = read(`${TEST}/power/BatteryChargingTest.kt`);
+  return {
+    ok:
+      power.includes('BatteryReader.read(this)') &&
+      !power.includes('batteryManager.isCharging') &&
+      kotlinModule.includes('BatteryReader.read(reactContext)') &&
+      !kotlinModule.includes('manager.isCharging') &&
+      battery.includes('isPluggedOrCharging') &&
+      battery.includes('plugged != 0') &&
+      battery.includes('EXTRA_PLUGGED') &&
+      (tests.match(/@Test/g) || []).length >= 4,
+    detail: 'weak chargers still count as plugged in on Android 15',
+  };
 });
 
 check('Release builds stay licence-locked until a provider is connected', () => {
