@@ -1,6 +1,6 @@
 # Optimizer / Power Mode — staged roadmap
 
-Owner: Kevin. Started: 18 Dec 2026. Current app version: **v8.0 (code 12)**.
+Owner: Kevin. Started: 18 Dec 2026. Updated: 18 Dec 2026. Current app version: **v8.0 (code 12)**.
 
 This is the plan for turning the current prototype into a product that is honest, reliable and sellable. We improve **one part at a time**. A stage is not finished until it passes on a real phone, CI is green and the docs say exactly what was and was not proven.
 
@@ -17,9 +17,9 @@ This is the plan for turning the current prototype into a product that is honest
 
 | Stage | Focus | Status |
 |---|---|---|
-| 0 | Baseline truth: v8 compiled, paywall lock and core flows proven | Mostly done; three auto-start tests still pending |
-| 1 | Core loop hardening: 30% start, suppression, boot, prompt lifecycle, UI truth | **Current stage** |
-| 2 | Measure and tune: real 10-hour A/B drain test, thresholds from data | Not started |
+| 0 | Baseline truth: v8 compiled, paywall lock and core flows proven | **Done** — CI green (run `50272935406`), release lock and core flows verified on Itel A673L / Android 15 |
+| 1 | Core loop hardening: 30% start, suppression, boot, prompt lifecycle, UI truth | **Core loop verified on Itel A673L; exit blocked on live Supabase steps (migration 003, 15-check security script, cloud T2/T8, v8 source snapshot)** |
+| 2 | Measure and tune: real 10-hour A/B drain test, thresholds from data | Not started (blocked until Stage 1 exit) |
 | 3 | Trust and privacy: crash reporting, privacy policy, delete my data | Not started |
 | 4 | OEM resilience: reboot/update recovery, per-brand battery-manager help, more phones | Not started |
 | 5 | Payments: real provider, restore, reinstall/re-download entitlement | Not started |
@@ -33,22 +33,23 @@ This is the plan for turning the current prototype into a product that is honest
 **Goal:** know exactly what v8 does today.
 
 Done:
-- CI builds debug and release APKs; TypeScript, 76 static checks and 24 Kotlin unit tests pass.
-- Release APK stays honestly locked on the paywall; no provider is connected.
+- CI builds debug and release APKs; TypeScript, 83 static checks and 31 Kotlin unit tests pass (latest run `50272935406`, commit `99e817b3`).
+- Release APK stays honestly locked on the paywall; no provider is connected. Locked state verified on Itel A673L for run `50170570704`; latest release APK was built by CI and the paywall code is unchanged.
 - On the Itel A673L / Android 15: guided setup reaches 4/4, manual Start/End works, brightness and timeout are applied and restored, the 30-minute recent rule works, Allow opens an app and refreshes its window, Keep optimised sends it Home and increments Blocked, Home dismisses a prompt without leaving an overlay.
-- A UI truth bug was found: the Active screen said Background **PAUSED** while trimming was actually active.
+- A UI truth bug was found: the Active screen said Background **PAUSED** while trimming was actually active. Fixed and verified in Stage 1 (`TRIMMING / NORMAL`).
 
-Still to prove:
-- Auto-start at exactly 30%, never above 30%, waiting while charging.
-- Manual End at or below 30% suppresses auto-start until the battery rises above 30%.
-- Boot/update restart of the watcher.
-- Auto-started session appears correctly in the app and notification.
+Resolved in Stage 1 on the same phone:
+- Auto-start at exactly 30%, never above 30%, waiting while charging (including weak chargers), and starting at a missed lower reading.
+- Manual End at or below 30% suppresses auto-start until the battery rises above 30%; manual Start still works while suppressed; re-arm clears suppression above 30%.
+- Reboot/update watcher restart (`BootReceiver`) and auto-started session shown in the app (`AUTO-STARTED AT 30%`), notification and summary.
 
-**Exit:** the three missing behaviours pass on the phone and the defect list is empty or documented.
+**Exit:** met on the phone. Stage 0 closed.
 
 ---
 
-## Stage 1 — Core loop hardening (current)
+## Stage 1 — Core loop hardening
+
+**Status (18 Dec 2026):** core loop verified on the Itel A673L / Android 15; CI run `50272935406` green at `99e817b3`. Exit is blocked only on live Supabase steps: migration 003, the 15-check security script, T2/T8 cloud rows and the v8 source snapshot. `src/config.ts` holds placeholders and no project credentials exist in the workspace, so those steps could not be run. Stage 1 is not closed and Stage 2 has not started.
 
 **Goal:** make the daily loop dependable, not just possible.
 
@@ -61,15 +62,32 @@ Work:
 - Add unit/static checks for the fixed behaviour and update Diagnostics wording.
 - Update README/AGENTS/test plan with the actual results.
 
+Completed and verified on the Itel A673L / Android 15:
+- **Label + docs:** Active screen shows `TRIMMING` while trimming runs and `NORMAL` otherwise; preview and docs updated; self-check guard added.
+- **Charging detection:** `BatteryReader` reads the sticky `ACTION_BATTERY_CHANGED` broadcast and treats `EXTRA_PLUGGED != 0` or status `CHARGING`/`FULL` as charging, so Android 15's flat-charger `isCharging() == false` no longer causes auto-start while plugged in. Verified while charging; 5 new JVM tests.
+- **Prompt lifecycle:** prompt persists until choice/dismiss; Allow opens the app, records the recent timestamp and removes the overlay; Keep optimised sends Home, increments Blocked and removes the overlay; Home dismisses with no orphan overlay; screen off logs `prompt_dismissed_screen_off` and removes it; accessibility reconnect/teardown clears the overlay.
+- **30% matrix:** no start above 30, waits while charging, starts at exactly 30, missed 30 crossing starts at the first lower reading (29), manual End at ≤30 suppresses until charged above 30, re-arm works, manual Start works while suppressed, and `BootReceiver` restarted the watcher after reboot without opening the app (full matrix on build `50201843523`; exact 30 auto-start, tagged `AUTO-STARTED AT 30%`, charging-wait clear at 88%, End restore/suppression and re-arm re-verified on latest build `50272935406`).
+- **UI truth + End refresh:** at real settings 59 / auto / 15 s with simulated 24%, CONSERVE applies mode 0 while brightness stays 59 and timeout 15 s, and the Active screen reports the live clamped values `23%` / `15 s` (not the policy targets `53%` / `30 s`). Ending via UI refreshed the notification within ~1 s to `Auto-start paused` / `charge above 30% to re-arm` and restored settings exactly.
+- **Force-stop recovery:** with a test baseline 200 / auto / 60 s, an active session applied 135 / manual / 30 s; force-stop cleared process, accessibility, service, notification and overlay while leaving the screen dimmed and the snapshot saved; reopening restarted `PowerService` with the session still active; after re-enabling accessibility, End restored 200 / auto / 60 s exactly, cleared the snapshot and refreshed the notification, with no orphan overlay.
+- **CI:** latest run `50272935406` green: TypeScript, 83 static checks, 31 Kotlin tests (14 `PowerPolicyTest` + 12 `AutoStartPolicyTest` + 5 `BatteryChargingTest`), debug and standalone release APKs built.
+- **Phone restored:** test build uninstalled, accessibility disabled, battery simulation reset (real 88% USB charging), original 59 / auto / 15 s restored, `stay_on_while_plugged_in=0`, no active session, suppression, snapshot, service or notification left behind.
+
+Still blocked (Stage 1 exit):
+- Apply `003_v8_unlimited_apps.sql` to the Supabase project and run the 15-check `supabase/tests/security-checks.mjs` live. Needs the project URL, publishable key and local service-role key; none are present in this workspace.
+- Complete T2's live database/seven-app check and T8's phone-to-Supabase upload, offline queue and retry checks (`src/config.ts` placeholders keep cloud sync off).
+- Upload the `v8` source snapshot with `node tools/backup-source.mjs --label v8` (needs the service-role key).
+
 **Exit criteria:**
-- All nine phone tests pass on the Itel A673L.
-- Reboot test passes.
-- No dim screen or stuck overlay after force-stop, End or reboot.
-- CI green, docs honest, phone restored.
+- Functional phone tests T1, T3, T4, T5, T6, T7 pass; reboot test passes; T2/T8 remain Blocked only on the live Supabase steps above; T9 is the Stage 2 measurement gate.
+- No dim screen or stuck overlay after force-stop, End or reboot — verified on latest build (force-stop/End) and earlier rebuild test.
+- CI green, docs honest, phone restored — done.
+- Close Stage 1 only after the live Supabase steps pass; do not start Stage 2 before then.
 
 ---
 
 ## Stage 2 — Measure and tune
+
+**Status:** not started. Blocked until Stage 1's live Supabase steps are done. No measured 10-hour result exists yet; thresholds remain first guesses.
 
 **Goal:** replace guessed thresholds with measured behaviour.
 

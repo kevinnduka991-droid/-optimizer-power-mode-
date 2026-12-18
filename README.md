@@ -179,7 +179,7 @@ Kotlin unit tests (needs JDK 17):
 cd android && ./gradlew testDebugUnitTest
 ```
 
-The unit tests cover `PowerPolicy` (12 tests) and `AutoStartPolicy`/`UsagePolicy` (12 tests: 30% threshold, charging wait, suppression until >30%, recent-window boundary).
+The unit tests cover `PowerPolicy` (14 tests, including clamped effective brightness/timeout), `AutoStartPolicy`/`UsagePolicy` (12 tests: 30% threshold, charging wait, suppression until >30%, recent-window boundary) and `BatteryCharging` (5 tests: weak-charger plugged-in/status handling) — 31 Kotlin tests total.
 
 **The only real proof is on a phone.** Work through `optimizer-test-plan.xlsx`: setup, nine functional tests (recent window/prompt, no cap, essentials, 30% auto-start, manual-End suppression, screen control/policy, licence gate, diagnostics/cloud privacy, ten-hour drain comparison), troubleshooting and the cloud/security checklist. Record Pass, Fail or Blocked for every row.
 
@@ -198,7 +198,7 @@ src/                      React Native app
   useOptimizer.ts         State and actions used by every screen
 android/                  Kotlin + Gradle project (com.optimizer)
   .../blocker/            Accessibility service, recent-use prompt, app catalog
-  .../power/              PowerPolicy, AutoStartPolicy, PowerService, AutoStartController
+  .../power/              PowerPolicy, AutoStartPolicy, BatteryCharging, PowerService, AutoStartController
   .../license/            LicenseProvider interface and LicenseManager gate
   .../OptimizerModule.kt  Native module exposing status, sessions, licence, logs
 supabase/
@@ -206,7 +206,7 @@ supabase/
   tests/                  Live security and retry checks (15)
 test-plan/                .xlsx builder (no pip, no openpyxl)
 preview/                  Self-contained interactive phone preview
-tools/                    selfcheck (80 checks) and source-backup scripts
+tools/                    selfcheck (83 checks) and source-backup scripts
 setup.js                  One-command setup
 ```
 
@@ -220,25 +220,38 @@ Verified on v7.4 earlier (Itel A100 / Android 15):
 - Guided permission setup, blocker allow/block debounce, brightness/timeout apply and restore were exercised on the phone.
 - Supabase migrations 001/002, RLS and the live security/retry script were exercised against the project.
 
-Verified on v8.0 (CI run `50170570704` + Itel A673L / Android 15, 18 Dec 2026):
+Verified on v8.0 + Stage 1 (latest CI run `50272935406` at `99e817b3`; Itel A673L / Android 15, 18 Dec 2026):
 
-- CI green: TypeScript, static self-check, 24 Kotlin unit tests (12 `PowerPolicyTest` + 12 `AutoStartPolicyTest`), debug and standalone release APKs built.
-- Release APK stays honestly locked on the paywall ("Payments are not connected yet", provider `not_connected`); debug build shows licence `DEV`.
+- CI green: TypeScript, 83 static checks, 31 Kotlin unit tests (14 `PowerPolicyTest` + 12 `AutoStartPolicyTest` + 5 `BatteryChargingTest`), debug and standalone release APKs built.
+- Release APK stays honestly locked on the paywall ("Payments are not connected yet", provider `not_connected`); debug build shows licence `DEV`. Locked state was verified on run `50170570704`; the latest release APK was built by CI and the paywall code is unchanged since.
 - Debug APK loads JS from Metro over localhost after the debug-only network config; guided setup reaches 4/4.
-- Recent-use window and prompt overlay work: unused Calculator shows the Allow / Keep prompt; Allow opens it, records the timestamp and reopening it later opens freely; unused Clock shows the prompt; Keep optimised sends it Home, increments Blocked and does not record it as recent; Home dismisses the prompt with no orphan overlay; Settings stays always available without a prompt.
-- Manual Start at 38% while charging works and pauses power control while plugged in. Simulated unplug enters CONSERVE (brightness 135, timeout 30 s), and End restores the saved brightness/timeout and marks the session inactive.
-- Bug found and fixed in Stage 1: the Active screen labelled active background trimming as `PAUSED`; it now says `TRIMMING`.
+- Prompt lifecycle and recent-use rule: unused Calculator shows the Allow / Keep prompt; the prompt persists until a choice or leave; Allow opens it, records the recent timestamp and removes the overlay; reopening within 30 minutes opens freely; Keep optimised sends it Home, removes the overlay and increments Blocked without recording it as recent; Home dismisses with no orphan overlay; screen off logs `prompt_dismissed_screen_off` and removes the overlay; accessibility reconnect/teardown clears it; Settings and Home stay usable without a prompt.
+- 30% auto-start loop: full matrix verified on build `50201843523` — never starts above 30, waits while charging (including a weak 500 mA USB charger after the sticky-broadcast `BatteryReader` fix), starts at exactly 30, catches up from a missed 30 crossing at the first lower reading (29), manual End at ≤30 suppresses restart, re-arm above 30 works, manual Start works while suppressed, and `BootReceiver` restarts the watcher after reboot without opening the app. Re-verified on latest build `50272935406`: exact 30 unplugged auto-started (`auto_started`), active screen tagged `AUTO-STARTED AT 30%`, notification `9h 59m left`; End restored 59 / auto / 15 s and refreshed to `Auto-start paused` / `Battery 30% • charge above 30% to re-arm`; resetting to real 88% USB charging cleared suppression and showed `Charging • auto-start waiting`.
+- Auto power control truth: at real 59 / auto / 15 s with simulated 24% unplugged, CONSERVE applied manual mode while brightness 59 and timeout 15 s stayed clamped; Active screen reported live values `23%` / `15 s` and `TRIMMING` (not policy targets `53%` / `30 s`, and not `PAUSED`). Ending via UI refreshed the notification within ~1 s and restored settings exactly.
+- Force-stop recovery: with a test baseline 200 / auto / 60 s, an active session applied 135 / manual / 30 s; force-stop cleared process, accessibility, service, notification and overlay, leaving the saved snapshot and dimmed settings; reopening restarted `PowerService` for the active session; after re-enabling accessibility, End restored 200 / auto / 60 s exactly, cleared the snapshot and refreshed the notification with no orphan overlay.
+- Phone was restored and the test build removed: battery simulation reset (real 88% USB charging), original 59 / auto / 15 s restored, `stay_on_while_plugged_in=0`, accessibility disabled, no active session, suppression, snapshot, service, notification or overlay left behind.
 
-Not verified for v8 yet — treat as unknown until tested:
+Test plan results on the Itel A673L:
 
-1. Auto-start at exactly 30%, never above 30%, waiting while charging, missed-crossing start at a lower reading.
-2. Manual End at or below 30% suppressing auto-start, and re-arming once charged above 30%.
-3. Watcher restart after reboot (`BootReceiver`) and an auto-started session appearing in the app, notification and summary.
-4. The Stage 1 `TRIMMING` fix after the next CI build and phone install.
-5. Phone-to-Supabase upload end to end (repo config holds placeholders, so cloud sync is off until setup writes real values); migration 003 and the 15-check live script are not applied yet.
-6. The promised ten-hour comparison: no measured A/B drain run exists yet, and thresholds are still first guesses.
-7. Auto-start survival on aggressive OEM battery managers (Xiaomi, Oppo, Vivo, Samsung, Huawei, Tecno/Infinix).
-8. Live payments are not connected; release builds are intentionally locked and reinstall-proof licensing is not active.
+| Test | Result | What was proven / why blocked |
+|---|---|---|
+| T1 Recent window and unused prompt | **Pass** | Allow, Keep optimised, Home dismiss, recent timestamp and reopened-app freedom verified. |
+| T2 No six-app cap | **Blocked** | No picker/cap remains in code, 83 checks and tests; live Supabase 0–500 count bound (7 accepted, 501 rejected) and seven-app cloud count need migration 003 and real config. |
+| T3 Calls, messages and essentials | **Pass** | Settings, Home/launcher and system prompts verified on v8; always-allowed essentials list unchanged since v7.4. |
+| T4 Auto-start at 30% | **Pass** | Full matrix on build `50201843523` incl. reboot; exact 30 auto-start and tagged session re-verified on latest build `50272935406`. |
+| T5 Manual End below 30% | **Pass** | Suppression, no restart, re-arm above 30 and manual Start while suppressed verified. |
+| T6 Screen control and policy | **Pass** | Clamped live values shown truthfully; charging pause/restore, End restore and force-stop recovery verified. |
+| T7 Licence gate | **Pass** | Debug shows DEV and bypasses; release locked on paywall verified on run `50170570704`; latest release built by CI. |
+| T8 Diagnostics, cloud and privacy | **Blocked** | On-device event names/counts only and prompt/blocked events verified; cloud upload, offline queue and retry need real config + migration 003. |
+| T9 Ten-hour drain comparison | **Blocked** | Stage 2 has not started; no measured A/B drain run exists yet. |
+
+Still not verified / blocked — treat as unknown until tested:
+
+1. Live Supabase steps: migration 003 not applied, the 15-check `security-checks.mjs` script not run live, T2 database/seven-app row and T8 phone-to-Supabase upload/offline queue/retry not run, and the `v8` source snapshot not uploaded. `src/config.ts` still holds placeholders and no project credentials are in the workspace.
+2. The promised ten-hour comparison: no measured A/B drain run exists yet, and thresholds are still first guesses.
+3. Boot/update watcher restart was verified on build `50201843523`, not re-run on the latest build because the phone has a PIN lock; `BootReceiver` is unchanged and exact-30 auto-start was re-verified on the latest build.
+4. Auto-start survival on aggressive OEM battery managers (Xiaomi, Oppo, Vivo, Samsung, Huawei, Tecno/Infinix).
+5. Live payments are not connected: release builds stay intentionally locked and reinstall-proof licensing is not active.
 
 ---
 
@@ -261,9 +274,9 @@ Not verified for v8 yet — treat as unknown until tested:
 
 ## Next actions
 
-Follow `ROADMAP.md`. Stage 1 (current) finishes the core phone proof:
+Follow `ROADMAP.md`. Stage 1's core loop is verified on the phone; only the live Supabase steps block closing Stage 1:
 
-1. Push the Stage 1 fixes (roadmap, `TRIMMING` label, docs), wait for CI, reinstall the debug APK with Metro.
-2. Test 30% auto-start (never above 30, charging waits, exact 30, missed lower reading), manual-End suppression/re-arm, and reboot/watcher restart on the phone.
-3. Confirm the auto-started session appears correctly in the app, notification and summary, and that settings restore after End/reboot/force-stop.
-4. Then move to Stage 2: the measured ten-hour A/B drain test and threshold tuning.
+1. With a real Supabase project: apply `003_v8_unlimited_apps.sql`, run the 15-check `supabase/tests/security-checks.mjs`, write the project URL + publishable key into `src/config.ts` and verify T2 (seven recent apps, database count 0–500) and T8 (upload, offline queue, retry, no duplicates), then upload the `v8` source snapshot with the local service-role key.
+2. Mark T2 and T8 Pass in `optimizer-test-plan.xlsx` and close Stage 1.
+3. Then start Stage 2: the measured ten-hour A/B drain test and threshold tuning.
+4. Stage 5 later: connect a real payment provider and prove restore/reinstall before selling.
