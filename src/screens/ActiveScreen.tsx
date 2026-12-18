@@ -189,7 +189,7 @@ export function ActiveScreen({
           />
           <Metric
             label="Background"
-            value={status.policy.trimBackground ? 'PAUSED' : 'NORMAL'}
+            value={status.policy.trimBackground ? 'TRIMMING' : 'NORMAL'}
             accent={status.policy.trimBackground}
           />
         </View>

@@ -2509,7 +2509,7 @@
     $('m-brightness').textContent = Math.round((policy.brightness / 255) * 100) + '%';
     $('m-timeout').textContent = Math.round(policy.timeout / 1000) + 's';
     var background = $('m-background');
-    background.textContent = policy.trim ? 'PAUSED' : 'NORMAL';
+    background.textContent = policy.trim ? 'TRIMMING' : 'NORMAL';
     background.className = 'metric-value' + (policy.trim ? ' orange' : '');
 
     $('c-blocked').textContent = String(state.blocked);

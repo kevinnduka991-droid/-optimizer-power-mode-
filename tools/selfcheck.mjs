@@ -435,6 +435,18 @@ check('Kotlin unit tests cover the 30% rule and the recent window', () => {
   };
 });
 
+check('Active screen labels background trimming truthfully', () => {
+  const active = read('src/screens/ActiveScreen.tsx');
+  const preview = read('preview/index.html');
+  return {
+    ok:
+      active.includes("trimBackground ? 'TRIMMING' : 'NORMAL'") &&
+      !active.includes("trimBackground ? 'PAUSED'") &&
+      preview.includes("policy.trim ? 'TRIMMING' : 'NORMAL'"),
+    detail: 'trimming active is not shown as paused',
+  };
+});
+
 check('Power restore path exists next to the apply path', () => {
   const controller = read(`${JAVA}/power/PowerController.kt`);
   return {

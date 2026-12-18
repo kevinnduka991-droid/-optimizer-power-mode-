@@ -12,6 +12,8 @@ The target is ten hours. **No app can guarantee ten hours.** The real promise is
 
 Version: **v8.0** (code 12). Android only. It reads no screen content and stores no app names in telemetry.
 
+The staged improvement plan lives in **[`ROADMAP.md`](ROADMAP.md)**. Each stage is finished only after CI is green and the behaviour has been proven on a real phone.
+
 ---
 
 ## Quick start
@@ -72,7 +74,7 @@ Then on the phone: open **Optimizer**, turn on the four accesses (App blocker is
 | No app cap | There is no picker and no six-app limit. All launchable apps are governed by the same rule. Telemetry's existing `allowed_app_count` column now carries the *count* of recent apps (0–500), never names. |
 | Automatic 30% start | The opt-in foreground watcher (started once the app has been opened, then restarted after reboot/update via `BOOT_COMPLETED`) starts Power Mode at exactly 30% while unplugged. It never starts above 30%. If the 30% crossing was missed (boot/service start/skipped step), it starts at the first reading at or below 30%. It waits while charging. Ending manually at or below 30% pauses auto-start until the battery rises above 30%. Manual Start is always available. |
 | Auto power control | FULL → BALANCED → CONSERVE → RESERVE. It projects the drain against the time left, with hard cut-offs at 45%, 20% and 8%. Brightness never exceeds your own setting, the timeout never gets longer, and your original values return when the session ends or the charger is plugged in. |
-| Background trimming | Below 20%, cached background processes are trimmed. Recent apps and always-allowed essentials are kept. They can restart; this is an Android limit, not a bug. |
+| Background trimming | When the projected runtime falls short of the target (and in reserve mode), cached background processes are trimmed. Recent apps and always-allowed essentials are kept. They can restart; this is an Android limit, not a bug. |
 | Licence gate | One-time-purchase paywall and entitlement storage exist. No provider is connected, so release builds stay locked and debug builds show DEV. No accounts are required. Wiring a provider later is deliberately isolated in `LicenseManager`/`LicenseProvider`. |
 | Session clock | 30 dots, one per 20 minutes at a 10-hour target. The session keeps running after the target is reached. |
 | Battery samples | One reading per minute, stored on the phone and uploaded in batches. |
@@ -204,7 +206,7 @@ supabase/
   tests/                  Live security and retry checks (15)
 test-plan/                .xlsx builder (no pip, no openpyxl)
 preview/                  Self-contained interactive phone preview
-tools/                    selfcheck (76 checks) and source-backup scripts
+tools/                    selfcheck (77 checks) and source-backup scripts
 setup.js                  One-command setup
 ```
 
@@ -212,26 +214,31 @@ setup.js                  One-command setup
 
 ## What is verified — and what is not
 
-Verified before v8 (v7.4, CI run built and tested on an Itel A100 / Android 15):
+Verified on v7.4 earlier (Itel A100 / Android 15):
 
-- CI compiled the debug and standalone release APKs and ran the Kotlin unit tests.
+- CI compiled both APKs and ran the Kotlin unit tests.
 - Guided permission setup, blocker allow/block debounce, brightness/timeout apply and restore were exercised on the phone.
 - Supabase migrations 001/002, RLS and the live security/retry script were exercised against the project.
 
-Verified locally for v8 so far:
+Verified on v8.0 (CI run `50170570704` + Itel A673L / Android 15, 18 Dec 2026):
 
-- `tsc --noEmit` and the static self-check (76 checks) pass.
-- The test-plan workbook builds with six sheets and nine tests.
-- Kotlin unit tests for `AutoStartPolicy`/`UsagePolicy` were added (12 tests).
+- CI green: TypeScript, static self-check, 24 Kotlin unit tests (12 `PowerPolicyTest` + 12 `AutoStartPolicyTest`), debug and standalone release APKs built.
+- Release APK stays honestly locked on the paywall ("Payments are not connected yet", provider `not_connected`); debug build shows licence `DEV`.
+- Debug APK loads JS from Metro over localhost after the debug-only network config; guided setup reaches 4/4.
+- Recent-use window and prompt overlay work: unused Calculator shows the Allow / Keep prompt; Allow opens it, records the timestamp and reopening it later opens freely; unused Clock shows the prompt; Keep optimised sends it Home, increments Blocked and does not record it as recent; Home dismisses the prompt with no orphan overlay; Settings stays always available without a prompt.
+- Manual Start at 38% while charging works and pauses power control while plugged in. Simulated unplug enters CONSERVE (brightness 135, timeout 30 s), and End restores the saved brightness/timeout and marks the session inactive.
+- Bug found and fixed in Stage 1: the Active screen labelled active background trimming as `PAUSED`; it now says `TRIMMING`.
 
-Not verified for v8 yet — treat as unknown until CI and a real phone say otherwise:
+Not verified for v8 yet — treat as unknown until tested:
 
-1. The v8 native changes (recent-use tracking, Accessibility overlay prompt, always-on 30% watcher, boot receiver, licence gate) have **not yet been compiled or run on a phone** in this workspace (no local JDK/Android SDK; CI builds them after push).
-2. The Kotlin unit tests have not been executed locally; CI runs `./gradlew testDebugUnitTest`.
-3. Phone-to-Supabase upload has still not run end to end (the local config holds placeholders, so cloud sync is off until setup writes real values).
-4. Auto-start survival on aggressive OEM battery managers (Xiaomi, Oppo, Vivo, Samsung, Huawei, Tecno/Infinix) is unknown.
-5. Brightness values and level cut-offs remain first guesses; real drain data is needed.
-6. Live payments are not connected; release builds are intentionally locked.
+1. Auto-start at exactly 30%, never above 30%, waiting while charging, missed-crossing start at a lower reading.
+2. Manual End at or below 30% suppressing auto-start, and re-arming once charged above 30%.
+3. Watcher restart after reboot (`BootReceiver`) and an auto-started session appearing in the app, notification and summary.
+4. The Stage 1 `TRIMMING` fix after the next CI build and phone install.
+5. Phone-to-Supabase upload end to end (repo config holds placeholders, so cloud sync is off until setup writes real values); migration 003 and the 15-check live script are not applied yet.
+6. The promised ten-hour comparison: no measured A/B drain run exists yet, and thresholds are still first guesses.
+7. Auto-start survival on aggressive OEM battery managers (Xiaomi, Oppo, Vivo, Samsung, Huawei, Tecno/Infinix).
+8. Live payments are not connected; release builds are intentionally locked and reinstall-proof licensing is not active.
 
 ---
 
@@ -254,8 +261,9 @@ Not verified for v8 yet — treat as unknown until CI and a real phone say other
 
 ## Next actions
 
-1. Let CI compile v8, run the Kotlin unit tests, and produce the debug + release APKs.
-2. On a real phone (debug APK with Metro), work through the nine on-phone tests. Note Pass/Fail and send the Diagnostics log when something breaks. Confirm the release APK stays honestly locked.
-3. Do one full ten-hour run with Power Mode and one without, on the same phone under similar use. That measured difference is the product.
-4. Decide the payment route (Google Play Billing one-time product or direct-APK web checkout + device-bound backend entitlement), implement `LicenseProvider`, and test reinstall/re-download before charging anyone.
-5. Tune thresholds from real drain data, then start a small beta.
+Follow `ROADMAP.md`. Stage 1 (current) finishes the core phone proof:
+
+1. Push the Stage 1 fixes (roadmap, `TRIMMING` label, docs), wait for CI, reinstall the debug APK with Metro.
+2. Test 30% auto-start (never above 30, charging waits, exact 30, missed lower reading), manual-End suppression/re-arm, and reboot/watcher restart on the phone.
+3. Confirm the auto-started session appears correctly in the app, notification and summary, and that settings restore after End/reboot/force-stop.
+4. Then move to Stage 2: the measured ten-hour A/B drain test and threshold tuning.

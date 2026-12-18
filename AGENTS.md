@@ -1,6 +1,6 @@
 # Battery Optimisation: project backup
 
-Owner: Kevin. Last updated: 17 Dec 2026. Current version: v8.0 (no allow list, 30% auto-start, unused-app prompt, licence paywall; versionCode 12) — **written locally, not yet compiled or run on a phone.** v7.4 is the last build compiled and verified on the Itel A100.
+Owner: Kevin. Last updated: 18 Dec 2026. Current version: v8.0 (no allow list, 30% auto-start, unused-app prompt, licence paywall; versionCode 12). **CI green and core v8 flows verified on the Itel A673L / Android 15; Stage 1 of `ROADMAP.md` (auto-start, suppression, boot, label fix) is in progress.**
 
 ---
 
@@ -28,20 +28,24 @@ Honest limit: no app can guarantee 10 hours. The real promise is "make the batte
 | Part | Status |
 |------|--------|
 | v7.4 baseline (guided setup, whitelist blocker, power control, diagnostics) | **Compiled by CI and tested on Itel A100 / Android 15** |
-| v8 native code (recent-use map, accessibility-overlay Allow/Keep prompt, no cap) | Written locally, **not yet compiled or run on a phone** |
-| v8 30% watcher (`PowerService`, `AutoStartController`, `BootReceiver`) | Written locally, **not yet compiled or run on a phone** |
-| v8 licence paywall (`LicenseManager`, `PaywallScreen`) | Built; provider deliberately `not_connected`; release stays locked, debug bypasses |
-| Unit tests `PowerPolicyTest` + new `AutoStartPolicyTest` | 12 + 12 tests written; CI will run them, **not yet run** |
-| v8 JS/UI (`Setup`, `Paywall`, `Active`, `Diagnostics`, `Summary`, `SetupGuide`) | Written; `tsc --noEmit` and static self-check pass locally |
+| v8 CI build (run `50170570704`) | **Green**: TS, 76 static checks (now 77), 24 Kotlin unit tests, debug + release APKs |
+| v8 native code (recent-use map, accessibility-overlay Allow/Keep prompt, no cap) | **Compiled by CI; verified on Itel A673L / Android 15** (prompt, Allow, Keep optimised, recent window, always-allowed Settings, Home dismiss) |
+| v8 manual session + power control | **Verified on Itel A673L**: start at 38% while charging pauses control; simulated unplug applies CONSERVE (brightness 135, timeout 30 s, trim); End restores 150/manual/600 s |
+| v8 licence paywall (`LicenseManager`, `PaywallScreen`) | **Verified on Itel A673L**: release APK stays locked ("Payments are not connected yet"); debug build shows DEV |
+| v8 30% watcher (`PowerService`, `AutoStartController`, `BootReceiver`) | Compiled; **auto-start at ≤30%, charging wait, manual-End suppression, re-arm and boot restart NOT yet tested on the phone** |
+| Unit tests `PowerPolicyTest` + `AutoStartPolicyTest` | 12 + 12 tests **passed in CI** |
+| v8 JS/UI (`Setup`, `Paywall`, `Active`, `Diagnostics`, `Summary`, `SetupGuide`) | Verified; Stage 1 fix (Background label `PAUSED` → `TRIMMING`) made locally, **not yet compiled or installed** |
+| v8 debug Metro loading | **Verified on phone** after debug-only cleartext config (localhost/127.0.0.1/10.0.2.2); release keeps cleartext off |
 | Supabase migrations 001 + 002 | **Built and tested** previously (12 security checks + retry test passed) |
 | Migration 003 (`allowed_app_count` widened 1–6 → 0–500) and 15-check security script | Written/updated locally; **not yet applied to the project or run live** |
 | Anonymous sign-ins | Switched on by Kevin |
-| Interactive v8 preview (`preview/index.html`) | Rewritten offline (setup, paywall, active, prompt, policy, diagnostics, summary) |
+| Interactive v8 preview (`preview/index.html`) | Rewritten offline; Stage 1 label now says `TRIMMING` |
 | Test plan (`optimizer-test-plan.xlsx`) | Rebuilt for v8: nine on-phone tests, 10-hour drain log, migration 003 checklist |
 | One command setup (`node setup.js`) | v8 copy updated; patching tested previously on a mock template |
 | Source code backup in Supabase | Snapshots `v5`, `v7` stored and fingerprint-checked; **`v8` snapshot not yet uploaded** |
+| Staged roadmap | `ROADMAP.md` created 18 Dec 2026: Stage 1 (core loop hardening) is current |
 
-The biggest gap: **v8 has not been compiled, unit-tested by CI, or run on a real phone yet.** v7.4 proved the basic blocker and power control on one phone; none of the v8 behaviour (prompt overlay, 30% auto-start, boot restart, paywall lock) has been seen on a device.
+The biggest gap: **the 30% auto-start loop (exact 30%, no start above 30, charging wait, manual-End suppression, boot restart) has not been exercised on a device yet, and nothing has a measured 10-hour drain result.** Failures during the first phone test were fixed or are listed in section 5.
 
 ---
 
@@ -89,7 +93,9 @@ Other deliverables: `optimizer-test-plan.xlsx` (9 v8 on-phone tests, setup steps
 | 17 | An auto-started native session could abandon a healthy cloud row when JS re-syncs status. | `SyncClient.startSession` reuses a pending record with the same `startedAt` (and retries flush); `useOptimizer` detects native active sessions and queues sync once per `startedAt`; shared local-state load prevents races. |
 | 18 | `LicenseManager` reads `BuildConfig.DEBUG`, but AGP can omit BuildConfig generation unless enabled. | Added `buildFeatures { buildConfig true }` in `android/app/build.gradle`; release stays locked, debug bypasses. |
 | 19 | Stale v7 copy could mislead users about app lists and exact auto-start. | Updated strings, setup/test plan/README/AGENTS to v8; auto-start label shows the actual start level and diagnostics distinguishes watcher paused vs running; preview copy says payments are not connected. |
-| 20 | Debug APK could not load JS from Metro on the phone: `usesCleartextTraffic="false"` in the main manifest blocked cleartext to `localhost`. | Added a debug-only manifest plus network config allowing cleartext only for `localhost`, `127.0.0.1` and `10.0.2.2`; release keeps cleartext off. CI rerun and debug phone test pending. |
+| 20 | Debug APK could not load JS from Metro on the phone: `usesCleartextTraffic="false"` in the main manifest blocked cleartext to `localhost`. | Added a debug-only manifest plus network config allowing cleartext only for `localhost`, `127.0.0.1` and `10.0.2.2`; release keeps cleartext off. Verified on the phone with Metro. |
+| 21 | During phone testing the Active screen showed Background **PAUSED** while trimming was actually active. | Label and preview changed to **TRIMMING / NORMAL**; 77th self-check guard added (pending CI + phone install). |
+| 22 | Phone appeared not to be charging during testing. | Test setup had left `stay_on_while_plugged_in=7` (screen forced on), the phone was on a 500 mA computer USB port, and the test build's power control was active; screen draw exceeded the port's 500 mA so net charge hovered around zero. Restored `stay_on_while_plugged_in=0`, original brightness 59 / auto / 15 s timeout, disabled accessibility, uninstalled the test build and ran `dumpsys battery reset`. Charge counter then rose slowly; use a wall charger for normal charging. Never leave stay-on enabled after phone tests. |
 
 Platform limits we accepted:
 - **Android only.** iOS does not allow one app to block others.
@@ -103,14 +109,15 @@ Platform limits we accepted:
 
 ## 5. What is still unverified (be honest about these)
 
-1. v8 Kotlin/JS has not been compiled by CI or run on a phone yet. Expect possible small compile fixes.
-2. The Kotlin unit tests (12 `PowerPolicyTest` + 12 `AutoStartPolicyTest`) have not been executed locally; CI will run `./gradlew testDebugUnitTest`.
-3. The v8 prompt overlay, recent-use recording, 30% auto-start, boot restart and manual-End suppression have not been exercised on a device.
-4. Migration 003 has not been applied to the Supabase project; the updated 15-check security script has not run live.
-5. Phone-to-Supabase upload has still not run end to end from the app (local `src/config.ts` holds placeholders, so cloud sync is off until `setup.js` or Kevin writes real values).
-6. Thresholds (brightness values, level cut-offs) are still first guesses. Real drain data is needed.
-7. Auto-start and the watcher on phones with aggressive battery managers (Xiaomi, Oppo, Vivo, Samsung, Huawei, Tecno/Infinix) are unknown.
-8. Live payments are not connected: release builds stay on the paywall and nothing can be charged or unlocked. Reinstall-proof licensing is **not yet active**.
+1. Auto-start at exactly 30%, never above 30%, waiting while charging, and starting at a missed lower reading have not been run on a device.
+2. Manual End at or below 30% suppressing auto-start, and re-arming once charged above 30%, have not been run on a device.
+3. Watcher restart after reboot (`BootReceiver`), and an auto-started session appearing in the app, notification and summary, have not been run on a device.
+4. The Stage 1 fixes (`TRIMMING` label, 77th self-check, docs) have not been compiled by CI or installed on the phone yet.
+5. Migration 003 has not been applied to the Supabase project; the updated 15-check security script has not run live.
+6. Phone-to-Supabase upload has still not run end to end from the app (local `src/config.ts` holds placeholders, so cloud sync is off until `setup.js` or Kevin writes real values).
+7. Thresholds (brightness values, level cut-offs) are still first guesses, and the promised 10-hour A/B drain comparison has not been measured.
+8. Auto-start and the watcher on phones with aggressive battery managers (Xiaomi, Oppo, Vivo, Samsung, Huawei, Tecno/Infinix) are unknown.
+9. Live payments are not connected: release builds stay on the paywall and nothing can be charged or unlocked. Reinstall-proof licensing is **not yet active**.
 
 ---
 
@@ -174,9 +181,9 @@ Platform limits we accepted:
 ---
 
 ## 8. Immediate next actions
-1. Push v8 changes and wait for CI: typecheck, self-check, Kotlin unit tests, debug + release APKs.
-2. Install the debug APK with Metro on a phone and work through the nine tests in `optimizer-test-plan.xlsx`. Note Pass/Fail.
-3. Confirm the release APK stays locked on the honest paywall.
+1. Push the Stage 1 changes (ROADMAP, `TRIMMING` label, docs, self-check) and wait for CI; reinstall the debug APK with Metro.
+2. Finish Stage 1 phone tests on the Itel A673L: 30% auto-start (never above, charging waits, exact 30, missed lower reading), manual-End suppression/re-arm, reboot watcher restart, auto-started session in app/notification/summary.
+3. After every phone test, restore original settings (including `stay_on_while_plugged_in=0`), reset battery simulation and remove the test build; do not charge test phones only from a 500 mA computer USB port with the screen on.
 4. Apply `003_v8_unlimited_apps.sql` to the Supabase project and run `supabase/tests/security-checks.mjs` (15 checks).
-5. Decide the payment route and implement `LicenseProvider`; do not claim reinstall-proof licensing until that is wired and tested.
-6. Tap Diagnostics, then "Send this log to the developer" if something breaks; logs carry counts only.
+5. Stage 2: run the measured 10-hour A/B drain test and tune thresholds from data.
+6. Stage 5: choose the payment route and implement `LicenseProvider`; do not claim reinstall-proof licensing until wired and tested.
