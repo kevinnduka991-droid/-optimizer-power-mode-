@@ -60,7 +60,7 @@ class PowerService : Service() {
             } catch (_: Throwable) {
                 false
             }
-            if (drainTestEnabled && active && !drainFinished) {
+            if (drainTestEnabled && active && !drainFinished && drainArmed()) {
                 try {
                     handler.postDelayed(this, 10_000L)
                 } catch (_: Throwable) {
@@ -68,9 +68,7 @@ class PowerService : Service() {
                 }
             } else {
                 drainLoopRunning = false
-                if (!active) {
-                    releaseDrainWakeLock()
-                }
+                releaseDrainWakeLock()
             }
         }
     }
@@ -232,8 +230,23 @@ class PowerService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private fun drainArmed(): Boolean {
+        return try {
+            val dir = getExternalFilesDir(null) ?: filesDir
+            File(dir, "drain_arm").exists()
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
     private fun ensureDrainLoop() {
         if (!drainTestEnabled) {
+            return
+        }
+        // Never hold the screen on or log unless a measurement run has been
+        // explicitly armed by creating drain_arm in the app's external files.
+        if (!drainArmed()) {
+            releaseDrainWakeLock()
             return
         }
         val session = Store.session(this) ?: return
@@ -258,7 +271,7 @@ class PowerService : Service() {
     }
 
     private fun drainLogTick() {
-        if (!drainTestEnabled) {
+        if (!drainTestEnabled || !drainArmed()) {
             return
         }
         val session = Store.session(this) ?: return
