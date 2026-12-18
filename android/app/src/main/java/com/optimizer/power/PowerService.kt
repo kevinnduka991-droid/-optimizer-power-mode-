@@ -15,12 +15,15 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
 import com.optimizer.Diag
 import com.optimizer.EventBus
 import com.optimizer.MainActivity
 import com.optimizer.R
 import com.optimizer.SessionState
 import com.optimizer.Store
+import java.io.File
 
 /**
  * Always-on when licensed and the blocker is enabled.
@@ -33,6 +36,43 @@ import com.optimizer.Store
 class PowerService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var receiverRegistered = false
+
+    // Test-only unplugged drain logger (standaloneTest build only; disabled in
+    // debug and release by R.bool.license_test_bypass=false).
+    private var drainTestEnabled = false
+    private var drainLoopRunning = false
+    private var drainStartedAtSec = 0L
+    private var drainFinished = false
+    private var drainSessionStart = 0L
+    private var drainFile: File? = null
+    private var drainWakeLock: PowerManager.WakeLock? = null
+
+    private val drainRunnable = object : Runnable {
+        override fun run() {
+            try {
+                drainLogTick()
+            } catch (_: Throwable) {
+                Diag.record(this@PowerService, "drain_log_failed")
+            }
+            val active = try {
+                Store.isActive(this@PowerService)
+            } catch (_: Throwable) {
+                false
+            }
+            if (drainTestEnabled && active && !drainFinished) {
+                try {
+                    handler.postDelayed(this, 10_000L)
+                } catch (_: Throwable) {
+                    drainLoopRunning = false
+                }
+            } else {
+                drainLoopRunning = false
+                if (!active) {
+                    releaseDrainWakeLock()
+                }
+            }
+        }
+    }
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -70,6 +110,17 @@ class PowerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        drainTestEnabled = try {
+            resources.getBoolean(R.bool.license_test_bypass)
+        } catch (_: Throwable) {
+            false
+        }
+        if (drainTestEnabled) {
+            try {
+                (getExternalFilesDir(null) ?: filesDir).mkdirs()
+            } catch (_: Throwable) {
+            }
+        }
         try {
             createChannel()
             startForegroundCompat(
@@ -141,6 +192,9 @@ class PowerService : Service() {
                     )
                 }
             }
+            if (Store.isActive(this)) {
+                ensureDrainLoop()
+            }
             handler.removeCallbacks(tick)
             handler.post(tick)
             START_STICKY
@@ -164,6 +218,7 @@ class PowerService : Service() {
             }
             receiverRegistered = false
         }
+        releaseDrainWakeLock()
         // Never leave the phone dim after the service dies.
         try {
             PowerController.restore(this)
@@ -175,6 +230,137 @@ class PowerService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun ensureDrainLoop() {
+        if (!drainTestEnabled) {
+            return
+        }
+        val session = Store.session(this) ?: return
+        if (session.startedAt != drainSessionStart) {
+            drainSessionStart = session.startedAt
+            drainStartedAtSec = 0L
+            drainFinished = false
+            drainFile = null
+        }
+        if (drainFinished || drainLoopRunning) {
+            return
+        }
+        drainLoopRunning = true
+        try {
+            handler.postDelayed(drainRunnable, 10_000L)
+        } catch (_: Throwable) {
+            drainLoopRunning = false
+        }
+    }
+
+    private fun drainLogTick() {
+        if (!drainTestEnabled) {
+            return
+        }
+        val session = Store.session(this) ?: return
+        if (session.startedAt != drainSessionStart) {
+            return
+        }
+        val reading = BatteryReader.read(this) ?: return
+        if (reading.second) {
+            return
+        }
+        val brightness = try {
+            Settings.System.getInt(
+                contentResolver,
+                Settings.System.SCREEN_BRIGHTNESS,
+                0,
+            )
+        } catch (_: Throwable) {
+            0
+        }
+        // Wait until Power Mode has applied its clamped brightness.
+        if (brightness > 200) {
+            return
+        }
+        val now = System.currentTimeMillis() / 1000L
+        if (drainStartedAtSec == 0L) {
+            drainStartedAtSec = now
+            acquireDrainWakeLock()
+            val dir = getExternalFilesDir(null) ?: filesDir
+            val file = File(dir, "drain_B_sys.csv")
+            drainFile = file
+            try {
+                file.writeText("")
+                File(dir, "drain_B_done").delete()
+            } catch (_: Throwable) {
+                Diag.record(this, "drain_write_failed")
+            }
+        }
+        if (now - drainStartedAtSec > 1_110L) {
+            finishDrain()
+            return
+        }
+        appendDrainRow(now)
+    }
+
+    private fun appendDrainRow(nowSec: Long) {
+        val file = drainFile ?: return
+        val line = listOf(
+            nowSec.toString(),
+            sysValue("capacity"),
+            sysValue("charge_counter"),
+            sysValue("current_now"),
+            sysValue("voltage_now"),
+            sysValue("temp"),
+            sysValue("status"),
+        ).joinToString(",") + "\n"
+        try {
+            file.appendText(line)
+        } catch (_: Throwable) {
+            Diag.record(this, "drain_write_failed")
+        }
+    }
+
+    private fun sysValue(name: String): String {
+        return try {
+            File("/sys/class/power_supply/battery/$name").readText().trim()
+        } catch (_: Throwable) {
+            ""
+        }
+    }
+
+    private fun finishDrain() {
+        drainFinished = true
+        releaseDrainWakeLock()
+        try {
+            val dir = getExternalFilesDir(null) ?: filesDir
+            File(dir, "drain_B_done").writeText("done\n")
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun acquireDrainWakeLock() {
+        if (drainWakeLock?.isHeld == true) {
+            return
+        }
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+            @Suppress("DEPRECATION")
+            val lock = pm.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                "QuickRecharge:drainTest",
+            )
+            lock.setReferenceCounted(false)
+            lock.acquire()
+            drainWakeLock = lock
+        } catch (_: Throwable) {
+            Diag.record(this, "drain_wake_failed")
+        }
+    }
+
+    private fun releaseDrainWakeLock() {
+        try {
+            drainWakeLock?.let { if (it.isHeld) it.release() }
+        } catch (_: Throwable) {
+        }
+        drainWakeLock = null
+    }
 
     private fun doTick() {
         if (!AutoStartController.shouldRun(this)) {
