@@ -184,6 +184,11 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
             Store.endSession(reactContext)
             PowerController.restore(reactContext)
             AutoStartController.sync(reactContext)
+            // Refresh the foreground notification now instead of waiting up
+            // to a minute for the next battery tick.
+            if (PowerService.isRunning && AutoStartController.shouldRun(reactContext)) {
+                PowerService.refresh(reactContext)
+            }
             Diag.record(reactContext, "session_ended")
             emit("optimizerStatus")
             promise.resolve(statusMap())
@@ -465,6 +470,12 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
             )
         }
 
+        val applied = if (session != null) {
+            PowerController.currentSettings(reactContext)
+        } else {
+            null
+        }
+
         val map = Arguments.createMap()
         map.putBoolean("active", session != null)
         if (session != null) {
@@ -491,8 +502,10 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
             "policy",
             Arguments.createMap().apply {
                 putString("level", decision.level.name.lowercase())
-                putInt("brightness", decision.brightness)
-                putInt("screenTimeoutMs", decision.screenTimeoutMs)
+                // The active screen shows the values actually on the phone,
+                // not unreachable policy targets clamped by the original setup.
+                putInt("brightness", applied?.brightness ?: decision.brightness)
+                putInt("screenTimeoutMs", applied?.timeout ?: decision.screenTimeoutMs)
                 putBoolean("trimBackground", decision.trimBackground)
                 putString("reason", decision.reason)
             },

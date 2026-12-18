@@ -23,10 +23,8 @@ object PowerController {
         }
     }
 
-    fun snapshot(context: Context): SettingsSnapshot? {
-        if (!canWrite(context)) {
-            return null
-        }
+    /** Reads the phone's live brightness/timeout without changing anything. */
+    fun currentSettings(context: Context): SettingsSnapshot? {
         return try {
             val resolver = context.contentResolver
             SettingsSnapshot(
@@ -50,6 +48,13 @@ object PowerController {
             Diag.record(context, "settings_read_failed")
             null
         }
+    }
+
+    fun snapshot(context: Context): SettingsSnapshot? {
+        if (!canWrite(context)) {
+            return null
+        }
+        return currentSettings(context)
     }
 
     /** Applies one policy decision; returns how many settings changed. */
@@ -76,8 +81,10 @@ object PowerController {
             }
 
             // Never brighter than the user's own setting.
-            val targetBrightness = minOf(original.brightness, decision.brightness)
-                .coerceIn(10, 255)
+            val targetBrightness = PowerPolicy.effectiveBrightness(
+                original.brightness,
+                decision.brightness,
+            )
             val currentBrightness = Settings.System.getInt(
                 resolver,
                 Settings.System.SCREEN_BRIGHTNESS,
@@ -93,8 +100,10 @@ object PowerController {
             }
 
             // Never longer than the user's own timeout.
-            val targetTimeout = minOf(original.timeout, decision.screenTimeoutMs)
-                .coerceAtLeast(8_000)
+            val targetTimeout = PowerPolicy.effectiveTimeoutMs(
+                original.timeout,
+                decision.screenTimeoutMs,
+            )
             val currentTimeout = Settings.System.getInt(
                 resolver,
                 Settings.System.SCREEN_OFF_TIMEOUT,

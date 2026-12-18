@@ -160,4 +160,22 @@ class PowerPolicyTest {
         assertTrue(decision.brightness in 0..255)
         assertTrue(decision.screenTimeoutMs > 0)
     }
+
+    @Test
+    fun effectiveBrightnessNeverGoesBrighterThanTheOriginal() {
+        assertEquals(59, PowerPolicy.effectiveBrightness(59, 135))
+        assertEquals(59, PowerPolicy.effectiveBrightness(59, 255))
+        assertEquals(80, PowerPolicy.effectiveBrightness(200, 80))
+        assertEquals(10, PowerPolicy.effectiveBrightness(1, 80))
+        assertEquals(255, PowerPolicy.effectiveBrightness(300, 400))
+    }
+
+    @Test
+    fun effectiveTimeoutNeverGoesLongerThanTheOriginal() {
+        assertEquals(15_000, PowerPolicy.effectiveTimeoutMs(15_000, 30_000))
+        assertEquals(15_000, PowerPolicy.effectiveTimeoutMs(15_000, 60_000))
+        assertEquals(15_000, PowerPolicy.effectiveTimeoutMs(60_000, 15_000))
+        assertEquals(8_000, PowerPolicy.effectiveTimeoutMs(5_000, 60_000))
+        assertEquals(1_800_000, PowerPolicy.effectiveTimeoutMs(9_999_999, 60_000))
+    }
 }

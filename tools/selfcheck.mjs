@@ -464,14 +464,16 @@ check('Release builds stay licence-locked until a provider is connected', () => 
   return {ok, detail: 'debug bypass only; provider not connected'};
 });
 
-check('Kotlin unit tests cover the 30% rule and the recent window', () => {
+check('Kotlin unit tests cover the 30% rule, recent window and settings caps', () => {
   const policyTests = read(`${TEST}/power/PowerPolicyTest.kt`);
   const autoTests = read(`${TEST}/power/AutoStartPolicyTest.kt`);
+  const batteryTests = read(`${TEST}/power/BatteryChargingTest.kt`);
   const policyCount = (policyTests.match(/@Test/g) || []).length;
   const autoCount = (autoTests.match(/@Test/g) || []).length;
+  const batteryCount = (batteryTests.match(/@Test/g) || []).length;
   return {
-    ok: policyCount >= 10 && autoCount >= 10,
-    detail: `${policyCount} policy + ${autoCount} auto-start tests`,
+    ok: policyCount >= 14 && autoCount >= 12 && batteryCount >= 5,
+    detail: `${policyCount} policy + ${autoCount} auto-start + ${batteryCount} charging tests`,
   };
 });
 
@@ -495,6 +497,37 @@ check('Power restore path exists next to the apply path', () => {
       controller.includes('fun restore') &&
       controller.includes('recoverIfNeeded') &&
       controller.includes('fun trimBackground'),
+  };
+});
+
+check('Policy status reports the settings actually on the phone', () => {
+  const controller = read(`${JAVA}/power/PowerController.kt`);
+  const policy = read(`${JAVA}/power/PowerPolicy.kt`);
+  const module = read(`${JAVA}/OptimizerModule.kt`);
+  return {
+    ok:
+      controller.includes('fun currentSettings') &&
+      controller.includes('PowerPolicy.effectiveBrightness') &&
+      controller.includes('PowerPolicy.effectiveTimeoutMs') &&
+      policy.includes('fun effectiveBrightness') &&
+      policy.includes('fun effectiveTimeoutMs') &&
+      module.includes('PowerController.currentSettings(reactContext)') &&
+      module.includes('applied?.brightness ?: decision.brightness') &&
+      module.includes('applied?.timeout ?: decision.screenTimeoutMs'),
+    detail: 'controller clamps and the active screen reads live settings',
+  };
+});
+
+check('Ending Power Mode refreshes the watcher notification at once', () => {
+  const module = read(`${JAVA}/OptimizerModule.kt`);
+  const service = read(`${JAVA}/power/PowerService.kt`);
+  return {
+    ok:
+      module.includes('PowerService.refresh(reactContext)') &&
+      module.includes('PowerService.isRunning && AutoStartController.shouldRun(reactContext)') &&
+      service.includes('fun refresh(context: Context)') &&
+      service.includes('watcher_refresh_failed'),
+    detail: 'no stale "left" notification after End',
   };
 });
 

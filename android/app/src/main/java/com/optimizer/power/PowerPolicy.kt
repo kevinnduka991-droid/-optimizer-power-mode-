@@ -119,6 +119,25 @@ object PowerPolicy {
         )
     }
 
+    /**
+     * Effective settings cap: never brighter or longer than the phone's
+     * own saved settings. Shared by the controller and the status display
+     * so the screen reports what is really applied, not an unreachable target.
+     */
+    fun effectiveBrightness(originalBrightness: Int, policyBrightness: Int): Int {
+        return minOf(
+            originalBrightness.coerceIn(1, MAX_BRIGHTNESS),
+            policyBrightness.coerceIn(1, MAX_BRIGHTNESS),
+        ).coerceIn(10, MAX_BRIGHTNESS)
+    }
+
+    fun effectiveTimeoutMs(originalTimeoutMs: Int, policyTimeoutMs: Int): Int {
+        return minOf(
+            originalTimeoutMs.coerceIn(5_000, 1_800_000),
+            policyTimeoutMs,
+        ).coerceAtLeast(8_000)
+    }
+
     private fun decision(level: PowerLevel, reason: String): PolicyDecision {
         return when (level) {
             PowerLevel.FULL -> PolicyDecision(

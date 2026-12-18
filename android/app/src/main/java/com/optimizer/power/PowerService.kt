@@ -382,5 +382,17 @@ class PowerService : Service() {
         fun stop(context: Context) {
             context.stopService(Intent(context, PowerService::class.java))
         }
+
+        /** Ask the running watcher to refresh its notification immediately. */
+        fun refresh(context: Context) {
+            if (!isRunning) {
+                return
+            }
+            try {
+                start(context)
+            } catch (_: Throwable) {
+                Diag.record(context, "watcher_refresh_failed")
+            }
+        }
     }
 }
