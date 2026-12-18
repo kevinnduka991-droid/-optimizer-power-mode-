@@ -48,11 +48,15 @@ for attempt in 1 2 3; do
   adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.blocker.BlockerService"
   adb shell settings put secure accessibility_enabled 1
   sleep 3
-  if adb shell dumpsys accessibility | grep -q "BlockerService"; then break; fi
+  ACC="$(adb shell settings get secure accessibility_enabled | tr -d '\r')"
+  if [ "$ACC" = "1" ] && adb shell dumpsys accessibility | grep -qE "BlockerService|QuickRecharge app blocker"; then
+    break
+  fi
   adb shell settings put secure accessibility_enabled 0
   sleep 1
 done
-if ! adb shell dumpsys accessibility | grep -q "BlockerService"; then
+ACC="$(adb shell settings get secure accessibility_enabled | tr -d '\r')"
+if [ "$ACC" != "1" ] || ! adb shell dumpsys accessibility | grep -qE "BlockerService|QuickRecharge app blocker"; then
   echo "FAIL: accessibility service did not bind"
   adb shell "echo ACC=\$(settings get secure accessibility_enabled) SVC=\$(settings get secure enabled_accessibility_services)"
   adb shell dumpsys accessibility | head -80
