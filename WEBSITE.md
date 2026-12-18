@@ -1,0 +1,393 @@
+# QuickRecharge / Power Mode — Website README
+
+Last updated: 18 Dec 2026. Version described: **v8.0 (code 12)**.
+
+This file is the blueprint and copy deck for the public marketing website. The
+website is an **advertiser / download funnel**, not a web version of the app:
+its one job is to explain what Power Mode does and send Android visitors to
+the Google Play listing. It is written in the spirit of Spotify's marketing
+site — product story, strong visuals, clear download buttons, legal links —
+not the Spotify web player.
+
+---
+
+## 1. Hard truth before building or publishing the site
+
+These are facts about the product today. Do not design around them as if they
+were solved.
+
+1. **Android only. There is no Apple App Store listing.** iOS does not allow one
+   app to detect another app's launch or present an Allow / Keep optimised
+   prompt over it. There is no iOS project and none is planned. Do not show a
+   fake "Download on the App Store" button, an iPhone mockup, or "coming soon
+   to iOS".
+2. **The Google Play listing does not exist yet.** Release builds are still
+   deliberately locked on the paywall because no payment provider is
+   connected. There is also no upload keystore, no Android App Bundle (AAB)
+   pipeline, and the application id `com.optimizer` is a placeholder that
+   probably has to change before its first Play upload (it cannot be changed
+   after publishing). The site must use a single `PLAY_STORE_URL` placeholder
+   and show an honest "Launching soon on Google Play" state until a real
+   listing URL exists. Never ship a dead Play Store button.
+3. **No Apple Store upload today.** See item 1. Only a Google Play upload is
+   possible for this product.
+4. **No promised "10 hours".** The product target is ten hours, and the copy
+   must say that no app can guarantee it. Publish only a measured result from
+   a completed A/B drain test, with the phone model, Android version and test
+   method attached. The partial 18 December 2026 runs are in `README.md`; they
+   are a start, not a finished marketing claim.
+5. **One-time paid app, no ads, no accounts, no subscriptions.** Until Play
+   Billing (or another provider) is wired and tested, nothing can be purchased
+   and the website must not take payment. Do not invent a price; use "one-time
+   purchase, price shown on Google Play" once the listing is live.
+6. **Privacy story is real; keep the site consistent with it.** The app stores
+   and transmits counts and event names only — never app names, screen content,
+   keystrokes or locations. Do not add advertising trackers, session replay or
+   third-party analytics pixels to the site. The app has no accounts and no
+   ads; the site should not imply otherwise.
+7. **Only claims we can back.** The only phone the app has been exercised on
+   end-to-end is the **Itel A673L / Android 15**. Do not print "works on
+   Samsung / Xiaomi / iPhone" or invented customer quotes, ratings or awards.
+   Say "built for Android 8.0+" and "tested on Itel A673L / Android 15" until
+   more devices are tested.
+
+---
+
+## 2. Brand and visual direction
+
+Reuse the app's visual identity so the site feels like the same product.
+
+| Token | Value | Use |
+|---|---|---|
+| Background | `#070907` | Page background |
+| Surface | `#10130F` / `#171B15` | Cards and panels |
+| Lime | `#C9FF3D` | Primary CTA, highlights, active state |
+| Orange | `#FF6B2C` | Warnings, secondary accents, "Keep optimised" |
+| Text | `#F1F5E9` | Headlines and body |
+| Muted | `#858D7C` | Supporting copy and footer |
+
+- **Motifs:** 30-dot matrix (one dot per 20 minutes on a 10-hour target),
+  capsule charts, battery dial, monospace micro-labels (for example
+  `30% AUTO-START`, `30 MIN RECENT WINDOW`, `10 H TARGET`).
+- **Tone:** calm, plain-spoken, honest. Short sentences. No hype, no fake
+  urgency, no "10x your battery".
+- **Logo / app icon:** the app's current launcher icon and the working name
+  The final app name is **QuickRecharge**; the icon and package id are still placeholders.
+  Keep name and icon in one place in the site code so they can be swapped.
+- **Imagery:** real screenshots of the app on a phone. Capture fresh assets
+  from the Itel A673L for Setup, the unused-app prompt, Active session
+  (showing `TRIMMING` / `NORMAL` truthfully), Privacy & data, Keep it alive and
+  Diagnostics. Do not mock up statistics that the app has not produced.
+
+---
+
+## 3. Page structure and copy
+
+A single responsive landing page plus a privacy page and a support/FAQ section
+is enough. Keep navigation short: **How it works · Privacy · Help · Download**.
+
+### 3.1 Header
+
+- Left: QuickRecharge logo + name.
+- Centre/right links: `How it works`, `Privacy`, `Help`, `Get the app`.
+- On mobile: logo + one lime `Get the app` button.
+- Primary button scrolls to the download section or opens `PLAY_STORE_URL`
+  when it is configured.
+
+### 3.2 Hero
+
+**Eyebrow:** `ANDROID APP · POWER MODE`
+
+**Headline:** `Make your battery last longer.`
+
+**Subhead:**
+> QuickRecharge's Power Mode keeps the phone alive without turning it into a brick.
+> Apps you use stay available. Unused apps ask first. Automatic power control
+> dims the screen and trims background work when the battery needs it.
+
+**Primary CTA:** Google Play badge/button — `Get it on Google Play`
+**Under CTA:** `Android 8.0+ · One-time purchase · No ads, no accounts`
+**Secondary CTA:** `See how it works` (anchor to section below)
+
+**Hero visual:** one phone showing the Setup screen with the 30-dot matrix and
+`96% / 30% / 10H` plan, with the lime and orange accents against the dark
+background.
+**Small honesty line below the fold:** `Targets 10 hours. No app can guarantee
+a number of hours — we measure and publish what the battery actually does.`
+
+> Pre-launch state: replace the Play button with a non-clickable
+> `Launching soon on Google Play` pill and keep an email/updates path optional.
+> Do not collect emails in this version unless a real privacy note is added.
+
+### 3.3 Section — "Every app. Only what you use."
+
+Three cards with icons/screenshots:
+
+1. **30-minute recent window**
+   > Open an app and it stays free for the next 30 minutes. Opening it again
+   > refreshes the window. No allow list and no six-app cap — Power Mode governs
+   > every launchable app on the phone.
+2. **Unused apps ask first**
+   > Any other app shows a full-screen Allow for 30 min / Keep optimised prompt.
+   > Allow opens it; Keep optimised sends it Home. Calls, messages, the
+   > keyboard, Settings, the home screen and system dialogs always stay usable.
+3. **Starts itself at 30%**
+   > Set it up once. When the battery reaches exactly 30%, unplugged, Power Mode
+   > starts on its own. Above 30% it never starts. While charging it waits.
+   > Ending manually at or below 30% pauses auto-start until the phone is
+   > charged above 30%.
+
+### 3.4 Section — "What Power Mode does to save battery"
+
+Split layout: screenshot of Active screen on one side, copy on the other.
+
+> **Auto power control**
+> When the battery will not last, Power Mode lowers brightness (never below
+> what the phone needs and never brighter than your own setting), shortens the
+> screen timeout and trims cached background apps. Your own settings come back
+> when the session ends, the charger is plugged in or you tap End.
+>
+> **Truthful status**
+> The active screen shows the values actually on the phone — brightness,
+> timeout and whether trimming is active — instead of pretending a target was
+> applied.
+>
+> **Clear session summary**
+> Duration, start and end level, recent-app and blocked counts. A session that
+> started automatically is labelled at 30%.
+
+### 3.5 Section — "Built to be trusted"
+
+Four short proof points:
+
+- **Counts only, never app names.** Diagnostics and optional cloud sync carry
+  event names, battery levels and counts. The recent-use list stays inside the
+  app's private storage on the phone.
+- **No screen reading.** The Accessibility service is configured not to
+  retrieve window content. It only checks which app came to the front and shows
+  the Allow / Keep prompt when Power Mode is active.
+- **Delete my data.** One button stops Power Mode, restores your display
+  settings, deletes stored data and pauses the watcher. Purchase entitlement is
+  kept because it is proof of payment, not personal data.
+- **Crash reports are opt-in.** Off by default. Turning them on shares the crash
+  type and count only; stack traces stay on the phone.
+
+**Link:** `Read the privacy policy →`
+
+### 3.6 Section — "Does it really last 10 hours?"
+
+Be explicit and visual:
+
+> Ten hours is the target we design and tune for — not a guarantee. Phone
+> batteries, signal strength, screen brightness and the apps you use all change
+> the result. We run the same phone under the same conditions with Power Mode
+> off and on, record the real drain data, and publish measured results with the
+> method.
+>
+> **Tested device:** Itel A673L · Android 15.
+> More phones are still to be tested.
+
+After a complete A/B run is finished, replace this section's supporting line
+with the measured difference and a link to the method. Until then, keep it
+generic. Never turn an 18-minute partial run into a headline claim.
+
+### 3.7 Section — "Works where Android lets it"
+
+> Power Mode uses an Accessibility service, screen-control permission, a
+> foreground notification and Android's battery exemption. Some phone makers
+> add aggressive battery managers that stop background services. The app
+> includes a per-brand Keep it alive guide and a watcher health check with a
+> Restart watcher button for Itel/Tecno/Infinix, Xiaomi/Redmi/POCO, Samsung,
+> Oppo/Realme/OnePlus, Vivo/iQOO, Huawei/Honor and stock Android.
+> Battery optimisations from Android itself are honest limits.
+
+### 3.8 Section — Pricing / availability
+
+> **One-time purchase. No account. No ads. No subscription.**
+> QuickRecharge is planned as a single paid download. There are no user accounts,
+> no advertising and no recurring charge. Google Play will show the price for
+> your country.
+>
+> **Availability:** Android 8.0+ via Google Play. Not available on iPhone or
+> the App Store — iOS does not allow apps to prompt for another app's launch.
+
+Do not put a fabricated Buy button or price until Play Billing / the store
+listing is live. A `Get it on Google Play` placeholder plus this note is enough.
+
+### 3.9 FAQ
+
+- **Is there an iPhone version?**
+  No. iOS does not let one app detect or interrupt another app's launch, which
+  is what the 30-minute window and unused-app prompt rely on. QuickRecharge is
+  Android only; there is no Apple App Store listing.
+- **Does it guarantee my phone will last 10 hours?**
+  No. Ten hours is the target. Battery life depends on your phone and how you
+  use it. We measure real runs and publish what we find.
+- **Does Power Mode block my calls, messages or keyboard?**
+  No. The dialer, SMS, keyboard, Settings, home screen, system dialogs and
+  permission prompts are always allowed.
+- **Do I need to choose which apps to protect?**
+  No. There is no allow list and no six-app cap. Power Mode looks at what you
+  opened in the last 30 minutes; anything else asks first.
+- **What does the app store about me?**
+  Counts and event names only — never app names, screen content, keystrokes or
+  locations. No accounts, no ads, no third-party analytics. The privacy policy
+  explains everything stored on the phone.
+- **Which phones are supported?**
+  Android 8.0 or newer. It is tested end-to-end on the Itel A673L / Android 15.
+  Per-brand keep-alive instructions are built in for other makers, but those
+  brands are not yet tested by us.
+- **How much does it cost?**
+  One-time purchase, shown on Google Play when the listing is live. No
+  subscription, no account, no ads.
+- **When can I download it?**
+  The Google Play listing is not live yet. The site will point to it as soon as
+  the release build passes the launch checklist.
+
+### 3.10 Footer
+
+- Columns: Product (How it works, Privacy, Help/FAQ), Legal (Privacy policy,
+  Terms of use, Contact), Download (Google Play link/placeholder, Android only
+  note).
+- Small print: `QuickRecharge / Power Mode is an independent Android app. Google
+  Play and the Google Play logo are trademarks of Google LLC. Android is a
+  trademark of Google LLC. Apple and App Store are trademarks of Apple Inc.;
+  QuickRecharge is not available on iOS.`
+- Copyright year and version. No fake social proof, no newsletter form unless a
+  real policy and storage exist.
+
+---
+
+## 4. Store-listing copy (draft for Google Play Console)
+
+The final app name is **QuickRecharge**; the package id `com.optimizer` is still a placeholder.
+
+**App name (30 chars max):**
+`QuickRecharge — Power Mode`
+
+**Short description (80 chars max):**
+`Make your battery last longer. No allow list. No accounts, no ads.`
+
+**Full description (draft):**
+
+> **Power Mode keeps your Android phone alive for longer — without turning it
+> into a brick.**
+>
+> **Every app. Only what you use.**
+> There is no allow list and no six-app cap. Apps you opened or allowed in the
+> last 30 minutes open freely. Anything else shows a simple Allow for 30 min /
+> Keep optimised prompt first. Calls, messages, the keyboard, Settings, the home
+> screen and system dialogs always stay usable.
+>
+> **Starts itself at 30%**
+> Set it up once. When the battery reaches 30% (unplugged), Power Mode starts on
+> its own. It never starts above 30%, waits while charging, and respects a
+> manual End at or below 30% until the battery is charged above 30%. You can
+> always start it manually.
+>
+> **Automatic power control**
+> When the battery will not last, Power Mode lowers brightness (never brighter
+> than your own setting), shortens the screen timeout and trims unused cached
+> background apps. Your original settings return when you end the session or
+> plug in the charger.
+>
+> **Private by design**
+> Counts and event names only — never app names, screen content, keystrokes or
+> locations. No accounts, no ads, no third-party trackers. Review everything
+> stored on your phone and delete it in one tap.
+>
+> **Honest promise**
+> Ten hours is the target, not a guarantee. We measure real battery drain and
+> publish results with the test method. Individual results depend on your phone,
+> signal and usage.
+>
+> **Permissions explained**
+> Accessibility service: checks which app came to the front and shows the
+> Allow / Keep optimised prompt; reads no screen content. Modify system
+> settings: changes and restores brightness and screen timeout. Battery
+> optimisation exemption and notifications: keep the 30% watcher and active
+> session running. Internet: optional counts-only sync when a project is
+> configured; the app works offline.
+>
+> **Android 8.0 and newer. One-time purchase. No subscription.**
+
+**Data safety answers (from `PRIVACY.md`):**
+
+- No personal data collected by the developer unless cloud sync is configured;
+  when configured, anonymous auth id, device brand/model/Android version,
+  session timings/battery levels, battery samples, diagnostic event names and
+  counts.
+- No app names, no screen content, no keystrokes, no location, no contacts, no
+  photos, no call logs/SMS content.
+- Data is encrypted in transit (HTTPS) when sync is configured; users can
+  delete their data in the app.
+- Crash reports: optional opt-in; only crash class/count leaves the phone.
+
+**Accessibility declaration (plain summary to prepare with demo video):**
+
+> QuickRecharge uses an Accessibility service solely to detect when a launchable app
+> comes to the foreground during an active Power Mode session and to show a
+> full-screen Allow for 30 min / Keep optimised window over apps not opened in
+> the last 30 minutes. It is configured with `canRetrieveWindowContent=false`
+> and does not read screen text, keystrokes, passwords or content. Choosing
+> Allow opens the app and records a 30-minute window; Keep optimised returns
+> Home. Calls, messages, keyboard, Settings, the launcher and system dialogs are
+> never intercepted.
+
+---
+
+## 5. Before the site can go live — launch checklist
+
+Today (18 Dec 2026) the site can be built against the copy above with the Play
+link disabled. A real public download link requires all of these:
+
+### Product / store
+- [ ] Final app name and launcher icon chosen.
+- [ ] Unique application id chosen (cannot change after first Play upload).
+- [ ] Real release keystore generated and stored safely; release signing configured.
+- [ ] Android App Bundle (`.aab`) built for release, plus Play Console developer
+      account access. `optimizer-release-apk-standalone` today is debug-signed
+      and is not a store upload artifact.
+- [ ] Payment provider connected (Google Play Billing one-time non-consumable or
+      backend-verified direct purchase), paywall wired to real entitlement, and
+      purchase / restore / reinstall tested. Until then release builds stay
+      locked for every ordinary user.
+- [ ] Hosted privacy policy URL (this `PRIVACY.md`) and support contact/email.
+- [ ] Google Play listing: screenshots, 512×512 icon, 1024×500 feature graphic,
+      short/full description, category, content rating, Data safety form,
+      Accessibility declaration and demo video.
+- [ ] If the Play Console account is a new personal account, check Google's
+      current closed-testing requirement (testers and days) before expecting
+      production release on the same day.
+- [ ] Test the release build on a clean phone after payment wiring: it must not
+      remain stuck on the paywall and must not unlock without a verified
+      entitlement.
+
+### Website
+- [ ] `PLAY_STORE_URL` filled with the real listing URL (currently placeholder).
+- [ ] No App Store button, no iPhone claims, no "web app" sign-in.
+- [ ] Privacy policy page live at the URL used in Play Console.
+- [ ] Real screenshots from the phone, properly compressed; no invented stats.
+- [ ] Mobile layout checked at 360 px wide and on a desktop; buttons have visible
+      focus states; `prefers-reduced-motion` respected for any dot-matrix motion.
+- [ ] No third-party ad/analytics pixels; if lightweight analytics are added,
+      they must be disclosed and consistent with the privacy policy.
+- [ ] Social/OG preview image and title/description metadata.
+- [ ] Measured battery claim (if any) links to the test method and is only
+      published after a completed A/B run.
+
+---
+
+## 6. Suggested technical shape
+
+- Static HTML/CSS/JS (or a static site generator) deployed to any static host.
+  No backend, no login, no database.
+- Keep one config block with `PLAY_STORE_URL`, final app name, support email and
+  privacy-policy path.
+- When `PLAY_STORE_URL` is empty, render the honest "Launching soon on Google
+  Play" state. Once it is filled, render the Google Play badge/button linking
+  in the same tab or a new tab with `rel="noopener"`.
+- Add `MobileApplication` JSON-LD once a real listing exists (`operatingSystem:
+  Android 8.0+`, `applicationCategory: UtilitiesApplication`, `installUrl`).
+- Keep the page fast and lightweight: one HTML page, optimised WebP/AVIF
+  screenshots, system fonts or two self-hosted fonts, no ad scripts.

@@ -113,7 +113,7 @@ export function DiagnosticsScreen({
         accent={stale ? colors.orange : colors.lime}>
         <Text style={styles.help}>
           If an OEM battery manager freezes the background watcher, Power Mode
-          misses the 30% start. Restart it here after allowing Optimizer to run
+          misses the 30% start. Restart it here after allowing QuickRecharge to run
           unrestricted; the guide explains per-brand settings.
         </Text>
         <View style={styles.actionRow}>

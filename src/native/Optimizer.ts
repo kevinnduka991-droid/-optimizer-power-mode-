@@ -50,7 +50,7 @@ export const OptimizerEvents = native
 function requireNative(): OptimizerNativeModule {
   if (!native) {
     throw new Error(
-      'The native Optimizer module is missing. Rebuild the Android app (node setup.js, then npm run android).',
+      'The native QuickRecharge module is missing. Rebuild the Android app (node setup.js, then npm run android).',
     );
   }
   return native;

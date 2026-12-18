@@ -117,12 +117,12 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
                 Diag.record(reactContext, "session_start_locked")
                 promise.reject(
                     "locked",
-                    "Unlock Optimizer with a one-time purchase before starting.",
+                    "Unlock QuickRecharge with a one-time purchase before starting.",
                 )
                 return
             }
             if (!AppCatalog.isAccessibilityEnabled(reactContext)) {
-                promise.reject("blocker_off", "Turn on the Optimizer blocker first")
+                promise.reject("blocker_off", "Turn on the QuickRecharge blocker first")
                 return
             }
 

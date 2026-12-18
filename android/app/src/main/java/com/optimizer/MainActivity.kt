@@ -57,7 +57,7 @@ class MainActivity : ReactActivity() {
             window?.decorView?.post {
                 try {
                     AlertDialog.Builder(this)
-                        .setTitle("Optimizer recovered from a crash")
+                        .setTitle("QuickRecharge recovered from a crash")
                         .setMessage(message.take(800))
                         .setPositiveButton("OK") { _, _ ->
                             try { Diag.clearLastCrash(this) } catch (_: Throwable) {}
@@ -67,7 +67,7 @@ class MainActivity : ReactActivity() {
                                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE)
                                     as? ClipboardManager
                                 clipboard?.setPrimaryClip(
-                                    ClipData.newPlainText("Optimizer crash", fullText),
+                                    ClipData.newPlainText("QuickRecharge crash", fullText),
                                 )
                             } catch (_: Throwable) {
                             }

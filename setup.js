@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Optimizer / Power Mode - one command setup.
+ * QuickRecharge / Power Mode - one command setup.
  *
  *   node setup.js
  *   node setup.js --supabase-url https://abcd.supabase.co --supabase-key sb_publishable_xxx
@@ -109,7 +109,7 @@ function parseArgs(argv) {
 
 function printHelp() {
   say(`
-${paint(c.lime, 'Optimizer setup')}
+${paint(c.lime, 'QuickRecharge setup')}
 
   node setup.js [options]
 
@@ -416,15 +416,15 @@ function configurePhone(sdk, serial) {
       '1',
     ]);
     if (writeServices.ok && enable.ok) {
-      ok('Optimizer app blocker enabled in Accessibility');
+      ok('QuickRecharge app blocker enabled in Accessibility');
       note('Existing accessibility services were kept.');
     } else {
       warn(
-        'Could not enable Accessibility over adb. Open Settings > Accessibility > Installed apps > Optimizer.',
+        'Could not enable Accessibility over adb. Open Settings > Accessibility > Installed apps > QuickRecharge.',
       );
     }
   } else {
-    ok('Optimizer app blocker was already enabled');
+    ok('QuickRecharge app blocker was already enabled');
   }
 
   note(
@@ -508,9 +508,9 @@ function launchApp(sdk, serial) {
     true,
   );
   if (result.ok) {
-    ok('Optimizer launched on the phone');
+    ok('QuickRecharge launched on the phone');
   } else {
-    note('Open Optimizer from the phone launcher.');
+    note('Open QuickRecharge from the phone launcher.');
   }
 }
 
@@ -697,10 +697,10 @@ async function main() {
   say(`
 ${paint(c.lime, '  Ready.')}
 
-  ${paint(c.bold, 'Next:')} open the Optimizer app on the phone.
+  ${paint(c.bold, 'Next:')} open the QuickRecharge app on the phone.
   1. Turn on the app blocker (Accessibility).
   2. Allow screen control, background running and notifications.
-  3. Open Optimizer once so the 30% watcher starts. Power Mode then starts
+  3. Open QuickRecharge once so the 30% watcher starts. Power Mode then starts
      itself at 30%; there is no app list to pick.
 
   ${paint(c.dim, 'Debug builds bypass the licence gate for testing. Release builds stay locked until a payment provider is connected.')}

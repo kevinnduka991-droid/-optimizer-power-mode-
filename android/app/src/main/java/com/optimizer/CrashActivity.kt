@@ -20,7 +20,7 @@ class CrashActivity : Activity() {
         tv.setTextColor(Color.parseColor("#F5F5F0"))
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
         tv.setTextIsSelectable(true)
-        tv.text = "Optimizer crashed. Copy this and send to developer:\n\n" + message
+        tv.text = "QuickRecharge crashed. Copy this and send to developer:\n\n" + message
         scroll.addView(tv, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(scroll)
     }

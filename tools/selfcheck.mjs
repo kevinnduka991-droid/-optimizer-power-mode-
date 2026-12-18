@@ -889,6 +889,33 @@ check('Test plan covers v8 auto-start, prompt, licence and migration 003', () =>
   };
 });
 
+/* -------------------------------------------------------------- branding */
+heading('App identity');
+check('User-facing app name is QuickRecharge', () => {
+  const strings = read('android/app/src/main/res/values/strings.xml');
+  const appJson = read('app.json');
+  const manifest = read('android/app/src/main/AndroidManifest.xml');
+  const boot = read('src/screens/BootScreen.tsx');
+  const setup = read('src/screens/SetupGuide.tsx');
+  const primary = read('src/screens/SetupScreen.tsx');
+  const privacy = read('src/screens/PrivacyScreen.tsx');
+  const summary = read('src/screens/SummaryScreen.tsx');
+  return {
+    ok:
+      strings.includes('<string name="app_name">QuickRecharge</string>') &&
+      strings.includes('<string name="accessibility_service_label">QuickRecharge app blocker</string>') &&
+      appJson.includes('"displayName": "QuickRecharge"') &&
+      appJson.includes('"name": "Optimizer"') &&
+      manifest.includes('android:label="QuickRecharge crash"') &&
+      boot.includes('QUICKRECHARGE') &&
+      setup.includes('QuickRecharge app blocker') &&
+      primary.includes('QuickRecharge / V8') &&
+      privacy.includes('QuickRecharge never collects') &&
+      summary.includes('QuickRecharge result'),
+    detail: 'QuickRecharge visible name; internal app/package identifiers unchanged',
+  };
+});
+
 /* ------------------------------------------------------ stability safety */
 heading('Stability and crash safety');
 check('Crash screen never opens over another app from a background crash', () => {

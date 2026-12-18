@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
-<title>Optimizer / Power Mode — v8 interactive preview</title>
+<title>QuickRecharge / Power Mode — v8 interactive preview</title>
 <style>
   :root {
     --bg: #070907;
@@ -1529,7 +1529,7 @@
         <section class="screen active" id="screen-setup">
           <div class="hdr">
             <div>
-              <div class="eyebrow">Optimizer / V8</div>
+              <div class="eyebrow">QuickRecharge / V8</div>
               <h2>Power Mode</h2>
             </div>
             <span class="pill lime">10h target</span>
@@ -1654,7 +1654,7 @@
 
           <div class="setup-foot">
             <p>
-              No app can promise ten hours. Optimizer makes the battery last
+              No app can promise ten hours. QuickRecharge makes the battery last
               measurably longer and steers toward the target.
             </p>
             <div style="display:flex;gap:24px;justify-content:center">
@@ -1669,7 +1669,7 @@
           <div class="hdr">
             <button class="back" data-go="setup" aria-label="Back">‹</button>
             <div style="flex:1;padding-left:2px">
-              <div class="eyebrow">Optimizer / Licence</div>
+              <div class="eyebrow">QuickRecharge / Licence</div>
               <h2>Unlock Power Mode</h2>
             </div>
             <span class="pill orange">Locked</span>
@@ -1756,7 +1756,7 @@
           </div>
 
           <p class="honest">
-            Optimizer never records app names in diagnostics or cloud sync.
+            QuickRecharge never records app names in diagnostics or cloud sync.
             Licence checks will carry only purchase status, never app usage.
           </p>
         </section>
@@ -2092,7 +2092,7 @@
 </main>
 
 <footer class="site-foot">
-  <span>Optimizer / Power Mode · v8</span>
+  <span>QuickRecharge / Power Mode · v8</span>
   <span>Android only · no app names in telemetry · no ten-hour promise</span>
 </footer>
 
@@ -2386,7 +2386,7 @@
     var copy = 'Power Mode starts itself when the battery reaches 30% — never above. The ongoing notification keeps the watcher alive.';
     if (!state.watcherRunning) {
       title = 'Watcher off';
-      copy = 'Turn on the app blocker and unlock Optimizer to arm the 30% watcher.';
+      copy = 'Turn on the app blocker and unlock QuickRecharge to arm the 30% watcher.';
     } else if (state.autoStartSuppressed) {
       title = 'Auto-start paused';
       copy = 'You ended Power Mode at or below 30%. Charge above 30% to re-arm auto-start, or start manually.';
@@ -2412,7 +2412,7 @@
       hint.textContent = 'Turn on the app blocker above before starting.';
       hint.className = 'hint warn';
     } else if (!state.license.unlocked) {
-      hint.textContent = 'Unlock Optimizer with a one-time purchase before starting.';
+      hint.textContent = 'Unlock QuickRecharge with a one-time purchase before starting.';
       hint.className = 'hint warn';
     } else if (state.autoStartSuppressed) {
       hint.textContent = 'Auto-start is paused below 30%. Charge above 30% or start manually now.';
@@ -2624,7 +2624,7 @@
       return;
     }
     if (!state.license.unlocked) {
-      toast('Unlock Optimizer before starting Power Mode.');
+      toast('Unlock QuickRecharge before starting Power Mode.');
       setScreen('paywall');
       return;
     }
@@ -2738,7 +2738,7 @@
       return;
     }
     if (!state.license.unlocked) {
-      toast('Unlock Optimizer before auto-start.');
+      toast('Unlock QuickRecharge before auto-start.');
       setScreen('paywall');
       return;
     }
@@ -2832,12 +2832,12 @@
 
   function shareResult() {
     var data = state.summary || DEMO_SUMMARY;
-    var text = 'Optimizer Power Mode: ' + formatMinutes(data.duration) +
+    var text = 'QuickRecharge Power Mode: ' + formatMinutes(data.duration) +
       ' from ' + data.start + '% to ' + data.end + '%. ' +
       data.recent + ' recent at start, ' + data.blocked + ' blocked. ' +
       'Every extra minute counted.';
     if (navigator.share) {
-      navigator.share({title: 'Optimizer result', text: text}).catch(function () {});
+      navigator.share({title: 'QuickRecharge result', text: text}).catch(function () {});
       return;
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {

@@ -48,7 +48,7 @@ export function PaywallScreen({
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}>
       <Header
-        eyebrow="Optimizer / Licence"
+        eyebrow="QuickRecharge / Licence"
         title="Unlock Power Mode"
         onBack={canDismiss ? onBack : undefined}
         right={
@@ -158,7 +158,7 @@ export function PaywallScreen({
       </Panel>
 
       <Text style={styles.footer}>
-        Optimizer never records app names in diagnostics or cloud sync. Licence
+        QuickRecharge never records app names in diagnostics or cloud sync. Licence
         checks will carry only purchase status, never app usage.
       </Text>
     </ScrollView>

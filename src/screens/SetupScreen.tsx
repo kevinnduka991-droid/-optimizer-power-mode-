@@ -100,7 +100,7 @@ export function SetupScreen({
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}>
       <Header
-        eyebrow="Optimizer / V8"
+        eyebrow="QuickRecharge / V8"
         title="Power Mode"
         right={<Pill label={`${TARGET_LABEL} target`} />}
       />
@@ -262,7 +262,7 @@ export function SetupScreen({
           </Text>
         ) : !license?.unlocked ? (
           <Text style={[styles.startHint, styles.startHintWarn]}>
-            Unlock Optimizer with a one-time purchase before starting.
+            Unlock QuickRecharge with a one-time purchase before starting.
           </Text>
         ) : status?.autoStartSuppressed ? (
           <Text style={[styles.startHint, styles.startHintWarn]}>
@@ -284,7 +284,7 @@ export function SetupScreen({
 
       <View style={styles.footer}>
         <Text style={styles.honest}>
-          No app can promise ten hours. Optimizer makes the battery last
+          No app can promise ten hours. QuickRecharge makes the battery last
           measurably longer and steers toward the target.
         </Text>
         <View style={styles.footerLinks}>

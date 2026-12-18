@@ -23,9 +23,9 @@ export function SummaryScreen({summary, onDone}: Props) {
       summary.startLevel != null ? `${summary.startLevel}%` : 'a full battery';
     try {
       await Share.share({
-        title: 'Optimizer result',
+        title: 'QuickRecharge result',
         message:
-          `Optimizer Power Mode: ${formatDuration(summary.durationMinutes)} ` +
+          `QuickRecharge Power Mode: ${formatDuration(summary.durationMinutes)} ` +
           `from ${from} to ${summary.endLevel}%. ` +
           `${summary.recentAppCount} recent at start, ${summary.blockedCount} prompt${summary.blockedCount === 1 ? '' : 's'} blocked. ` +
           'Every extra minute counted.',

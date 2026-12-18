@@ -33,9 +33,9 @@ const GUIDES: BrandGuide[] = [
     brand: 'Itel / Tecno / Infinix',
     family: 'Transsion (HiOS / XOS)',
     steps: [
-      'Settings → Battery → Battery optimisation (or Power saving) → Optimizer → Don’t optimise / Unrestricted.',
-      'Phone Manager / iManager → App freezer or Auto-start → allow Optimizer to run in the background.',
-      'Recent apps → tap the lock icon on Optimizer so the system does not clear it.',
+      'Settings → Battery → Battery optimisation (or Power saving) → QuickRecharge → Don’t optimise / Unrestricted.',
+      'Phone Manager / iManager → App freezer or Auto-start → allow QuickRecharge to run in the background.',
+      'Recent apps → tap the lock icon on QuickRecharge so the system does not clear it.',
       'Boot restart was verified on Itel A673L / Android 15. Other Transsion models can differ.',
     ],
   },
@@ -45,10 +45,10 @@ const GUIDES: BrandGuide[] = [
     brand: 'Xiaomi / Redmi / POCO',
     family: 'MIUI / HyperOS',
     steps: [
-      'Settings → Apps → Manage apps → Optimizer → Battery saver → No restrictions.',
+      'Settings → Apps → Manage apps → QuickRecharge → Battery saver → No restrictions.',
       'On the same app info screen, turn Autostart on.',
-      'Settings → Battery & performance → Battery saver → No restrictions for Optimizer.',
-      'Lock Optimizer in the recents view. Not yet verified on a Xiaomi device.',
+      'Settings → Battery & performance → Battery saver → No restrictions for QuickRecharge.',
+      'Lock QuickRecharge in the recents view. Not yet verified on a Xiaomi device.',
     ],
   },
   {
@@ -57,9 +57,9 @@ const GUIDES: BrandGuide[] = [
     brand: 'Samsung',
     family: 'One UI',
     steps: [
-      'Settings → Battery → Background usage limits → Never sleeping apps → add Optimizer.',
-      'Settings → Apps → Optimizer → Battery → Unrestricted.',
-      'Do not enable “Put unused apps to sleep” for Optimizer. Not yet verified on a Samsung device.',
+      'Settings → Battery → Background usage limits → Never sleeping apps → add QuickRecharge.',
+      'Settings → Apps → QuickRecharge → Battery → Unrestricted.',
+      'Do not enable “Put unused apps to sleep” for QuickRecharge. Not yet verified on a Samsung device.',
     ],
   },
   {
@@ -68,9 +68,9 @@ const GUIDES: BrandGuide[] = [
     brand: 'Oppo / Realme / OnePlus',
     family: 'ColorOS / OxygenOS',
     steps: [
-      'Settings → Battery → More settings → Battery optimisation → Optimizer → Don’t optimise.',
-      'Settings → Apps → App management → Optimizer → Auto launch → allow.',
-      'Lock Optimizer in recents. Not yet verified on an Oppo/Realme/OnePlus device.',
+      'Settings → Battery → More settings → Battery optimisation → QuickRecharge → Don’t optimise.',
+      'Settings → Apps → App management → QuickRecharge → Auto launch → allow.',
+      'Lock QuickRecharge in recents. Not yet verified on an Oppo/Realme/OnePlus device.',
     ],
   },
   {
@@ -79,9 +79,9 @@ const GUIDES: BrandGuide[] = [
     brand: 'Vivo / iQOO',
     family: 'Funtouch OS / OriginOS',
     steps: [
-      'Settings → Battery → Background power consumption management → Optimizer → Allow background activity.',
-      'i Manager → App manager → Autostart → allow Optimizer.',
-      'Lock Optimizer in recents. Not yet verified on a Vivo/iQOO device.',
+      'Settings → Battery → Background power consumption management → QuickRecharge → Allow background activity.',
+      'i Manager → App manager → Autostart → allow QuickRecharge.',
+      'Lock QuickRecharge in recents. Not yet verified on a Vivo/iQOO device.',
     ],
   },
   {
@@ -90,7 +90,7 @@ const GUIDES: BrandGuide[] = [
     brand: 'Huawei / Honor',
     family: 'EMUI / MagicOS',
     steps: [
-      'Settings → Apps → Optimizer → Battery → App launch → switch to Manage manually.',
+      'Settings → Apps → QuickRecharge → Battery → App launch → switch to Manage manually.',
       'Enable Auto-launch, Secondary launch and Run in background.',
       'Not yet verified on a Huawei/Honor device.',
     ],
@@ -101,8 +101,8 @@ const GUIDES: BrandGuide[] = [
     brand: 'Stock Android / Pixel',
     family: 'Android 12–15',
     steps: [
-      'Settings → Apps → Optimizer → Battery → Unrestricted.',
-      'Setup’s “Keep the session alive” step already turns off battery optimisation for Optimizer.',
+      'Settings → Apps → QuickRecharge → Battery → Unrestricted.',
+      'Setup’s “Keep the session alive” step already turns off battery optimisation for QuickRecharge.',
       'If the watcher stops, open this screen and tap Restart watcher.',
     ],
   },
@@ -153,7 +153,7 @@ export function ResilienceScreen({
           One minute of setup now keeps the 30% watcher running all day.
         </Text>
         <Text style={styles.leadBody}>
-          Android allows Optimizer’s foreground service, but many brands add
+          Android allows QuickRecharge’s foreground service, but many brands add
           their own battery manager. These steps are generic for each family —
           names can differ by model and system update.
         </Text>
@@ -270,7 +270,7 @@ export function ResilienceScreen({
       <Panel title="Why this matters" right="HONEST LIMITS">
         <Text style={styles.bodyText}>
           Android 12+ can refuse background foreground-service starts, and
-          Android 15 blocks some service types from boot. Optimizer uses the
+          Android 15 blocks some service types from boot. QuickRecharge uses the
           specialUse foreground service type, restarts after reboot/update
           where allowed, and exposes a manual restart here.
         </Text>

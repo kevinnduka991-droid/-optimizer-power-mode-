@@ -64,7 +64,7 @@ export function PrivacyScreen({
       <View style={styles.lead}>
         <Text style={styles.leadKicker}>COUNTS AND EVENTS ONLY</Text>
         <Text style={styles.leadTitle}>
-          Optimizer never collects app names, screen content, keystrokes or
+          QuickRecharge never collects app names, screen content, keystrokes or
           ads.
         </Text>
         <Text style={styles.leadBody}>
@@ -109,7 +109,7 @@ export function PrivacyScreen({
         {cloud ? (
           <Text style={styles.bodyText}>
             Cloud sync is configured. When you send a log (or switch crash
-            reports on), Optimizer uploads the device brand, model and Android
+            reports on), QuickRecharge uploads the device brand, model and Android
             version, session timings and levels, battery readings, diagnostic
             event names/counts and crash class names using an anonymous
             sign-in with no name, email or account profile. Rows stay until you
@@ -159,7 +159,7 @@ export function PrivacyScreen({
         />
         <Text style={styles.footnote}>
           This is the same data the app can ever hold. Nothing is hidden in
-          another profile; Android cloud backup is disabled for Optimizer.
+          another profile; Android cloud backup is disabled for QuickRecharge.
         </Text>
       </Panel>
 

@@ -73,7 +73,7 @@ class PowerService : Service() {
         try {
             createChannel()
             startForegroundCompat(
-                buildNotification(0, "Optimizer", "Starting automatic protection"),
+                buildNotification(0, "QuickRecharge", "Starting automatic protection"),
             )
             isRunning = true
         } catch (_: Throwable) {

@@ -41,10 +41,10 @@ const STEPS: Step[] = [
     label: 'Turn on App blocker',
     short: 'Required to watch app launches and show the Allow prompt.',
     detail:
-      'Android calls this an accessibility service. Optimizer only checks which app is coming to the front, shows the Allow / Keep optimised prompt for unused apps, and never reads screen content or keystrokes.',
+      'Android calls this an accessibility service. QuickRecharge only checks which app is coming to the front, shows the Allow / Keep optimised prompt for unused apps, and never reads screen content or keystrokes.',
     instructions: [
-      'Tap “Optimizer app blocker” under Downloaded apps',
-      'Turn on “Use Optimizer app blocker”',
+      'Tap “QuickRecharge app blocker” under Downloaded apps',
+      'Turn on “Use QuickRecharge app blocker”',
       'Tap “Allow” on Android’s confirmation screen',
     ],
     action: 'Open accessibility settings',
@@ -57,8 +57,8 @@ const STEPS: Step[] = [
     detail:
       'Power Mode only lowers brightness and timeout when the battery needs it. It never sets them brighter or longer than your own values, and restores them when the session ends.',
     instructions: [
-      'Turn on “Allow permission” for Optimizer',
-      'Tap Back to return to Optimizer',
+      'Turn on “Allow permission” for QuickRecharge',
+      'Tap Back to return to QuickRecharge',
     ],
     action: 'Open screen control settings',
   },
@@ -70,7 +70,7 @@ const STEPS: Step[] = [
     detail:
       'Some phones aggressively close background apps when the screen is off. Unrestricted battery keeps the blocker and session clock running.',
     instructions: [
-      'Tap “Allow” when Android asks to let Optimizer run unrestricted',
+      'Tap “Allow” when Android asks to let QuickRecharge run unrestricted',
     ],
     action: 'Allow background running',
   },
@@ -80,7 +80,7 @@ const STEPS: Step[] = [
     label: 'Show status and auto-start',
     short: 'Quiet ongoing notification for the 30% watcher and sessions.',
     detail:
-      'Android requires a visible notification for a foreground service. Optimizer keeps a quiet notification for the automatic 30% watcher and any active session. It shows battery level, time remaining and counts only — never app names.',
+      'Android requires a visible notification for a foreground service. QuickRecharge keeps a quiet notification for the automatic 30% watcher and any active session. It shows battery level, time remaining and counts only — never app names.',
     instructions: [
       'Tap “Allow” when Android asks to send notifications',
       'A quiet ongoing notification appears while the 30% watcher or a session is running',
@@ -165,7 +165,7 @@ export function SetupGuide({
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}>
       <Header
-        eyebrow="Optimizer / Setup"
+        eyebrow="QuickRecharge / Setup"
         title="Power Mode"
         right={
           <Pill
@@ -288,7 +288,7 @@ export function SetupGuide({
 
       <View style={styles.footer}>
         <Text style={styles.privacy}>
-          Optimizer never reads screen content and never records app names in
+          QuickRecharge never reads screen content and never records app names in
           diagnostics or cloud sync.
         </Text>
         <View style={styles.footerLinks}>

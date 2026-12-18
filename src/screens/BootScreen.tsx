@@ -9,7 +9,7 @@ export function BootScreen() {
       <View style={styles.mark}>
         <Text style={styles.markGlyph}>↯</Text>
       </View>
-      <Text style={styles.name}>OPTIMIZER</Text>
+      <Text style={styles.name}>QUICKRECHARGE</Text>
       <Text style={styles.sub}>POWER MODE / V8</Text>
       <ActivityIndicator color={colors.lime} style={{marginTop: 28}} />
       <Text style={styles.loading}>Warming up the instruments…</Text>

@@ -439,12 +439,12 @@ export function useOptimizer(): OptimizerApi {
     try {
       const current = await Optimizer.getStatus();
       if (!licenseRef.current?.unlocked) {
-        setNotice('Unlock Optimizer before starting Power Mode.');
+        setNotice('Unlock QuickRecharge before starting Power Mode.');
         setScreen('paywall');
         return;
       }
       if (!current.permissions.accessibility) {
-        setNotice('Turn on the Optimizer blocker in guided setup before starting.');
+        setNotice('Turn on the QuickRecharge blocker in guided setup before starting.');
         setScreen('guide');
         return;
       }
@@ -709,7 +709,7 @@ export function useOptimizer(): OptimizerApi {
       setCrashes(localCrashes);
       if (!isCloudConfigured()) {
         await Share.share({
-          title: 'Optimizer diagnostics',
+          title: 'QuickRecharge diagnostics',
           message: JSON.stringify(
             {
               events: entries.slice(-80),

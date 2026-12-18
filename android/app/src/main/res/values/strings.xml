@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Optimizer</string>
-    <string name="accessibility_service_label">Optimizer app blocker</string>
+    <string name="app_name">QuickRecharge</string>
+    <string name="accessibility_service_label">QuickRecharge app blocker</string>
     <string name="accessibility_service_description">Keeps Power Mode honest. When Power Mode is on, apps not used in the last 30 minutes ask before opening. It reads no screen content, no text and no keystrokes.</string>
     <string name="power_notification_channel">Power Mode</string>
     <string name="power_notification_channel_description">Live session status while Power Mode is running.</string>

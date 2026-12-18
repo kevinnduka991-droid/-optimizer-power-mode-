@@ -1,8 +1,8 @@
-# Optimizer / Power Mode — Privacy & data
+# QuickRecharge / Power Mode — Privacy & data
 
 Last updated: 18 Dec 2026. Applies to **v8.0 (code 12)**.
 
-In plain words: Optimizer needs to know **when apps came to the front**, **the
+In plain words: QuickRecharge needs to know **when apps came to the front**, **the
 battery level** and **whether a session is running**. It never stores app names
 in diagnostics or cloud telemetry, never reads screen content or keystrokes,
 has no accounts, no ads and no third-party analytics or tracking SDKs.
@@ -18,7 +18,7 @@ AsyncStorage) unless you send a log or enable cloud sync.
 | Session state | Start time, start/end level, target minutes, recent/blocked/trimmed counts, settings snapshot (your original brightness mode, brightness and screen timeout so it can be restored). | Current/last session only; snapshot cleared on restore. |
 | Battery samples | Battery level and charging flag about once a minute during a session. | Capped at 500 samples. |
 | Diagnostics | Event names and counts (for example `prompt_allowed`, `settings_restored`, `auto_started`). | Capped at 200 events. |
-| Crash records | Exception class, message and stack trace for the last 5 crashes, kept so you can copy or share them. The crash screen only opens while Optimizer itself is in front; a background-service crash does not open over another app, and the next time you open Optimizer a recovery dialog offers **Copy** for the full stack. | Capped at 5; cleared by Delete my data. |
+| Crash records | Exception class, message and stack trace for the last 5 crashes, kept so you can copy or share them. The crash screen only opens while QuickRecharge itself is in front; a background-service crash does not open over another app, and the next time you open QuickRecharge a recovery dialog offers **Copy** for the full stack. | Capped at 5; cleared by Delete my data. |
 | Sync queue | Anonymous auth token, installation id, pending session/sample/diagnostic rows and retry outbox. | Cleared by Delete my data. |
 | Purchase entitlement | Proof that this install was unlocked. | Kept on Delete my data: it is proof of payment, not personal data, so deleting data does not remove a licence you paid for. |
 

@@ -1,10 +1,10 @@
-# Optimizer / Power Mode — README
+# QuickRecharge / Power Mode — README
 
 **An Android app that makes your battery last longer.** Version **v8.0 (code 12)**,
 built and tested on **18 Dec 2026** on an **Itel A673L / Android 15**.
 
 > **The honest promise:** the target is **ten hours**, and **no app can guarantee
-> ten hours**. Optimizer's job is to make the battery last measurably longer and
+> ten hours**. QuickRecharge's job is to make the battery last measurably longer and
 > steer toward that target. Publish measured results, never a promised number of
 > hours.
 
@@ -19,10 +19,11 @@ built and tested on **18 Dec 2026** on an **Itel A673L / Android 15**.
 
 | Item | State |
 |---|---|
-| App | v8.0 / code 12, React Native + Kotlin, Android 8.0+ |
+| App | **QuickRecharge** (formerly Optimizer), v8.0 / code 12, React Native + Kotlin, Android 8.0+ (API 24+) |
+| Internal id | `com.optimizer` / `OptimizerModule` kept for now as the package/component placeholder; replace before Play submission |
 | Latest pushed code | `407dcfb299bd28f5fe74f344fb14df9ef4408099` (stability code; docs/measurements/final verification updated after the code build) |
-| Latest green CI | Run **`50317441914`** — TypeScript, **100 static checks**, **36 Kotlin unit tests** (14 policy + 12 auto-start + 5 charging + 5 prompt gate), debug APK, standalone release APK and standalone test APK |
-| Stability (18 Dec 2026) | Background-service crashes no longer open a crash screen over another app. `CrashActivity` only opens while an Optimizer activity is in front; background crashes die quietly after a synchronous crash-record commit; next open shows the recovery dialog with **Copy**. Repeated window events for the app already on screen (screen on/unlock, dialogs) no longer re-show the Allow prompt (`PromptGate`). `BlockerService`, `PowerService` and `AutoStartController` guard their callbacks and record failures instead of crashing; `ReactHost` is a lazy single instance. Phone-verified on build `50317441914` (Itel A673L): background crash left the foreground app in front with no `CrashActivity`; reopening showed the recovery dialog with **Copy**; `PromptGate` suppressed re-prompt after screen off/wake; session End restored settings |
+| Latest green CI | Run **`50317441914`** — TypeScript, **101 static checks**, **36 Kotlin unit tests** (14 policy + 12 auto-start + 5 charging + 5 prompt gate), debug APK, standalone release APK and standalone test APK |
+| Stability (18 Dec 2026) | Background-service crashes no longer open a crash screen over another app. `CrashActivity` only opens while a QuickRecharge activity is in front; background crashes die quietly after a synchronous crash-record commit; next open shows the recovery dialog with **Copy**. Repeated window events for the app already on screen (screen on/unlock, dialogs) no longer re-show the Allow prompt (`PromptGate`). `BlockerService`, `PowerService` and `AutoStartController` guard their callbacks and record failures instead of crashing; `ReactHost` is a lazy single instance. Phone-verified on build `50317441914` (Itel A673L): background crash left the foreground app in front with no `CrashActivity`; reopening showed the recovery dialog with **Copy**; `PromptGate` suppressed re-prompt after screen off/wake; session End restored settings |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
 | Core loop | Verified: 4/4 setup, prompt Allow/Keep/Home/screen-off, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data |
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
@@ -51,7 +52,7 @@ and no six-app cap**.
 | Session clock | 30-dot matrix, one dot per 20 minutes at the 10-hour target. The session keeps running after the target is reached. |
 | Diagnostics | Local log of event names and counts, readable labels + raw codes, capped at 200 events. Never stores app/package names, screen content, keystrokes or locations. “Send log” shares/queues counts only. |
 | Privacy & data screen | Plain-language list of what is stored on the phone and what can leave it, cloud status (`Local only` when unconfigured), crash-report opt-in, and **Delete my data**. |
-| Crash reporting | Local ring buffer of the last 5 crashes (class, message, stack) for copy/share; crash upload events (`crash:<class>`) are recorded **only after opt-in** (off by default). Crash records are committed synchronously before the process dies. A crash screen opens **only while Optimizer itself is in front**; a background service crash never pulls a full-screen task over another app. Reopening after a crash shows a recovery dialog with **Copy** for the full stack. Full stack traces stay on the phone. |
+| Crash reporting | Local ring buffer of the last 5 crashes (class, message, stack) for copy/share; crash upload events (`crash:<class>`) are recorded **only after opt-in** (off by default). Crash records are committed synchronously before the process dies. A crash screen opens **only while QuickRecharge itself is in front**; a background service crash never pulls a full-screen task over another app. Reopening after a crash shows a recovery dialog with **Copy** for the full stack. Full stack traces stay on the phone. |
 | Delete my data | Stops session + watcher, restores original display settings, wipes recent-use map, session/snapshot, samples, diagnostics, crashes and auto-start suppression, clears AsyncStorage/sync queue, asks configured cloud to delete the device row, **keeps the purchase entitlement** (proof of payment, not personal data), and leaves the watcher paused until Start or **Restart watcher**. |
 | Watcher health / OEM help | Persisted watcher tick + 3-minute stale check, visible on Setup, Diagnostics and Keep alive. Keep alive shows per-brand keep-alive steps (Itel/Tecno/Infinix, Xiaomi/Redmi/POCO, Samsung, Oppo/Realme/OnePlus, Vivo/iQOO, Huawei/Honor, stock Android) with explicit “not yet verified” wording for untested brands, plus **Restart watcher** and battery/app-info shortcuts. |
 
@@ -153,7 +154,7 @@ savings. No runtime-improvement claim is supported yet.
   `crash:<class>` diagnostic events are only created when the user switches
   crash reports on. Stack traces never leave the phone.
 - `MainApplication.kt` / `CrashActivity.kt` / `MainActivity.kt`: uncaught crash
-  capture; the crash screen only opens while an Optimizer activity is in front
+  capture; the crash screen only opens while a QuickRecharge activity is in front
   (activity lifecycle counter), so a background service crash never opens over
   another app; next open shows a recovery dialog with **Copy** for the full
   stack. `ReactHost` is created lazily as a single instance.
@@ -247,7 +248,7 @@ savings. No runtime-improvement claim is supported yet.
   59 / auto / 15000 ms. With Calculator in the foreground,
   `adb shell am crash com.optimizer` left Calculator focused, opened **no**
   `CrashActivity` (0 crash activities), logged a background crash, and
-  reopening Optimizer showed the "Optimizer recovered from a crash" dialog with
+  reopening QuickRecharge showed the "QuickRecharge recovered from a crash" dialog with
   **Copy** and OK. Allow/Keep flows remain as verified on earlier builds.
 
 ### Not verified / blocked — treat as unknown until tested
@@ -392,7 +393,7 @@ Final state after 18 Dec 2026 testing — **CLEANED**
 
 Original baseline restored: brightness **59**, mode **auto** (1), screen
 timeout **15000 ms**, `stay_on_while_plugged_in=0`, accessibility **off**,
-standaloneTest build **uninstalled**, no Optimizer process/session/snapshot/
+standaloneTest build **uninstalled**, no QuickRecharge process/session/snapshot/
 notification, battery simulation reset (real **46%**, charging on USB at
 cleanup). Run A/B temporarily used brightness 220 manual and an active Power
 Mode session; both were test conditions and are removed.
@@ -460,12 +461,33 @@ See **[`WEBSITE.md`](WEBSITE.md)** for:
 
 ```bash
 npm run typecheck      # TypeScript, no emit
-npm run check          # 100 static consistency checks (selfcheck.mjs)
+npm run check          # 101 static consistency checks (selfcheck.mjs)
 npm run test-plan      # rebuild optimizer-test-plan.xlsx (Python stdlib only)
 npm run preview        # interactive v8 preview at http://localhost:8080
 
 cd android && ./gradlew testDebugUnitTest   # 36 Kotlin JVM tests (JDK 17)
 ```
+
+### Virtual-device compatibility test
+
+There is a virtual Android smoke test for standard-API compatibility without
+owning every phone:
+
+- **Workflow:** `.github/workflows/android-emulator-smoke.yml` (manual
+  `workflow_dispatch`) builds the standalone test APK and runs it on AOSP
+  emulators for **API 24, 30 and 35** (Android 8.0, 11 and 15).
+- **Script:** `tools/emulator-smoke.sh` installs the APK, enables the
+  accessibility service through adb, launches QuickRecharge, checks the blocker
+  service binds and the process is alive, triggers a background crash while
+  Settings is in front and fails if `CrashActivity` opens, then reopens the app.
+- **What it proves:** install, launch, API-level compatibility, accessibility
+  binding and the background-crash guard on standard Android images.
+- **What it cannot prove:** OEM battery managers (Xiaomi/MIUI, Samsung One UI,
+  Oppo/ColorOS, Vivo/Funtouch, Huawei/HarmonyOS) can still freeze background
+  services or block boot starts. Those need real-device cloud testing
+  (Firebase Test Lab, BrowserStack or LambdaTest) or physical phones. The app
+  keeps the per-brand Keep alive guide, battery-exemption prompt, foreground
+  `specialUse` service, boot receiver and Restart watcher for those cases.
 
 Kotlin tests: 14 `PowerPolicyTest` (levels, clamps, effective brightness/timeout)
 + 12 `AutoStartPolicyTest` (30% threshold, charging wait, suppression/re-arm,
@@ -519,7 +541,8 @@ supabase/
   tests/security-checks.mjs   15 live cloud/security checks
 test-plan/                xlsx builder (Python stdlib)
 preview/                  Offline interactive v8 UI preview
-tools/                    selfcheck.mjs (100 checks), backup-source.mjs
+tools/                    selfcheck.mjs (101 checks), backup-source.mjs, emulator-smoke.sh
+.github/workflows/        android-build.yml, android-emulator-smoke.yml
 measurements/2026-12-18/  Raw drain logs and analysis scripts from this session
 screenshots/              Real app screenshots captured on Itel A673L
 WEBSITE.md                Marketing website blueprint, copy deck, store listing

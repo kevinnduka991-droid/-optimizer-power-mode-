@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Virtual-device smoke test for QuickRecharge (formerly Optimizer).
+# Runs on an Android emulator (AOSP / Google APIs) inside CI.
+# Usage: tools/emulator-smoke.sh <path-to-standaloneTest.apk>
+set -euo pipefail
+APK="${1:?apk path required}"
+PKG="com.optimizer"
+
+echo "== waiting for emulator =="
+adb wait-for-device
+for i in $(seq 1 90); do
+  booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+  if [ "$booted" = "1" ]; then break; fi
+  sleep 2
+done
+adb shell getprop sys.boot_completed
+adb shell getprop ro.build.version.sdk
+adb shell getprop ro.product.manufacturer
+adb shell getprop ro.product.model
+
+adb shell settings put global window_animation_scale 0 || true
+adb shell settings put global transition_animation_scale 0 || true
+adb shell settings put global animator_duration_scale 0 || true
+
+echo "== install =="
+adb install -r "$APK"
+
+echo "== grant setup permissions =="
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+adb shell dumpsys deviceidle whitelist +"$PKG" >/dev/null || true
+adb shell appops set "$PKG" WRITE_SETTINGS allow || true
+adb shell settings put system screen_brightness_mode 0 || true
+adb shell settings put system screen_brightness 120 || true
+adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.blocker.BlockerService"
+adb shell settings put secure accessibility_enabled 1
+sleep 2
+adb shell dumpsys accessibility | grep -q "BlockerService"
+
+echo "== launch =="
+adb shell am start -W -n "$PKG/.MainActivity"
+sleep 4
+PID="$(adb shell pidof "$PKG" | tr -d '\r')"
+test -n "$PID"
+adb shell dumpsys activity activities | grep -q "$PKG/.MainActivity"
+
+echo "== background crash must not open CrashActivity over another app =="
+adb shell am start -W -n com.android.settings/.Settings >/dev/null 2>&1 || \
+  adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || true
+sleep 2
+adb shell am crash "$PKG" >/dev/null 2>&1 || true
+sleep 2
+if adb shell dumpsys activity activities | grep -q "CrashActivity"; then
+  echo "FAIL: CrashActivity opened while app was in background"
+  exit 1
+fi
+adb shell am start -W -n "$PKG/.MainActivity"
+sleep 3
+adb shell pidof "$PKG" | tr -d '\r' | grep -q .
+adb shell dumpsys activity activities | grep -q "$PKG/.MainActivity"
+
+echo "== crash buffer =="
+adb logcat -d -b crash | grep -i "$PKG" || true
+
+echo "EMULATOR SMOKE OK ($(adb shell getprop ro.build.version.release | tr -d '\r'))"

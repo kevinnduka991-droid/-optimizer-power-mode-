@@ -381,7 +381,7 @@ setup_rows: list[tuple[float | None, list[Cell]]] = [
         [
             9,
             "Open the app",
-            "Open Optimizer. A debug build bypasses the licence gate for testing; a release build stays on the paywall until a payment provider is connected. On a debug build, turn on the four accesses: App blocker (required), Screen control, Stay awake, Session status.",
+            "Open QuickRecharge. A debug build bypasses the licence gate for testing; a release build stays on the paywall until a payment provider is connected. On a debug build, turn on the four accesses: App blocker (required), Screen control, Stay awake, Session status.",
             "Debug: all four are ON and Licence shows DEV. Release: the paywall explains payments are not connected yet.",
             "See Troubleshooting. On some phones Accessibility needs Allow restricted settings first.",
             "",
@@ -392,7 +392,7 @@ setup_rows: list[tuple[float | None, list[Cell]]] = [
         [
             10,
             "Arm automatic protection",
-            "Return to the Optimizer screen once so the 30% watcher starts. Press Start Power Mode for a manual session, or unplug and let the battery reach 30% to see it start itself. Open an unused app to see the prompt.",
+            "Return to the QuickRecharge screen once so the 30% watcher starts. Press Start Power Mode for a manual session, or unplug and let the battery reach 30% to see it start itself. Open an unused app to see the prompt.",
             "The ongoing notification says Auto-start armed (or Power Mode). At 30% unplugged the active screen opens tagged AUTO-STARTED AT 30%. An unused app shows Allow / Keep optimised.",
             "Check the blocker: `adb shell settings get secure enabled_accessibility_services`. Check Diagnostics for watcher_start_blocked or blocker_connected.",
             "",
@@ -444,7 +444,7 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
         [
             "T1",
             "Recent window and unused prompt",
-            "Use a debug build (licence bypass) or an unlocked release. 1. Open two apps, then return to Optimizer so they are recorded as recent. 2. Turn on the blocker and start Power Mode. 3. Open either of those two apps. 4. Open an app not opened in the last 30 minutes. 5. Tap Keep optimised. 6. Repeat with another unused app and tap Allow for 30 min. 7. With that allowed app on screen, turn the screen off then on (unlock): the same app must not prompt again for a repeated window event.",
+            "Use a debug build (licence bypass) or an unlocked release. 1. Open two apps, then return to QuickRecharge so they are recorded as recent. 2. Turn on the blocker and start Power Mode. 3. Open either of those two apps. 4. Open an app not opened in the last 30 minutes. 5. Tap Keep optimised. 6. Repeat with another unused app and tap Allow for 30 min. 7. With that allowed app on screen, turn the screen off then on (unlock): the same app must not prompt again for a repeated window event.",
             "Apps used in the last 30 minutes open freely and refresh their window. Any other launch shows the full-screen Allow / Keep optimised window. Keep optimised sends it Home and increases Blocked by one. Allow opens it for 30 minutes and Recent rises by one. A repeated event for the app already on screen (screen on/unlock, dialog closing) is ignored by PromptGate.",
             "Unused app opens with no prompt; recent app is prompted; prompt loops or cannot be dismissed; Allow does not open the app; Blocked does not change; prompt re-appears on unlock for the same app; phone becomes unusable.",
             "Must pass",
@@ -470,8 +470,8 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
         [
             "T3",
             "Calls, messages and essentials",
-            "During an active session: 1. Make a call from the dialer and receive one. 2. Open the default SMS app and type. 3. Open the keyboard in a recent app. 4. Press Home, open Settings, trigger a permission dialog, open the notification shade and quick settings. 5. Tap the Optimizer notification.",
-            "Calls connect both ways, SMS opens, the keyboard appears, Home/Settings/dialogs/shade all work. None is prompted or treated as an unused app. The notification opens Optimizer.",
+            "During an active session: 1. Make a call from the dialer and receive one. 2. Open the default SMS app and type. 3. Open the keyboard in a recent app. 4. Press Home, open Settings, trigger a permission dialog, open the notification shade and quick settings. 5. Tap the QuickRecharge notification.",
+            "Calls connect both ways, SMS opens, the keyboard appears, Home/Settings/dialogs/shade all work. None is prompted or treated as an unused app. The notification opens QuickRecharge.",
             "Dialer, SMS, keyboard, Settings or Home is prompted or sent Home; answering a call is impossible; notification does nothing.",
             "Must pass",
             "Pass",
@@ -535,9 +535,9 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
         [
             "T8",
             "Diagnostics, cloud and privacy",
-            "1. Cause a prompt Allow and Keep optimised, then start and end a session. 2. Open Diagnostics and check events and counts (for example prompt_needed, prompt_allowed, blocked, auto_started, session_started, sync_flushed). 3. With another app in the foreground, run `adb shell am crash com.optimizer`: no Optimizer screen may open over the other app. Reopen Optimizer: the recovery dialog appears with Copy. 4. Turn on airplane mode, press Send log, then go back online and check the queue clears. 5. In Supabase check sessions and battery_samples for the device. 6. Re-send the same batch and check there are no duplicate rows.",
+            "1. Cause a prompt Allow and Keep optimised, then start and end a session. 2. Open Diagnostics and check events and counts (for example prompt_needed, prompt_allowed, blocked, auto_started, session_started, sync_flushed). 3. With another app in the foreground, run `adb shell am crash com.optimizer`: no QuickRecharge screen may open over the other app. Reopen QuickRecharge: the recovery dialog appears with Copy. 4. Turn on airplane mode, press Send log, then go back online and check the queue clears. 5. In Supabase check sessions and battery_samples for the device. 6. Re-send the same batch and check there are no duplicate rows.",
             "Log shows event names and counts only, never app names, package names, text or screen content. A background crash is recorded locally and dies quietly: the other app stays in front and no crash screen opens. Next open shows the recovery dialog with Copy. Offline logs queue and upload later. Cloud has one completed session row with end_level set, battery samples, and no second active row. Re-sending is idempotent and creates no duplicates.",
-            "Log contains app/package names or screen content; a background crash opens a full-screen Optimizer/CrashActivity over another app; crash record is lost; queue never drains; duplicate rows; two active sessions; end_level is null; session rows missing.",
+            "Log contains app/package names or screen content; a background crash opens a full-screen QuickRecharge/CrashActivity over another app; crash record is lost; queue never drains; duplicate rows; two active sessions; end_level is null; session rows missing.",
             "Must pass",
             "Blocked",
             "On-device Diagnostics event names/counts only and prompt/blocked/auto_started events verified. Background crash visibility guard + synchronous crash commit + quiet background branch added 18 Dec; phone-verified on build 50317441914 (Calculator stayed foreground + am crash opened no CrashActivity; reopening showed recovery dialog with Copy and OK). PromptGate screen-off/wake also verified on the phone. Cloud upload, offline queue, retry and session rows BLOCKED: src/config.ts placeholders and migration 003 not applied live.",
@@ -1244,16 +1244,16 @@ workbook_rels = (
 now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 core = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-  <dc:title>Optimizer Power Mode test plan</dc:title>
-  <dc:creator>Optimizer v7</dc:creator>
-  <cp:lastModifiedBy>Optimizer v7</cp:lastModifiedBy>
+  <dc:title>QuickRecharge Power Mode test plan</dc:title>
+  <dc:creator>QuickRecharge v7</dc:creator>
+  <cp:lastModifiedBy>QuickRecharge v7</cp:lastModifiedBy>
   <dcterms:created xsi:type="dcterms:W3CDTF">{now}</dcterms:created>
   <dcterms:modified xsi:type="dcterms:W3CDTF">{now}</dcterms:modified>
 </cp:coreProperties>"""
 
 app = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">
-  <Application>Optimizer setup</Application>
+  <Application>QuickRecharge setup</Application>
   <DocSecurity>0</DocSecurity>
   <ScaleCrop>false</ScaleCrop>
   <HeadingPairs><vt:vector size="2" baseType="variant"><vt:variant><vt:lpstr>Worksheets</vt:lpstr></vt:variant><vt:variant><vt:i4>6</vt:i4></vt:variant></vt:vector></HeadingPairs>
