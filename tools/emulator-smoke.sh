@@ -22,19 +22,19 @@ adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
 
+SDK="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+
 echo "== install =="
 adb install -r "$APK"
 
 echo "== grant setup permissions =="
-adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+if [ "$SDK" -ge 33 ]; then
+  adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null || true
+fi
 adb shell dumpsys deviceidle whitelist +"$PKG" >/dev/null || true
 adb shell appops set "$PKG" WRITE_SETTINGS allow || true
 adb shell settings put system screen_brightness_mode 0 || true
 adb shell settings put system screen_brightness 120 || true
-adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.blocker.BlockerService"
-adb shell settings put secure accessibility_enabled 1
-sleep 2
-adb shell dumpsys accessibility | grep -q "BlockerService"
 
 echo "== launch =="
 adb shell am start -W -n "$PKG/.MainActivity"
@@ -42,6 +42,22 @@ sleep 4
 PID="$(adb shell pidof "$PKG" | tr -d '\r')"
 test -n "$PID"
 adb shell dumpsys activity activities | grep -q "$PKG/.MainActivity"
+
+echo "== enable accessibility service =="
+for attempt in 1 2 3; do
+  adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.blocker.BlockerService"
+  adb shell settings put secure accessibility_enabled 1
+  sleep 3
+  if adb shell dumpsys accessibility | grep -q "BlockerService"; then break; fi
+  adb shell settings put secure accessibility_enabled 0
+  sleep 1
+done
+if ! adb shell dumpsys accessibility | grep -q "BlockerService"; then
+  echo "FAIL: accessibility service did not bind"
+  adb shell "echo ACC=\$(settings get secure accessibility_enabled) SVC=\$(settings get secure enabled_accessibility_services)"
+  adb shell dumpsys accessibility | head -80
+  exit 1
+fi
 
 echo "== background crash must not open CrashActivity over another app =="
 adb shell am start -W -n com.android.settings/.Settings >/dev/null 2>&1 || \
