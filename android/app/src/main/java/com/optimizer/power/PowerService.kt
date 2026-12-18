@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -301,15 +302,36 @@ class PowerService : Service() {
 
     private fun appendDrainRow(nowSec: Long) {
         val file = drainFile ?: return
-        val line = listOf(
-            nowSec.toString(),
-            sysValue("capacity"),
-            sysValue("charge_counter"),
-            sysValue("current_now"),
-            sysValue("voltage_now"),
-            sysValue("temp"),
-            sysValue("status"),
-        ).joinToString(",") + "\n"
+        val intent = readStickyBattery()
+        val bm = getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+        val levelRaw = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val level = if (levelRaw >= 0 && scale > 0) levelRaw * 100 / scale else 0
+        val cap = try {
+            bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 } ?: level
+        } catch (_: Throwable) {
+            level
+        }
+        val charge = try {
+            bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER) ?: 0
+        } catch (_: Throwable) {
+            0
+        }
+        val current = try {
+            bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: 0
+        } catch (_: Throwable) {
+            0
+        }
+        val voltage = (intent?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) ?: 0) * 1000
+        val temp = intent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
+        val status = when (intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1) {
+            BatteryManager.BATTERY_STATUS_CHARGING -> "Charging"
+            BatteryManager.BATTERY_STATUS_DISCHARGING -> "Discharging"
+            BatteryManager.BATTERY_STATUS_FULL -> "Full"
+            BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Not charging"
+            else -> "Unknown"
+        }
+        val line = "$nowSec,$cap,$charge,$current,$voltage,$temp,$status\n"
         try {
             file.appendText(line)
         } catch (_: Throwable) {
@@ -317,11 +339,17 @@ class PowerService : Service() {
         }
     }
 
-    private fun sysValue(name: String): String {
+    private fun readStickyBattery(): Intent? {
         return try {
-            File("/sys/class/power_supply/battery/$name").readText().trim()
+            val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(null, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                registerReceiver(null, filter)
+            }
         } catch (_: Throwable) {
-            ""
+            null
         }
     }
 
