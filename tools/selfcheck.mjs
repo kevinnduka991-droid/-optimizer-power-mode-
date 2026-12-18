@@ -452,16 +452,26 @@ check('Charging wait uses charger connection, not BatteryStats isCharging', () =
 check('Release builds stay licence-locked until a provider is connected', () => {
   const license = read(`${JAVA}/license/LicenseManager.kt`);
   const gradle = read('android/app/build.gradle');
+  const mainBools = read('android/app/src/main/res/values/bools.xml');
+  const testBools = read('android/app/src/standaloneTest/res/values/bools.xml');
+  const workflow = read('.github/workflows/android-build.yml');
   const ok =
     gradle.includes('buildConfig true') &&
+    gradle.includes('standaloneTest {') &&
+    gradle.includes('matchingFallbacks = ["release"]') &&
+    mainBools.includes('<bool name="license_test_bypass">false</bool>') &&
+    testBools.includes('<bool name="license_test_bypass">true</bool>') &&
     license.includes('BuildConfig.DEBUG') &&
+    license.includes('R.bool.license_test_bypass') &&
     license.includes('"not_connected"') &&
     license.includes('unlocked = false') &&
     license.includes('Payments are not connected') &&
     kotlinModule.includes('LicenseManager.isUnlocked') &&
     kotlinModule.includes('LicenseManager.purchase') &&
-    kotlinModule.includes('LicenseManager.restore');
-  return {ok, detail: 'debug bypass only; provider not connected'};
+    kotlinModule.includes('LicenseManager.restore') &&
+    workflow.includes('assembleStandaloneTest') &&
+    workflow.includes('optimizer-standalone-test-apk');
+  return {ok, detail: 'release locked; standalone test bypass isolated to test variant'};
 });
 
 check('Kotlin unit tests cover the 30% rule, recent window and settings caps', () => {

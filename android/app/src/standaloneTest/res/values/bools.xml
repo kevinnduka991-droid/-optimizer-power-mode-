@@ -1,0 +1,4 @@
+<resources>
+    <!-- Test-only override for the unplugged drain-test APK. Never set in release. -->
+    <bool name="license_test_bypass">true</bool>
+</resources>

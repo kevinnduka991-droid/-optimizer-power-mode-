@@ -128,7 +128,7 @@ Platform limits we accepted:
 - **Migrations:** `supabase/migrations/001_schema.sql`, `002_security_hardening.sql`, `003_v8_unlimited_apps.sql` (run in order).
 - **Source backup:** `source_files` under snapshots `v7` (16 files) and `v5`; run `node tools/backup-source.mjs --label v8` after v8 is stable.
 - **App config:** `src/config.ts` holds the project URL and the publishable key (safe in the app; the database rules are the real protection). Local workspace currently has placeholders so cloud stays off.
-- **Release artifacts:** CI workflow `.github/workflows/android-build.yml` builds debug (`optimizer-debug-apk`, needs Metro) and standalone release (`optimizer-release-apk-standalone`; v8 release is paywall-locked). Latest build is CI run `50272935406`; v7.4 release APK was verified on the Itel A100 and v8 release lock on run `50170570704`.
+- **Release artifacts:** CI workflow `.github/workflows/android-build.yml` builds debug (`optimizer-debug-apk`, needs Metro), standalone release (`optimizer-release-apk-standalone`; v8 release is paywall-locked) and standalone test (`optimizer-standalone-test-apk`, embedded JS + test-only licence bypass for unplugged drain tests; never distribute). Latest code build is CI run `50272935406`; v7.4 release APK was verified on the Itel A100 and v8 release lock on run `50170570704`.
 - **Run it:** unzip, open a terminal in the folder, `node setup.js` (phone plugged in with USB debugging on).
 
 ---

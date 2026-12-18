@@ -92,6 +92,7 @@ Still blocked (Stage 1 exit):
 **Goal:** replace guessed thresholds with measured behaviour.
 
 Work:
+- Build a standalone test APK with embedded JS and a test-only licence bypass so the phone can run unplugged for drain measurements without Metro; release stays paywall-locked.
 - Write a repeatable drain protocol: same phone, same starting level, same apps/network/brightness, one run without Power Mode and one with it.
 - Record levels at fixed intervals; use the on-device samples and the ten-hour log in `optimizer-test-plan.xlsx`.
 - Run at least two pairs so one unusual day does not become the product claim.

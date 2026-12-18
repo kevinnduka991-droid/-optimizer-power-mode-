@@ -1,0 +1,4 @@
+<resources>
+    <!-- Release/default builds keep the licence gate locked. -->
+    <bool name="license_test_bypass">false</bool>
+</resources>

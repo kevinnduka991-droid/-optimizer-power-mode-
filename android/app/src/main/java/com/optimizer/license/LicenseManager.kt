@@ -2,6 +2,7 @@ package com.optimizer.license
 
 import android.content.Context
 import com.optimizer.BuildConfig
+import com.optimizer.R
 import com.optimizer.Store
 
 data class LicenseOutcome(
@@ -69,8 +70,17 @@ data class LicenseState(
 object LicenseManager {
     private val provider: LicenseProvider = UnavailableLicenseProvider
 
+    /**
+     * True only in the standaloneTest build type (src/standaloneTest resource
+     * override). Release ships the main false value, so it stays locked.
+     */
+    private fun isTestBypass(context: Context): Boolean =
+        context.resources.getBoolean(R.bool.license_test_bypass)
+
     fun isUnlocked(context: Context): Boolean =
-        BuildConfig.DEBUG || Store.licenseEntitlement(context).isNotBlank()
+        BuildConfig.DEBUG ||
+            isTestBypass(context) ||
+            Store.licenseEntitlement(context).isNotBlank()
 
     fun state(context: Context, overrideMessage: String? = null): LicenseState {
         val connected = try {
@@ -83,7 +93,7 @@ object LicenseManager {
         } catch (_: Throwable) {
             null
         }
-        if (BuildConfig.DEBUG) {
+        if (BuildConfig.DEBUG || isTestBypass(context)) {
             return LicenseState(
                 unlocked = true,
                 debugBypass = true,
@@ -91,7 +101,11 @@ object LicenseManager {
                 providerConnected = connected,
                 priceLabel = price,
                 message = overrideMessage
-                    ?: "Developer build: licence gate bypassed for testing.",
+                    ?: if (BuildConfig.DEBUG) {
+                        "Developer build: licence gate bypassed for testing."
+                    } else {
+                        "Standalone test build: licence gate bypassed for drain testing."
+                    },
             )
         }
         val localUnlocked = Store.licenseEntitlement(context).isNotBlank()

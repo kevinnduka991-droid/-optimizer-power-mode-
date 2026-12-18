@@ -38,6 +38,14 @@ android {
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
+        standaloneTest {
+            // Internal drain-test build: embeds JS (no Metro needed) and uses
+            // src/standaloneTest/res/values/bools.xml to bypass the licence gate
+            // only for testing. Release keeps the main false value and stays locked.
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+            matchingFallbacks = ["release"]
+        }
     }
 
     buildFeatures {

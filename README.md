@@ -54,6 +54,7 @@ This repo includes `.github/workflows/android-build.yml`. It runs the TypeScript
 2. Open the finished run → **Artifacts** and download:
    - **`optimizer-release-apk-standalone`** — standalone APK (JS bundle embedded, no Metro needed). In v8 this build is **locked by the paywall** until payments are connected; use it to verify the locked state.
    - **`optimizer-debug-apk`** — debug build that loads JS from Metro (`npm start` + `adb reverse tcp:8081 tcp:8081`). The licence gate is bypassed here, so this is the build for phone-testing v8 behaviour. A debug-only network config allows cleartext HTTP to `localhost`/`10.0.2.2` for Metro; release builds keep cleartext disabled.
+   - **`optimizer-standalone-test-apk`** — internal standalone test build for unplugged drain testing: JS is embedded (no Metro needed) and the licence gate is bypassed only in this test variant. Never distribute this APK; release builds keep the locked paywall.
 3. Copy the APK to the phone (USB/Drive/WhatsApp), tap to install, and allow “Install unknown apps”.
 4. Grant the four permissions on the phone (the workflow cannot do adb for you): Accessibility → Optimizer ON (Android 13+: App info → ⋮ → *Allow restricted settings* first), then Allow “Modify system settings”, then Battery → Unrestricted, then Notifications.
 
