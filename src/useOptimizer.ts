@@ -11,6 +11,7 @@ import {Optimizer, OptimizerEvents, isNativeAvailable} from './native/Optimizer'
 import {sync, type SyncState} from './sync/SyncClient';
 import type {
   BatterySample,
+  CrashRecord,
   DeviceInfo,
   DiagnosticEntry,
   LicenseState,
@@ -47,6 +48,7 @@ export interface OptimizerApi {
   license: LicenseState | null;
   samples: BatterySample[];
   diagnostics: DiagnosticEntry[];
+  crashes: CrashRecord[];
   syncState: SyncState | null;
   device: DeviceInfo | null;
   summary: SessionSummary | null;
@@ -55,6 +57,8 @@ export interface OptimizerApi {
   starting: boolean;
   ending: boolean;
   licenseBusy: boolean;
+  deleting: boolean;
+  restartingWatcher: boolean;
   setScreen: (screen: ScreenName) => void;
   refresh: () => Promise<void>;
   requestPermission: (kind: PermissionKind) => Promise<void>;
@@ -65,6 +69,15 @@ export interface OptimizerApi {
   end: () => Promise<void>;
   openDiagnostics: () => void;
   closeDiagnostics: () => void;
+  openPrivacy: () => void;
+  closePrivacy: () => void;
+  openResilience: () => void;
+  closeResilience: () => void;
+  restartWatcher: () => Promise<void>;
+  deleteMyData: () => Promise<void>;
+  refreshCrashes: () => Promise<void>;
+  clearCrashes: () => Promise<void>;
+  setCrashReportsOptIn: (enabled: boolean) => Promise<void>;
   sendLog: () => Promise<void>;
   clearLog: () => Promise<void>;
   retrySync: () => Promise<void>;
@@ -82,6 +95,7 @@ export function useOptimizer(): OptimizerApi {
   const [license, setLicense] = useState<LicenseState | null>(null);
   const [samples, setSamples] = useState<BatterySample[]>([]);
   const [diagnostics, setDiagnostics] = useState<DiagnosticEntry[]>([]);
+  const [crashes, setCrashes] = useState<CrashRecord[]>([]);
   const [syncState, setSyncState] = useState<SyncState | null>(null);
   const [device, setDevice] = useState<DeviceInfo | null>(null);
   const [summary, setSummary] = useState<SessionSummary | null>(null);
@@ -90,9 +104,12 @@ export function useOptimizer(): OptimizerApi {
   const [starting, setStarting] = useState(false);
   const [ending, setEnding] = useState(false);
   const [licenseBusy, setLicenseBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [restartingWatcher, setRestartingWatcher] = useState(false);
 
   const screenRef = useRef<ScreenName>('boot');
   const diagOriginRef = useRef<ScreenName>('setup');
+  const overlayOriginRef = useRef<ScreenName>('setup');
   const licenseRef = useRef<LicenseState | null>(null);
   const guideDismissedRef = useRef(false);
   const lastSampleAtRef = useRef(0);
@@ -142,6 +159,20 @@ export function useOptimizer(): OptimizerApi {
       }
     } catch {
       // The log screen shows the last good snapshot.
+    }
+  }, []);
+
+  const refreshCrashes = useCallback(async () => {
+    if (!isNativeAvailable) {
+      return;
+    }
+    try {
+      const list = await Optimizer.getCrashes();
+      if (mountedRef.current) {
+        setCrashes(list.slice(-5));
+      }
+    } catch {
+      // Keep the last good snapshot.
     }
   }, []);
 
@@ -208,22 +239,25 @@ export function useOptimizer(): OptimizerApi {
     void refreshSyncState();
   }, [refreshSyncState, setScreen, trackSession]);
 
-  const bootstrap = useCallback(async () => {
+  const bootstrap = useCallback(async (withSync = true) => {
     if (!isNativeAvailable) {
       setScreen('unsupported');
       return;
     }
     try {
-      const [nextStatus, nextLicense, guideDismissedRaw] = await Promise.all([
-        Optimizer.getStatus(),
-        Optimizer.getLicenseState(),
-        AsyncStorage.getItem(GUIDE_DISMISSED_KEY),
-      ]);
+      const [nextStatus, nextLicense, guideDismissedRaw, crashList] =
+        await Promise.all([
+          Optimizer.getStatus(),
+          Optimizer.getLicenseState(),
+          AsyncStorage.getItem(GUIDE_DISMISSED_KEY),
+          Optimizer.getCrashes().catch(() => [] as CrashRecord[]),
+        ]);
       if (!mountedRef.current) {
         return;
       }
       applyLicense(nextLicense);
       setStatus(nextStatus);
+      setCrashes(crashList.slice(-5));
       trackSession(nextStatus);
       guideDismissedRef.current = guideDismissedRaw === '1';
 
@@ -258,7 +292,9 @@ export function useOptimizer(): OptimizerApi {
         setSyncState(state);
         setDevice(info);
       }
-      void sync.init();
+      if (withSync) {
+        void sync.init();
+      }
     } catch (err) {
       if (mountedRef.current) {
         setError(friendly(err));
@@ -499,8 +535,156 @@ export function useOptimizer(): OptimizerApi {
     diagOriginRef.current = screenRef.current;
     setScreen('diagnostics');
     void refreshDiagnostics();
+    void refreshCrashes();
+    void refreshSyncState();
+  }, [refreshCrashes, refreshDiagnostics, refreshSyncState, setScreen]);
+
+  const openPrivacy = useCallback(() => {
+    overlayOriginRef.current = screenRef.current;
+    setScreen('privacy');
+    void refreshDiagnostics();
+    void refreshCrashes();
+    void refreshSyncState();
+  }, [refreshCrashes, refreshDiagnostics, refreshSyncState, setScreen]);
+
+  const openResilience = useCallback(() => {
+    overlayOriginRef.current = screenRef.current;
+    setScreen('resilience');
+    void refreshDiagnostics();
     void refreshSyncState();
   }, [refreshDiagnostics, refreshSyncState, setScreen]);
+
+  const closeOverlay = useCallback(() => {
+    const origin = overlayOriginRef.current;
+    if (origin === 'diagnostics') {
+      setScreen('diagnostics');
+    } else if (origin === 'active' && status?.active) {
+      setScreen('active');
+    } else if (origin === 'guide') {
+      setScreen('guide');
+    } else if (origin === 'privacy') {
+      setScreen('privacy');
+    } else if (origin === 'resilience') {
+      setScreen('resilience');
+    } else if (origin === 'paywall' && !licenseRef.current?.unlocked) {
+      setScreen('paywall');
+    } else {
+      setScreen('setup');
+    }
+  }, [setScreen, status?.active]);
+
+  const closePrivacy = useCallback(() => closeOverlay(), [closeOverlay]);
+  const closeResilience = useCallback(() => closeOverlay(), [closeOverlay]);
+
+  const restartWatcher = useCallback(async () => {
+    if (restartingWatcher) {
+      return;
+    }
+    setRestartingWatcher(true);
+    try {
+      const next = await Optimizer.restartWatcher();
+      if (mountedRef.current) {
+        setStatus(next);
+        setNotice('Watcher restarted. It checks the battery every minute.');
+      }
+      // The tick runs on the main thread just after the command; refresh
+      // once so the stale banner clears without waiting for the next frame.
+      setTimeout(() => {
+        void refresh();
+      }, 900);
+      void refreshDiagnostics();
+    } catch (err) {
+      setError(friendly(err));
+    } finally {
+      if (mountedRef.current) {
+        setRestartingWatcher(false);
+      }
+    }
+  }, [refresh, refreshDiagnostics, restartingWatcher]);
+
+  const clearCrashes = useCallback(async () => {
+    try {
+      await Optimizer.clearCrashes();
+      if (mountedRef.current) {
+        setCrashes([]);
+      }
+      void refreshDiagnostics();
+    } catch (err) {
+      setError(friendly(err));
+    }
+  }, [refreshDiagnostics]);
+
+  const setCrashReportsOptIn = useCallback(
+    async (enabled: boolean) => {
+      try {
+        await Optimizer.setCrashReportsOptIn(enabled);
+        const next = await Optimizer.getStatus();
+        if (mountedRef.current) {
+          setStatus(next);
+        }
+        void refreshDiagnostics();
+        if (enabled && isCloudConfigured()) {
+          await sync.sendDiagnostics(sync.currentSessionId() ?? undefined);
+          await sync.flush();
+          await refreshSyncState();
+          setNotice('Crash reports on. Crash type events will upload with logs.');
+        } else {
+          setNotice(
+            enabled
+              ? 'Crash reports on. Only crash type and count are shared.'
+              : 'Crash reports off. Existing logs are unchanged until you clear them.',
+          );
+        }
+      } catch (err) {
+        setError(friendly(err));
+      }
+    },
+    [refreshDiagnostics, refreshSyncState],
+  );
+
+  const deleteMyData = useCallback(async () => {
+    if (deleting) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      let cloudMessage = '';
+      try {
+        const cloud = await sync.deleteCloudData();
+        if (cloud.attempted) {
+          cloudMessage = cloud.ok
+            ? ' Cloud rows deleted.'
+            : ` ${cloud.message}`;
+        }
+      } catch {
+        // Local delete still proceeds.
+      }
+      await Optimizer.deleteMyData();
+      try {
+        await AsyncStorage.clear();
+      } catch {
+        // Native prefs were already wiped.
+      }
+      await sync.resetLocal();
+      if (mountedRef.current) {
+        setSamples([]);
+        setDiagnostics([]);
+        setCrashes([]);
+        setSummary(null);
+        syncedStartRef.current = null;
+        lastSampleAtRef.current = 0;
+        setNotice(`All on-device data deleted.${cloudMessage}`);
+      }
+      await bootstrap(false);
+      void refreshSyncState();
+    } catch (err) {
+      setError(friendly(err));
+    } finally {
+      if (mountedRef.current) {
+        setDeleting(false);
+      }
+    }
+  }, [bootstrap, deleting, refreshSyncState]);
 
   const closeDiagnostics = useCallback(() => {
     const origin = diagOriginRef.current;
@@ -521,10 +705,24 @@ export function useOptimizer(): OptimizerApi {
     try {
       const entries = await Optimizer.getDiagnostics();
       setDiagnostics(entries.slice(-200));
+      const localCrashes = (await Optimizer.getCrashes()).slice(-5);
+      setCrashes(localCrashes);
       if (!isCloudConfigured()) {
         await Share.share({
           title: 'Optimizer diagnostics',
-          message: JSON.stringify(entries.slice(-80), null, 2),
+          message: JSON.stringify(
+            {
+              events: entries.slice(-80),
+              crashes: localCrashes.map(crash => ({
+                at: crash.at,
+                kind: crash.kind,
+                message: crash.message,
+                stack: crash.stack.slice(0, 1500),
+              })),
+            },
+            null,
+            2,
+          ),
         });
         setNotice('Cloud sync is off, so the log was opened for sharing.');
         return;
@@ -624,6 +822,7 @@ export function useOptimizer(): OptimizerApi {
     license,
     samples,
     diagnostics,
+    crashes,
     syncState,
     device,
     summary,
@@ -632,6 +831,8 @@ export function useOptimizer(): OptimizerApi {
     starting,
     ending,
     licenseBusy,
+    deleting,
+    restartingWatcher,
     setScreen,
     refresh,
     requestPermission,
@@ -642,6 +843,15 @@ export function useOptimizer(): OptimizerApi {
     end,
     openDiagnostics,
     closeDiagnostics,
+    openPrivacy,
+    closePrivacy,
+    openResilience,
+    closeResilience,
+    restartWatcher,
+    deleteMyData,
+    refreshCrashes,
+    clearCrashes,
+    setCrashReportsOptIn,
     sendLog,
     clearLog,
     retrySync,

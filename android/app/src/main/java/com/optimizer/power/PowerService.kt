@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -79,6 +80,10 @@ class PowerService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_END_SESSION) {
+            endFromNotification()
+            return START_STICKY
+        }
         if (!AutoStartController.shouldRun(this)) {
             stopSelf()
             return START_NOT_STICKY
@@ -108,6 +113,7 @@ class PowerService : Service() {
                         reading?.first ?: 0,
                         "Power Mode",
                         "${formatMinutes(remaining)} left • tap to open",
+                        endAction = true,
                     ),
                 )
             }
@@ -141,6 +147,7 @@ class PowerService : Service() {
             stopSelf()
             return
         }
+        Store.noteWatcherTick(this)
         val reading = readBattery()
         if (reading == null) {
             notify(
@@ -230,9 +237,48 @@ class PowerService : Service() {
                 level,
                 if (remaining <= 0) "Target reached" else "${formatMinutes(remaining)} left",
                 "Battery $level% • ${decision.level.name} • tap to open",
+                endAction = true,
             ),
         )
         EventBus.emit("optimizerStatus")
+    }
+
+    /** End button on the ongoing notification. Restores settings at once. */
+    private fun endFromNotification() {
+        try {
+            val reading = readBattery()
+            val level = reading?.first
+            if (reading != null) {
+                Store.addSample(this, reading.first, reading.second)
+            }
+            if (Store.isActive(this)) {
+                // Same rule as ending in the app: at/below 30% stays paused
+                // until the battery charges above 30%.
+                Store.setAutoSuppressed(
+                    this,
+                    level == null || level <= AutoStartPolicy.LEVEL,
+                )
+                Store.endSession(this)
+                PowerController.restore(this)
+                Diag.record(this, "session_ended_notification")
+            }
+            AutoStartController.sync(this)
+            if (isRunning) {
+                val fresh = readBattery()
+                if (fresh != null) {
+                    notify(
+                        buildNotification(
+                            fresh.first,
+                            autoTitle(fresh.first, fresh.second),
+                            autoText(fresh.first, fresh.second),
+                        ),
+                    )
+                }
+            }
+            EventBus.emit("optimizerStatus")
+        } catch (_: Throwable) {
+            Diag.record(this, "session_end_failed")
+        }
     }
 
     private fun startAutoSession(level: Int, charging: Boolean): SessionState? {
@@ -301,7 +347,12 @@ class PowerService : Service() {
         return if (hours > 0) "${hours}h ${minutes.toString().padStart(2, '0')}m" else "${minutes}m"
     }
 
-    private fun buildNotification(level: Int, title: String, text: String): Notification {
+    private fun buildNotification(
+        level: Int,
+        title: String,
+        text: String,
+        endAction: Boolean = false,
+    ): Notification {
         val open = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
@@ -316,6 +367,22 @@ class PowerService : Service() {
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
+        }
+        if (endAction) {
+            val endIntent = Intent(this, PowerService::class.java).setAction(ACTION_END_SESSION)
+            val endPending = PendingIntent.getService(
+                this,
+                1,
+                endIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            builder.addAction(
+                Notification.Action.Builder(
+                    Icon.createWithResource(this, R.drawable.ic_stat_power),
+                    "End",
+                    endPending,
+                ).build(),
+            )
         }
         return builder
             .setContentTitle(title)
@@ -366,6 +433,7 @@ class PowerService : Service() {
     companion object {
         private const val CHANNEL_ID = "optimizer_power_mode"
         private const val NOTIFICATION_ID = 7701
+        const val ACTION_END_SESSION = "com.optimizer.action.END_SESSION"
 
         @Volatile
         var isRunning: Boolean = false
@@ -381,6 +449,19 @@ class PowerService : Service() {
 
         fun stop(context: Context) {
             context.stopService(Intent(context, PowerService::class.java))
+        }
+
+        /** Stop and start the foreground watcher again (manual recovery). */
+        fun restart(context: Context) {
+            try {
+                // Starting an already-running service re-delivers
+                // onStartCommand, which refreshes the notification and
+                // re-posts the tick without destroying (and restoring
+                // settings under) an active session.
+                start(context)
+            } catch (_: Throwable) {
+                Diag.record(context, "watcher_restart_failed")
+            }
         }
 
         /** Ask the running watcher to refresh its notification immediately. */

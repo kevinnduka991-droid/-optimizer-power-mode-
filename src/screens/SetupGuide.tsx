@@ -20,6 +20,8 @@ interface Props {
   onContinue: () => void;
   onSkipLimited: () => void;
   onDiagnostics: () => void;
+  onOpenPrivacy: () => void;
+  onOpenResilience: () => void;
 }
 
 interface Step {
@@ -102,6 +104,8 @@ export function SetupGuide({
   onContinue,
   onSkipLimited,
   onDiagnostics,
+  onOpenPrivacy,
+  onOpenResilience,
 }: Props) {
   const doneCount = STEPS.filter(step => permissionOn(status, step.field)).length;
   const allDone = doneCount === STEPS.length;
@@ -287,9 +291,17 @@ export function SetupGuide({
           Optimizer never reads screen content and never records app names in
           diagnostics or cloud sync.
         </Text>
-        <Pressable onPress={onDiagnostics} accessibilityRole="button">
-          <Text style={styles.link}>Diagnostics →</Text>
-        </Pressable>
+        <View style={styles.footerLinks}>
+          <Pressable onPress={onDiagnostics} accessibilityRole="button">
+            <Text style={styles.link}>Diagnostics →</Text>
+          </Pressable>
+          <Pressable onPress={onOpenResilience} accessibilityRole="button">
+            <Text style={styles.link}>Keep alive →</Text>
+          </Pressable>
+          <Pressable onPress={onOpenPrivacy} accessibilityRole="button">
+            <Text style={styles.link}>Privacy →</Text>
+          </Pressable>
+        </View>
       </View>
     </ScrollView>
   );
@@ -722,6 +734,14 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     alignItems: 'center',
   },
+  footerLinks: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 20,
+    rowGap: 8,
+    marginTop: 16,
+  },
   privacy: {
     ...type.small,
     fontSize: 11.5,
@@ -735,7 +755,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 1,
     color: colors.lime,
-    marginTop: 16,
     textTransform: 'uppercase',
   },
   pressed: {

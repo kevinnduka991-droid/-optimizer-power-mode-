@@ -11,7 +11,9 @@ import {Banner} from './components/Banner';
 import {ActiveScreen} from './screens/ActiveScreen';
 import {BootScreen, UnsupportedScreen} from './screens/BootScreen';
 import {DiagnosticsScreen} from './screens/DiagnosticsScreen';
+import {ResilienceScreen} from './screens/ResilienceScreen';
 import {PaywallScreen} from './screens/PaywallScreen';
+import {PrivacyScreen} from './screens/PrivacyScreen';
 import {SetupGuide} from './screens/SetupGuide';
 import {SetupScreen} from './screens/SetupScreen';
 import {SummaryScreen} from './screens/SummaryScreen';
@@ -26,6 +28,7 @@ export default function App() {
     license,
     samples,
     diagnostics,
+    crashes,
     syncState,
     device,
     summary,
@@ -34,6 +37,8 @@ export default function App() {
     starting,
     ending,
     licenseBusy,
+    deleting,
+    restartingWatcher,
     setScreen,
     refresh,
     requestPermission,
@@ -44,6 +49,13 @@ export default function App() {
     end,
     openDiagnostics,
     closeDiagnostics,
+    openPrivacy,
+    closePrivacy,
+    openResilience,
+    closeResilience,
+    restartWatcher,
+    deleteMyData,
+    setCrashReportsOptIn,
     sendLog,
     clearLog,
     retrySync,
@@ -63,6 +75,14 @@ export default function App() {
       }
       return false;
     }
+    if (screen === 'privacy') {
+      closePrivacy();
+      return true;
+    }
+    if (screen === 'resilience') {
+      closeResilience();
+      return true;
+    }
     if (screen === 'diagnostics') {
       closeDiagnostics();
       return true;
@@ -72,7 +92,15 @@ export default function App() {
       return true;
     }
     return false;
-  }, [closeDiagnostics, closePaywall, finishSummary, license?.unlocked, screen]);
+  }, [
+    closeDiagnostics,
+    closePaywall,
+    closePrivacy,
+    closeResilience,
+    finishSummary,
+    license?.unlocked,
+    screen,
+  ]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', handleBack);
@@ -118,6 +146,33 @@ export default function App() {
         onContinue={() => setScreen('setup')}
         onSkipLimited={() => void dismissGuide()}
         onDiagnostics={openDiagnostics}
+        onOpenPrivacy={openPrivacy}
+        onOpenResilience={openResilience}
+      />
+    );
+  } else if (screen === 'privacy') {
+    body = (
+      <PrivacyScreen
+        status={status}
+        diagnostics={diagnostics}
+        crashes={crashes}
+        syncState={syncState}
+        deleting={deleting}
+        onBack={closePrivacy}
+        onDelete={deleteMyData}
+      />
+    );
+  } else if (screen === 'resilience') {
+    body = (
+      <ResilienceScreen
+        status={status}
+        device={device}
+        license={license}
+        restarting={restartingWatcher}
+        onBack={closeResilience}
+        onOpenAppInfo={() => void openAppInfo()}
+        onOpenBatterySettings={() => void requestPermission('battery')}
+        onRestartWatcher={() => void restartWatcher()}
       />
     );
   } else if (screen === 'diagnostics') {
@@ -125,6 +180,7 @@ export default function App() {
       <DiagnosticsScreen
         status={status}
         diagnostics={diagnostics}
+        crashes={crashes}
         syncState={syncState}
         device={device}
         license={license}
@@ -132,6 +188,10 @@ export default function App() {
         onSend={sendLog}
         onClear={clearLog}
         onRetrySync={retrySync}
+        onOpenPrivacy={openPrivacy}
+        onOpenResilience={openResilience}
+        onRestartWatcher={restartWatcher}
+        onSetCrashOptIn={setCrashReportsOptIn}
       />
     );
   } else if (screen === 'summary' && summary) {
@@ -146,6 +206,8 @@ export default function App() {
         onDiagnostics={openDiagnostics}
         onOpenGuide={() => setScreen('guide')}
         onOpenPaywall={openPaywall}
+        onOpenPrivacy={openPrivacy}
+        onOpenResilience={openResilience}
       />
     );
   }

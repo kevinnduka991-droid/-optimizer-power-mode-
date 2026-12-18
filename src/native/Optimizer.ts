@@ -1,6 +1,7 @@
 import {NativeEventEmitter, NativeModules} from 'react-native';
 import type {
   BatterySample,
+  CrashRecord,
   DeviceInfo,
   DiagnosticEntry,
   LicenseState,
@@ -29,6 +30,11 @@ interface OptimizerNativeModule {
   openNotificationSettings(): Promise<{ok: boolean}>;
   requestNotificationPermission(): Promise<{ok: boolean}>;
   refreshNotificationsSetting(): Promise<{ok: boolean}>;
+  restartWatcher(): Promise<OptimizerStatus>;
+  deleteMyData(): Promise<{ok: boolean}>;
+  getCrashes(): Promise<CrashRecord[]>;
+  clearCrashes(): Promise<{ok: boolean}>;
+  setCrashReportsOptIn(enabled: boolean): Promise<{ok: boolean; enabled: boolean}>;
 }
 
 const native = NativeModules.Optimizer as
@@ -73,6 +79,9 @@ function normaliseStatus(raw: Partial<OptimizerStatus>): OptimizerStatus {
     ),
     autoStartSuppressed: raw.autoStartSuppressed ?? false,
     watcherRunning: raw.watcherRunning ?? false,
+    watcherPaused: raw.watcherPaused ?? false,
+    watcherLastTick: Math.max(0, Number(raw.watcherLastTick) || 0),
+    crashReportsOptIn: Boolean(raw.crashReportsOptIn),
     blockedCount: raw.blockedCount ?? 0,
     trimmedCount: raw.trimmedCount ?? 0,
     policy: raw.policy ?? {
@@ -196,5 +205,34 @@ export const Optimizer = {
 
   async refreshNotificationsSetting(): Promise<void> {
     await requireNative().refreshNotificationsSetting();
+  },
+
+  async restartWatcher(): Promise<OptimizerStatus> {
+    return normaliseStatus(await requireNative().restartWatcher());
+  },
+
+  async deleteMyData(): Promise<boolean> {
+    const result = await requireNative().deleteMyData();
+    return Boolean(result?.ok);
+  },
+
+  async getCrashes(): Promise<CrashRecord[]> {
+    const raw = await requireNative().getCrashes();
+    return (raw ?? []).map(crash => ({
+      id: String(crash.id ?? ''),
+      at: Number(crash.at) || Date.now(),
+      kind: String(crash.kind ?? 'Crash').slice(0, 80),
+      message: String(crash.message ?? '').slice(0, 300),
+      stack: String(crash.stack ?? '').slice(0, 4000),
+    }));
+  },
+
+  async clearCrashes(): Promise<void> {
+    await requireNative().clearCrashes();
+  },
+
+  async setCrashReportsOptIn(enabled: boolean): Promise<boolean> {
+    const result = await requireNative().setCrashReportsOptIn(Boolean(enabled));
+    return Boolean(result?.enabled);
   },
 };

@@ -10,6 +10,7 @@ import {
   TARGET_MINUTES,
 } from '../config';
 import {formatDuration} from '../format';
+import {watcherStale} from '../health';
 import {colors, mono, type} from '../theme';
 import type {LicenseState, OptimizerStatus} from '../types';
 
@@ -21,6 +22,8 @@ interface Props {
   onDiagnostics: () => void;
   onOpenGuide: () => void;
   onOpenPaywall: () => void;
+  onOpenPrivacy: () => void;
+  onOpenResilience: () => void;
 }
 
 const DOT_COUNT = 30;
@@ -49,8 +52,11 @@ export function SetupScreen({
   onDiagnostics,
   onOpenGuide,
   onOpenPaywall,
+  onOpenPrivacy,
+  onOpenResilience,
 }: Props) {
   const permissions = status?.permissions;
+  const staleWatcher = watcherStale(status);
   const values: Record<string, boolean> = {
     accessibility: permissions?.accessibility ?? false,
     writeSettings: permissions?.writeSettings ?? false,
@@ -67,22 +73,26 @@ export function SetupScreen({
     Boolean(license?.unlocked) &&
     !starting;
 
-  const autoStartTitle = !status?.permissions.accessibility
-    ? 'Blocker off — watcher stopped'
-    : status?.autoStartSuppressed
-      ? 'Auto-start paused'
-      : status?.charging && (status?.batteryLevel ?? 100) <= AUTO_START_LEVEL
-        ? 'Charging — waiting'
-        : status?.watcherRunning
-          ? 'Armed for 30%'
-          : 'Starting watcher…';
-  const autoStartBody = !status?.permissions.accessibility
-    ? 'Turn on the app blocker in guided setup so the 30% watcher can run.'
-    : status?.autoStartSuppressed
-      ? 'You ended Power Mode at or below 30%. Charge above 30% to re-arm auto-start, or start manually.'
-      : status?.charging
-        ? 'Auto-start waits until the charger is unplugged. Above 30% it stays armed for the drop to 30%.'
-        : 'Power Mode starts itself when the battery reaches 30% — never above. The ongoing notification keeps the watcher alive.';
+  const autoStartTitle = status?.watcherPaused
+    ? 'Watcher paused'
+    : !status?.permissions.accessibility
+      ? 'Blocker off — watcher stopped'
+      : status?.autoStartSuppressed
+        ? 'Auto-start paused'
+        : status?.charging && (status?.batteryLevel ?? 100) <= AUTO_START_LEVEL
+          ? 'Charging — waiting'
+          : status?.watcherRunning
+            ? 'Armed for 30%'
+            : 'Starting watcher…';
+  const autoStartBody = status?.watcherPaused
+    ? 'Your data was deleted. Start Power Mode manually or open Keep alive to restart the 30% watcher.'
+    : !status?.permissions.accessibility
+      ? 'Turn on the app blocker in guided setup so the 30% watcher can run.'
+      : status?.autoStartSuppressed
+        ? 'You ended Power Mode at or below 30%. Charge above 30% to re-arm auto-start, or start manually.'
+        : status?.charging
+          ? 'Auto-start waits until the charger is unplugged. Above 30% it stays armed for the drop to 30%.'
+          : 'Power Mode starts itself when the battery reaches 30% — never above. The ongoing notification keeps the watcher alive.';
   const recentCount = status?.recentAppCount ?? 0;
 
   return (
@@ -165,7 +175,11 @@ export function SetupScreen({
       <Panel
         title="Auto-start"
         right={`${status?.batteryLevel ?? '—'}% NOW`}
-        accent={status?.autoStartSuppressed ? colors.orange : colors.lime}>
+        accent={
+          status?.autoStartSuppressed || status?.watcherPaused
+            ? colors.orange
+            : colors.lime
+        }>
         <View style={styles.autoTop}>
           <Text style={styles.autoValue}>{AUTO_START_LEVEL}%</Text>
           <View style={styles.autoText}>
@@ -196,6 +210,19 @@ export function SetupScreen({
             ok={Boolean(license?.unlocked)}
           />
         </View>
+        {staleWatcher ? (
+          <Pressable
+            onPress={onOpenResilience}
+            accessibilityRole="button"
+            style={styles.staleBanner}>
+            <View style={styles.staleDot} />
+            <Text style={styles.staleText}>
+              Watcher has not ticked recently. A battery manager may have
+              frozen it.
+            </Text>
+            <Text style={styles.staleAction}>FIX</Text>
+          </Pressable>
+        ) : null}
       </Panel>
 
       <Panel title="How apps are governed" right="AUTOMATIC">
@@ -261,6 +288,12 @@ export function SetupScreen({
           measurably longer and steers toward the target.
         </Text>
         <View style={styles.footerLinks}>
+          <Pressable onPress={onOpenResilience} accessibilityRole="button">
+            <Text style={styles.link}>Keep alive →</Text>
+          </Pressable>
+          <Pressable onPress={onOpenPrivacy} accessibilityRole="button">
+            <Text style={styles.link}>Privacy →</Text>
+          </Pressable>
           <Pressable onPress={onDiagnostics} accessibilityRole="button">
             <Text style={styles.link}>Diagnostics →</Text>
           </Pressable>
@@ -538,8 +571,40 @@ const styles = StyleSheet.create({
   },
   footerLinks: {
     flexDirection: 'row',
-    gap: 26,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 18,
+    rowGap: 12,
     marginTop: 16,
+    paddingHorizontal: 10,
+  },
+  staleBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
+    gap: 8,
+  },
+  staleDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.orange,
+  },
+  staleText: {
+    flex: 1,
+    fontSize: 11,
+    lineHeight: 15,
+    color: colors.orange,
+  },
+  staleAction: {
+    fontFamily: mono,
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.orange,
+    letterSpacing: 0.8,
   },
   link: {
     fontFamily: mono,

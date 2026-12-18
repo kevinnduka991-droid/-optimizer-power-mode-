@@ -328,8 +328,9 @@ class BlockerService : AccessibilityService() {
         card.addView(title, titleParams)
 
         val body = TextView(this).apply {
-            text = "Not used in the last ${UsagePolicy.WINDOW_MINUTES} minutes.\n" +
-                "Allow it for the next ${UsagePolicy.WINDOW_MINUTES} minutes, or keep it optimised?"
+            text = "Not opened in the last ${UsagePolicy.WINDOW_MINUTES} minutes.\n" +
+                "Allow lets it open for ${UsagePolicy.WINDOW_MINUTES} minutes.\n" +
+                "Keep optimised sends it Home to save battery."
             setTextColor(Color.parseColor("#C5CCBC"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             gravity = Gravity.CENTER
@@ -343,6 +344,7 @@ class BlockerService : AccessibilityService() {
 
         val allow = TextView(this).apply {
             text = "ALLOW FOR ${UsagePolicy.WINDOW_MINUTES} MIN"
+            contentDescription = "Allow for ${UsagePolicy.WINDOW_MINUTES} minutes"
             setTextColor(Color.parseColor("#070907"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
@@ -365,6 +367,7 @@ class BlockerService : AccessibilityService() {
 
         val deny = TextView(this).apply {
             text = "KEEP OPTIMISED"
+            contentDescription = "Keep optimised, send Home"
             setTextColor(Color.parseColor("#FF6B2C"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
@@ -387,7 +390,7 @@ class BlockerService : AccessibilityService() {
         card.addView(deny, denyParams)
 
         val note = TextView(this).apply {
-            text = "Unused apps are kept optimised to save battery."
+            text = "Reopen the app anytime to Allow. It asks again after ${UsagePolicy.WINDOW_MINUTES} minutes of rest."
             setTextColor(Color.parseColor("#858D7C"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             gravity = Gravity.CENTER

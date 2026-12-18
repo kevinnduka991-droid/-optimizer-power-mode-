@@ -13,6 +13,14 @@ data class DiagEntry(
     val count: Int,
 )
 
+data class CrashRecord(
+    val id: String,
+    val at: Long,
+    val kind: String,
+    val message: String,
+    val stack: String,
+)
+
 /**
  * Diagnostic log. Deliberately limited to event names and counts. It is not
  * possible to pass an app package name through this class by design: callers
@@ -101,19 +109,75 @@ object Diag {
     }
 
     private const val LAST_CRASH_KEY = "last_crash"
+    private const val CRASHES_KEY = "crash_log"
+    private const val MAX_CRASHES = 5
 
     fun recordCrash(context: Context, error: Throwable) {
         try {
+            val now = System.currentTimeMillis()
+            val kind = error.javaClass.simpleName.ifEmpty { "Throwable" }.take(80)
             val msg = (error.javaClass.name + ": " + (error.message ?: "")).take(300)
             val stack = Log.getStackTraceString(error).take(4000)
+            val entry = JSONObject()
+                .put("id", UUID.randomUUID().toString())
+                .put("at", now)
+                .put("kind", kind)
+                .put("message", msg)
+                .put("stack", stack)
+            val ring = readCrashes(context)
+            ring.put(entry)
+            while (ring.length() > MAX_CRASHES) {
+                ring.remove(0)
+            }
             val payload = JSONObject()
-                .put("at", System.currentTimeMillis())
+                .put("at", now)
                 .put("message", msg)
                 .put("stack", stack)
                 .toString()
-            prefs(context).edit().putString(LAST_CRASH_KEY, payload).apply()
-            record(context, "crash:${error.javaClass.simpleName.lowercase()}")
+            prefs(context).edit()
+                .putString(CRASHES_KEY, ring.toString())
+                .putString(LAST_CRASH_KEY, payload)
+                .apply()
+            // Upload-eligible diagnostic events are only recorded after the
+            // user opts in. The full crash text always stays on the phone.
+            if (Store.crashReportsOptIn(context)) {
+                record(context, "crash:${kind.lowercase()}")
+            }
         } catch (_: Throwable) {
+        }
+    }
+
+    fun crashes(context: Context): List<CrashRecord> {
+        val ring = readCrashes(context)
+        val out = ArrayList<CrashRecord>(ring.length())
+        for (i in 0 until ring.length()) {
+            val item = ring.optJSONObject(i) ?: continue
+            out.add(
+                CrashRecord(
+                    id = item.optString("id").ifEmpty { UUID.randomUUID().toString() },
+                    at = item.optLong("at"),
+                    kind = item.optString("kind").take(80),
+                    message = item.optString("message").take(300),
+                    stack = item.optString("stack").take(4000),
+                ),
+            )
+        }
+        return out
+    }
+
+    fun clearCrashes(context: Context) {
+        try {
+            prefs(context).edit().remove(CRASHES_KEY).remove(LAST_CRASH_KEY).apply()
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun readCrashes(context: Context): JSONArray {
+        val raw = prefs(context).getString(CRASHES_KEY, null) ?: return JSONArray()
+        return try {
+            JSONArray(raw)
+        } catch (_: Throwable) {
+            JSONArray()
         }
     }
 

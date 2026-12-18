@@ -112,6 +112,7 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
                 promise.resolve(statusMap())
                 return
             }
+            Store.setWatcherPaused(reactContext, false)
             if (!LicenseManager.isUnlocked(reactContext)) {
                 Diag.record(reactContext, "session_start_locked")
                 promise.reject(
@@ -333,6 +334,120 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
     }
 
     @ReactMethod
+    fun restartWatcher(promise: Promise) {
+        try {
+            Diag.record(reactContext, "watcher_restart_requested")
+            Store.setWatcherPaused(reactContext, false)
+            if (AutoStartController.shouldRun(reactContext)) {
+                PowerService.restart(reactContext)
+            } else {
+                AutoStartController.sync(reactContext)
+            }
+            promise.resolve(statusMap())
+        } catch (t: Throwable) {
+            Diag.record(reactContext, "watcher_restart_failed")
+            promise.reject("watcher_restart_failed", t.message, t)
+        }
+    }
+
+    /**
+     * Deletes all data this app stores. Stops the watcher, restores the
+     * user's display settings first, then wipes state, diagnostics and
+     * crash records. The purchase entitlement is kept (proof of payment).
+     * JS clears AsyncStorage (usage-independent queue/auth keys) too.
+     */
+    @ReactMethod
+    fun deleteMyData(promise: Promise) {
+        try {
+            // Keep the watcher off even though the licence and accessibility
+            // permission survive; the user re-arms it by starting a session
+            // or tapping Restart watcher.
+            Store.setWatcherPaused(reactContext, true)
+            try {
+                PowerService.stop(reactContext)
+            } catch (_: Throwable) {
+                Diag.record(reactContext, "delete_stop_failed")
+            }
+            try {
+                PowerController.restore(reactContext)
+            } catch (_: Throwable) {
+                Diag.record(reactContext, "delete_restore_failed")
+            }
+            Store.wipeAll(reactContext)
+            Store.setWatcherPaused(reactContext, true)
+            Diag.clear(reactContext)
+            Diag.clearCrashes(reactContext)
+            EventBus.emit("optimizerStatus")
+            promise.resolve(
+                Arguments.createMap().apply { putBoolean("ok", true) },
+            )
+        } catch (t: Throwable) {
+            promise.reject("delete_failed", t.message, t)
+        }
+    }
+
+    @ReactMethod
+    fun getCrashes(promise: Promise) {
+        try {
+            val array = Arguments.createArray()
+            for (crash in Diag.crashes(reactContext)) {
+                array.pushMap(
+                    Arguments.createMap().apply {
+                        putString("id", crash.id)
+                        putDouble("at", crash.at.toDouble())
+                        putString("kind", crash.kind)
+                        putString("message", crash.message)
+                        putString("stack", crash.stack)
+                    },
+                )
+            }
+            promise.resolve(array)
+        } catch (t: Throwable) {
+            promise.reject("crash_read_failed", t.message, t)
+        }
+    }
+
+    @ReactMethod
+    fun clearCrashes(promise: Promise) {
+        try {
+            Diag.clearCrashes(reactContext)
+            promise.resolve(
+                Arguments.createMap().apply { putBoolean("ok", true) },
+            )
+        } catch (t: Throwable) {
+            promise.reject("crash_clear_failed", t.message, t)
+        }
+    }
+
+    @ReactMethod
+    fun setCrashReportsOptIn(enabled: Boolean, promise: Promise) {
+        try {
+            Store.setCrashReportsOptIn(reactContext, enabled)
+            if (enabled) {
+                // Include previously stored crashes (class-name events only).
+                for (crash in Diag.crashes(reactContext)) {
+                    val kind = crash.kind.lowercase()
+                    if (kind.isNotEmpty()) {
+                        Diag.record(reactContext, "crash:$kind")
+                    }
+                }
+            }
+            Diag.record(
+                reactContext,
+                if (enabled) "crash_reports_opted_in" else "crash_reports_opted_out",
+            )
+            promise.resolve(
+                Arguments.createMap().apply {
+                    putBoolean("ok", true)
+                    putBoolean("enabled", Store.crashReportsOptIn(reactContext))
+                },
+            )
+        } catch (t: Throwable) {
+            promise.reject("crash_opt_in_failed", t.message, t)
+        }
+    }
+
+    @ReactMethod
     fun openAccessibilitySettings(promise: Promise) {
         val launched = launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         promise.resolve(Arguments.createMap().apply { putBoolean("ok", launched) })
@@ -495,7 +610,10 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         map.putInt("recentWindowMinutes", UsagePolicy.WINDOW_MINUTES)
         map.putInt("autoStartLevel", AutoStartPolicy.LEVEL)
         map.putBoolean("autoStartSuppressed", Store.isAutoSuppressed(reactContext))
+        map.putBoolean("crashReportsOptIn", Store.crashReportsOptIn(reactContext))
+        map.putDouble("watcherLastTick", Store.watcherLastTick(reactContext).toDouble())
         map.putBoolean("watcherRunning", PowerService.isRunning)
+        map.putBoolean("watcherPaused", Store.isWatcherPaused(reactContext))
         map.putInt("blockedCount", Store.blockedCount(reactContext))
         map.putInt("trimmedCount", Store.trimmedCount(reactContext))
         map.putMap(

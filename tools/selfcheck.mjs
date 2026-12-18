@@ -81,7 +81,11 @@ heading('Project files');
   ['React Native entry', 'index.js'],
   ['App root', 'src/App.tsx'],
   ['Paywall screen', 'src/screens/PaywallScreen.tsx'],
+  ['Privacy screen', 'src/screens/PrivacyScreen.tsx'],
+  ['OEM resilience screen', 'src/screens/ResilienceScreen.tsx'],
+  ['Watcher health helper', 'src/health.ts'],
   ['Guided setup', 'src/screens/SetupGuide.tsx'],
+  ['Privacy policy', 'PRIVACY.md'],
   ['Controller', 'src/useOptimizer.ts'],
   ['Native bridge', 'src/native/Optimizer.ts'],
   ['Sync client', 'src/sync/SyncClient.ts'],
@@ -538,6 +542,195 @@ check('Ending Power Mode refreshes the watcher notification at once', () => {
       service.includes('fun refresh(context: Context)') &&
       service.includes('watcher_refresh_failed'),
     detail: 'no stale "left" notification after End',
+  };
+});
+
+/* ------------------------------------------------------ trust / privacy */
+heading('Trust, privacy and recovery');
+check('Delete my data wipes local stores, restores settings and keeps the licence', () => {
+  const module = read(`${JAVA}/OptimizerModule.kt`);
+  const store = read(`${JAVA}/Store.kt`);
+  const controller = read('src/useOptimizer.ts');
+  const sync = read('src/sync/SyncClient.ts');
+  const queue = read('src/sync/queue.ts');
+  const privacy = read('src/screens/PrivacyScreen.tsx');
+  const deleteBlock = module.slice(
+    module.indexOf('fun deleteMyData('),
+    module.indexOf('fun getCrashes('),
+  );
+  const wipe = store.slice(store.indexOf('fun wipeAll('), store.indexOf('private fun readSamples('));
+  return {
+    ok:
+      module.includes('@ReactMethod\n    fun deleteMyData(') &&
+      deleteBlock.includes('PowerService.stop(reactContext)') &&
+      deleteBlock.includes('PowerController.restore(reactContext)') &&
+      deleteBlock.includes('Store.wipeAll(reactContext)') &&
+      deleteBlock.includes('Diag.clear(reactContext)') &&
+      wipe.includes('p.edit().clear()') &&
+      wipe.includes('KEY_LICENSE') &&
+      controller.includes('await Optimizer.deleteMyData()') &&
+      controller.includes('await AsyncStorage.clear()') &&
+      controller.includes('sync.deleteCloudData()') &&
+      sync.includes('deleteCloudData()') &&
+      sync.includes("method: 'DELETE'") &&
+      sync.includes('/rest/v1/devices?id=eq.') &&
+      sync.includes('async resetLocal()') &&
+      queue.includes('async reset()') &&
+      privacy.includes('Delete my data') &&
+      privacy.includes('purchase entitlement is kept'),
+    detail: 'native wipe + AsyncStorage + cloud rows; entitlement kept',
+  };
+});
+
+check('Crash reporter keeps a local ring buffer and uploads only after opt-in', () => {
+  const diag = read(`${JAVA}/Diag.kt`);
+  const module = read(`${JAVA}/OptimizerModule.kt`);
+  const store = read(`${JAVA}/Store.kt`);
+  const bridge = read('src/native/Optimizer.ts');
+  const screen = read('src/screens/DiagnosticsScreen.tsx');
+  const recordBlock = diag.slice(diag.indexOf('fun recordCrash('), diag.indexOf('fun crashes('));
+  return {
+    ok:
+      diag.includes('MAX_CRASHES = 5') &&
+      diag.includes('CRASHES_KEY = "crash_log"') &&
+      diag.includes('fun crashes(context: Context): List<CrashRecord>') &&
+      diag.includes('fun clearCrashes(context: Context)') &&
+      recordBlock.includes('if (Store.crashReportsOptIn(context))') &&
+      recordBlock.includes('"crash:${kind.lowercase()}"') &&
+      diag.includes('stack = Log.getStackTraceString(error).take(4000)') &&
+      store.includes('crashReportsOptIn') &&
+      module.includes('fun getCrashes(') &&
+      module.includes('fun clearCrashes(') &&
+      module.includes('fun setCrashReportsOptIn(') &&
+      bridge.includes('setCrashReportsOptIn') &&
+      bridge.includes('getCrashes') &&
+      screen.includes('Crash reports (optional)') &&
+      screen.includes('accessibilityRole="switch"'),
+    detail: 'opt-in gates crash:* events; stack stays on phone',
+  };
+});
+
+check('Diagnostics logs use readable labels next to raw event codes', () => {
+  const screen = read('src/screens/DiagnosticsScreen.tsx');
+  const health = read('src/health.ts');
+  return {
+    ok:
+      screen.includes('eventLabel(entry.event)') &&
+      screen.includes('{entry.event}') &&
+      health.includes('export function eventLabel') &&
+      health.includes('Allowed for 30 minutes') &&
+      health.includes('Auto-started at 30%'),
+    detail: 'plain-language label + original code',
+  };
+});
+
+check('Privacy screen states what is stored and uploaded', () => {
+  const screen = read('src/screens/PrivacyScreen.tsx');
+  const policy = read('PRIVACY.md');
+  return {
+    ok:
+      screen.includes('Stored on this phone') &&
+      screen.includes('What leaves the phone') &&
+      screen.includes('never collects app names') &&
+      screen.includes('Crash reports') &&
+      screen.includes('Purchase entitlement') &&
+      screen.includes('PRIVACY.md') === false &&
+      policy.includes('never stores app names') &&
+      policy.includes('Delete my data') &&
+      policy.toLowerCase().includes('capped at 200') &&
+      policy.includes('Crash reports are off by default'),
+    detail: 'plain words match the code and PRIVACY.md',
+  };
+});
+
+/* ---------------------------------------------------- watcher / OEM UX */
+check('Watcher health records ticks and exposes a restart path', () => {
+  const store = read(`${JAVA}/Store.kt`);
+  const service = read(`${JAVA}/power/PowerService.kt`);
+  const controller = read(`${JAVA}/power/AutoStartController.kt`);
+  const module = read(`${JAVA}/OptimizerModule.kt`);
+  const bridge = read('src/native/Optimizer.ts');
+  const types = read('src/types.ts');
+  const health = read('src/health.ts');
+  const setup = read('src/screens/SetupScreen.tsx');
+  const deleteBlock = module.slice(
+    module.indexOf('fun deleteMyData('),
+    module.indexOf('fun getCrashes('),
+  );
+  return {
+    ok:
+      store.includes('fun watcherLastTick') &&
+      store.includes('fun noteWatcherTick') &&
+      store.includes('fun isWatcherPaused') &&
+      controller.includes('Store.isWatcherPaused(context)') &&
+      service.includes('Store.noteWatcherTick(this)') &&
+      module.includes('"watcherLastTick"') &&
+      module.includes('"watcherPaused"') &&
+      module.includes('fun restartWatcher(') &&
+      module.includes('PowerService.restart(reactContext)') &&
+      module.includes('Store.setWatcherPaused(reactContext, false)') &&
+      deleteBlock.includes('Store.setWatcherPaused(reactContext, true)') &&
+      service.includes('fun restart(context: Context)') &&
+      !service.slice(service.indexOf('fun restart(context: Context)'), service.indexOf('fun refresh(context: Context)')).includes('stop(context)') &&
+      bridge.includes('restartWatcher') &&
+      types.includes('watcherLastTick') &&
+      types.includes('watcherPaused') &&
+      health.includes('WATCHER_STALE_MS = 3 * 60_000') &&
+      health.includes('export function watcherStale') &&
+      setup.includes('staleWatcher') &&
+      setup.includes('Watcher has not ticked recently') &&
+      setup.includes('status?.watcherPaused'),
+    detail: 'persisted tick + paused flag + 3-minute stale check + restart',
+  };
+});
+
+check('OEM survival guide covers brands and stays honest', () => {
+  const screen = read('src/screens/ResilienceScreen.tsx');
+  return {
+    ok:
+      screen.includes("'Itel / Tecno / Infinix'") &&
+      screen.includes("'Xiaomi / Redmi / POCO'") &&
+      screen.includes("'Samsung'") &&
+      screen.includes("'Oppo / Realme / OnePlus'") &&
+      screen.includes("'Vivo / iQOO'") &&
+      screen.includes("'Huawei / Honor'") &&
+      screen.includes('not yet verified') &&
+      screen.includes('Restart watcher') &&
+      screen.includes('watcherStale(status)'),
+    detail: 'per-brand steps + explicit unverified brands',
+  };
+});
+
+check('Notification offers End and restores settings like in-app End', () => {
+  const service = read(`${JAVA}/power/PowerService.kt`);
+  const endBlock = service.slice(
+    service.indexOf('private fun endFromNotification()'),
+    service.indexOf('private fun startAutoSession('),
+  );
+  return {
+    ok:
+      service.includes('ACTION_END_SESSION') &&
+      service.includes('PendingIntent.getService(') &&
+      service.includes('endAction = true') &&
+      service.includes('private fun endFromNotification()') &&
+      endBlock.includes('Store.setAutoSuppressed(') &&
+      endBlock.includes('Store.endSession(this)') &&
+      endBlock.includes('PowerController.restore(this)') &&
+      endBlock.includes('"session_ended_notification"'),
+    detail: 'End action restores settings and refreshes the watcher',
+  };
+});
+
+check('Allow prompt explains both choices and accessibility labels', () => {
+  const blocker = read(`${JAVA}/blocker/BlockerService.kt`);
+  return {
+    ok:
+      blocker.includes('Allow lets it open for') &&
+      blocker.includes('Keep optimised sends it Home') &&
+      blocker.includes('contentDescription = "Allow for') &&
+      blocker.includes('contentDescription = "Keep optimised, send Home"') &&
+      blocker.includes('Reopen the app anytime to Allow'),
+    detail: 'clear choices, Home explanation, TalkBack labels',
   };
 });
 

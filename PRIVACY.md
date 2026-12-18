@@ -1,0 +1,91 @@
+# Optimizer / Power Mode — Privacy & data
+
+Last updated: 18 Dec 2026. Applies to **v8.0 (code 12)**.
+
+In plain words: Optimizer needs to know **when apps came to the front**, **the
+battery level** and **whether a session is running**. It never stores app names
+in diagnostics or cloud telemetry, never reads screen content or keystrokes,
+has no accounts, no ads and no third-party analytics or tracking SDKs.
+
+## What stays on this phone
+
+All of this lives inside the app's private storage (`SharedPreferences` and
+AsyncStorage) unless you send a log or enable cloud sync.
+
+| Data | Details | Limit / retention |
+|---|---|---|
+| Recent-use timestamps | Package name → last time it came to the foreground. Used for the 30-minute recent window. Never logged, never uploaded. | Last 7 days; capped at 300 entries; older entries removed automatically. |
+| Session state | Start time, start/end level, target minutes, recent/blocked/trimmed counts, settings snapshot (your original brightness mode, brightness and screen timeout so it can be restored). | Current/last session only; snapshot cleared on restore. |
+| Battery samples | Battery level and charging flag about once a minute during a session. | Capped at 500 samples. |
+| Diagnostics | Event names and counts (for example `prompt_allowed`, `settings_restored`, `auto_started`). | Capped at 200 events. |
+| Crash records | Exception class, message and stack trace for the last 5 crashes, kept so you can copy or share them. | Capped at 5; cleared by Delete my data or clearing crashes. |
+| Sync queue | Anonymous auth token, installation id, pending session/sample/diagnostic rows and retry outbox. | Cleared by Delete my data. |
+| Purchase entitlement | Proof that this install was unlocked. | Kept on Delete my data: it is proof of payment, not personal data, so deleting data does not remove a licence you paid for. |
+
+**Not stored:** screen content, keystrokes, clipboard, contacts, location,
+photos, call logs, SMS content, or the list of apps you open.
+
+## What is uploaded (cloud sync)
+
+Cloud sync is **off** in builds whose `src/config.ts` still holds placeholders —
+the Diagnostics screen shows “Local only” and nothing is uploaded. When a
+Supabase project is configured:
+
+- The app signs in **anonymously** (a random auth id, no name, email or
+  profile) and registers a device row with brand, model, Android version and
+  API level.
+- While you use it, it uploads session timings and battery levels, the
+  count of recently used apps at session start (0–500, never names), battery
+  samples, and diagnostic event names/counts.
+- **Crash reports are off by default.** When you switch them on, only the
+  crash type (exception class name) and count are recorded as diagnostic
+  events and can be uploaded. Stack traces and messages never leave the phone.
+- Uploads are queued offline and retried idempotently with client-generated
+  ids; duplicates are ignored.
+
+Cloud rows are kept until you tap **Delete my data** or the project owner
+removes them. The anonymous sign-in entry contains no personal details; the
+app's delete call removes the device row and cascades to its sessions, battery
+samples and diagnostic logs. The anonymous auth entry itself (a random UUID)
+is not removed by the app's publishable key.
+
+## Delete my data
+
+Available in **Privacy & data → Delete my data** and confirmed with a dialog.
+It:
+
+1. Stops any running session and the watcher.
+2. Restores your original brightness mode, brightness and screen timeout.
+3. Wipes recent-use timestamps, session state, settings snapshot, battery
+   samples, diagnostics, crash records and auto-start suppression state.
+4. Clears AsyncStorage (sync queue, anonymous token, pending rows, guide
+   preference).
+5. If cloud sync is configured, asks the backend to delete this install's
+   device row (cascading its sessions, battery samples and logs); offline it
+   tells you a retry is needed.
+6. Keeps the purchase entitlement and leaves the watcher paused until you
+   start Power Mode or tap **Restart watcher** in the Keep alive guide.
+
+Android permissions you granted (Accessibility, Modify system settings,
+battery exemption, notifications) are OS settings and stay until you turn them
+off in Android Settings.
+
+## Permissions and why
+
+- **Accessibility service (App blocker):** configured with
+  `canRetrieveWindowContent="false"`. It reads only the package name of the
+  window that came forward and the screen-off broadcast, records the timestamp
+  on-device, and shows the Allow / Keep optimised overlay when Power Mode is
+  active. It logs counts, never package names.
+- **Modify system settings:** used only to lower brightness / shorten timeout
+  (never above your own values) and to restore them.
+- **Battery optimisation exemption / foreground notification:** keeps the
+  30% watcher and session clock alive. The ongoing notification shows battery
+  level, time/counts and never app names.
+- **Internet:** only for the optional Supabase sync described above.
+
+## Contact and changes
+
+This document is mirrored in the app under **Privacy & data** and ships with
+the project. If the data handling changes, this file and the in-app screen are
+updated before release, and the version/date at the top changes.

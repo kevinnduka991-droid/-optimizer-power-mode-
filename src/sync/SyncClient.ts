@@ -3,7 +3,7 @@ import {MAX_TELEMETRY_APP_COUNT, isCloudConfigured} from '../config';
 import {Optimizer} from '../native/Optimizer';
 import type {BatterySample, DeviceInfo, DiagnosticEntry} from '../types';
 import {backoffMs, outbox} from './queue';
-import {ApiError, apiRequest, currentAuth, ensureAuth} from './supabase';
+import {ApiError, apiRequest, clearAuth, currentAuth, ensureAuth} from './supabase';
 import {uuid} from './uuid';
 
 const INSTALL_KEY = 'optimizer.installation.v1';
@@ -138,6 +138,73 @@ class SyncClient {
 
   currentSessionId(): string | null {
     return this.sessionId;
+  }
+
+  /**
+   * Delete this install's backend rows. RLS restricts the delete to the
+   * anonymous owner; cascades remove sessions, battery samples and logs.
+   * Never throws: Delete my data must still clear local data offline.
+   */
+  async deleteCloudData(): Promise<{
+    attempted: boolean;
+    ok: boolean;
+    message: string;
+  }> {
+    if (!isCloudConfigured()) {
+      return {
+        attempted: false,
+        ok: false,
+        message: 'Cloud sync is not configured, so nothing was uploaded.',
+      };
+    }
+    await this.loadLocalState();
+    if (!this.deviceId) {
+      this.deviceId = await AsyncStorage.getItem(DEVICE_KEY);
+    }
+    if (!this.deviceId) {
+      return {attempted: false, ok: false, message: 'No cloud device to delete.'};
+    }
+    try {
+      await ensureAuth();
+      await apiRequest({
+        method: 'DELETE',
+        path: `/rest/v1/devices?id=eq.${this.deviceId}`,
+        prefer: 'return=minimal',
+      });
+      return {attempted: true, ok: true, message: 'Cloud rows deleted.'};
+    } catch (error) {
+      return {
+        attempted: true,
+        ok: false,
+        message: `Cloud delete will need a retry: ${this.describe(error)}`,
+      };
+    }
+  }
+
+  /** Forget every in-memory value after local storage is wiped. */
+  async resetLocal(): Promise<void> {
+    this.installationId = null;
+    this.deviceId = null;
+    this.readyPromise = null;
+    this.flushPromise = null;
+    this.sessionId = null;
+    this.pending = null;
+    this.finished = [];
+    this.pendingSamples = [];
+    this.pendingLoaded = false;
+    this.pendingLoadPromise = null;
+    this.lastError = null;
+    this.lastFlushAt = null;
+    this.uploadedSessions = 0;
+    this.uploadedSamples = 0;
+    this.uploadedLogs = 0;
+    this.lastRetryNote = 0;
+    await outbox.reset();
+    try {
+      await clearAuth();
+    } catch {
+      // Storage is already cleared by the caller.
+    }
   }
 
   async startSession(input: StartSessionInput): Promise<void> {

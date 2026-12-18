@@ -1,13 +1,19 @@
 import React from 'react';
-import {Alert, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {Alert, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {Header, Pill} from '../components/Header';
 import {Panel} from '../components/Panel';
 import {PrimaryButton} from '../components/PrimaryButton';
 import {formatClock, formatQueue} from '../format';
+import {
+  eventLabel,
+  watcherAgeLabel,
+  watcherStale,
+} from '../health';
 import {isCloudConfigured} from '../config';
 import {colors, mono, type} from '../theme';
 import type {SyncState} from '../sync/SyncClient';
 import type {
+  CrashRecord,
   DeviceInfo,
   DiagnosticEntry,
   LicenseState,
@@ -17,6 +23,7 @@ import type {
 interface Props {
   status: OptimizerStatus | null;
   diagnostics: DiagnosticEntry[];
+  crashes: CrashRecord[];
   syncState: SyncState | null;
   device: DeviceInfo | null;
   license: LicenseState | null;
@@ -24,11 +31,16 @@ interface Props {
   onSend: () => Promise<void>;
   onClear: () => Promise<void>;
   onRetrySync: () => Promise<void>;
+  onOpenPrivacy: () => void;
+  onOpenResilience: () => void;
+  onRestartWatcher: () => Promise<void>;
+  onSetCrashOptIn: (enabled: boolean) => Promise<void>;
 }
 
 export function DiagnosticsScreen({
   status,
   diagnostics,
+  crashes,
   syncState,
   device,
   license,
@@ -36,9 +48,15 @@ export function DiagnosticsScreen({
   onSend,
   onClear,
   onRetrySync,
+  onOpenPrivacy,
+  onOpenResilience,
+  onRestartWatcher,
+  onSetCrashOptIn,
 }: Props) {
   const permissions = status?.permissions;
   const cloud = isCloudConfigured();
+  const stale = watcherStale(status);
+  const crashOptIn = Boolean(status?.crashReportsOptIn);
 
   const confirmClear = () => {
     Alert.alert(
@@ -79,7 +97,76 @@ export function DiagnosticsScreen({
           This log stores event names and numbers. It never records app names,
           screen content, keystrokes, locations or the apps you open.
         </Text>
+        <View style={styles.linkRow}>
+          <Pressable onPress={onOpenPrivacy} accessibilityRole="button">
+            <Text style={styles.privacyLink}>Privacy & data →</Text>
+          </Pressable>
+          <Pressable onPress={onOpenResilience} accessibilityRole="button">
+            <Text style={styles.privacyLink}>Keep watcher alive →</Text>
+          </Pressable>
+        </View>
       </View>
+
+      <Panel
+        title="Trust & recovery"
+        right={stale ? 'WATCHER STALE' : 'HEALTHY'}
+        accent={stale ? colors.orange : colors.lime}>
+        <Text style={styles.help}>
+          If an OEM battery manager freezes the background watcher, Power Mode
+          misses the 30% start. Restart it here after allowing Optimizer to run
+          unrestricted; the guide explains per-brand settings.
+        </Text>
+        <View style={styles.actionRow}>
+          <PrimaryButton
+            label="Restart watcher"
+            small
+            onPress={() => {
+              void onRestartWatcher();
+            }}
+            style={{flex: 1}}
+          />
+          <PrimaryButton
+            label="OEM guide"
+            variant="dark"
+            small
+            onPress={onOpenResilience}
+            style={{flex: 1}}
+          />
+        </View>
+        <View style={styles.toggleRow}>
+          <View style={{flex: 1}}>
+            <Text style={styles.toggleTitle}>Crash reports (optional)</Text>
+            <Text style={styles.toggleBody}>
+              Off by default. Only crash type + count are recorded for upload;
+              stack traces stay on this phone.
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{checked: crashOptIn}}
+            accessibilityLabel="Crash reports opt in"
+            onPress={() => {
+              void onSetCrashOptIn(!crashOptIn);
+            }}
+            style={[
+              styles.toggle,
+              {backgroundColor: crashOptIn ? colors.lime : colors.surfaceRaised},
+            ]}>
+            <Text
+              style={[
+                styles.toggleText,
+                {color: crashOptIn ? colors.bg : colors.muted},
+              ]}>
+              {crashOptIn ? 'ON' : 'OFF'}
+            </Text>
+          </Pressable>
+        </View>
+        <Text style={styles.crashNote}>
+          {crashes.length === 0
+            ? 'No crashes stored on this phone.'
+            : `${crashes.length} crash record${crashes.length === 1 ? '' : 's'} kept locally (max 5).`}
+        </Text>
+      </Panel>
 
       <Panel title="Send to the developer" right="RETAINED 200 EVENTS">
         <Text style={styles.help}>
@@ -139,6 +226,16 @@ export function DiagnosticsScreen({
                 : 'OFF'
           }
           ok={Boolean(status?.watcherRunning) && !status?.autoStartSuppressed}
+        />
+        <Row
+          label="Watcher last tick"
+          value={watcherAgeLabel(status)}
+          ok={Boolean(status?.watcherRunning) && !stale}
+        />
+        <Row
+          label="Crash reports"
+          value={crashOptIn ? 'OPTED IN' : 'OFF (LOCAL)'}
+          ok
         />
         <Row
           label="Recent window"
@@ -219,9 +316,16 @@ export function DiagnosticsScreen({
               return (
                 <View key={entry.id} style={styles.logRow}>
                   <Text style={styles.logTime}>{formatClock(entry.at)}</Text>
-                  <Text style={[styles.logEvent, {color}]} numberOfLines={1}>
-                    {entry.event}
-                  </Text>
+                  <View style={styles.logText}>
+                    <Text
+                      style={[styles.logEvent, {color}]}
+                      numberOfLines={1}>
+                      {eventLabel(entry.event)}
+                    </Text>
+                    <Text style={styles.logCode} numberOfLines={1}>
+                      {entry.event}
+                    </Text>
+                  </View>
                   <Text style={styles.logCount}>×{entry.count}</Text>
                 </View>
               );
@@ -291,6 +395,18 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     color: colors.textSoft,
   },
+  linkRow: {
+    flexDirection: 'row',
+    gap: 20,
+    marginTop: 10,
+  },
+  privacyLink: {
+    fontFamily: mono,
+    fontSize: 10.5,
+    letterSpacing: 0.6,
+    color: colors.lime,
+    textTransform: 'uppercase',
+  },
   help: {
     ...type.small,
     fontSize: 11.5,
@@ -300,6 +416,46 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 9,
     marginTop: 14,
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 16,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
+  },
+  toggleTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  toggleBody: {
+    ...type.small,
+    fontSize: 10.5,
+    lineHeight: 15,
+    color: colors.muted,
+    marginTop: 2,
+  },
+  toggle: {
+    minWidth: 58,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    alignItems: 'center',
+  },
+  toggleText: {
+    fontFamily: mono,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+  },
+  crashNote: {
+    ...type.small,
+    fontSize: 10.5,
+    color: colors.faint,
+    marginTop: 10,
   },
   row: {
     flexDirection: 'row',
@@ -342,11 +498,21 @@ const styles = StyleSheet.create({
     color: colors.faint,
     width: 58,
   },
-  logEvent: {
-    fontFamily: mono,
-    fontSize: 10.5,
+  logText: {
     flex: 1,
+    marginRight: 6,
+  },
+  logEvent: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: '600',
+  },
+  logCode: {
+    fontFamily: mono,
+    fontSize: 8.5,
+    color: colors.faint,
     letterSpacing: 0.2,
+    marginTop: 1,
   },
   logCount: {
     fontFamily: mono,

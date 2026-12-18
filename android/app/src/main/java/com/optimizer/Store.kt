@@ -47,7 +47,10 @@ object Store {
     private const val KEY_SAMPLES = "samples"
     private const val KEY_USAGE = "usage_last_foreground"
     private const val KEY_AUTO_SUPPRESSED = "auto_start_suppressed"
+    private const val KEY_WATCHER_TICK = "watcher_last_tick"
+    private const val KEY_WATCHER_PAUSED = "watcher_paused"
     private const val KEY_LICENSE = "license_entitlement"
+    private const val KEY_CRASH_OPT_IN = "crash_reports_opt_in"
     private const val MAX_SAMPLES = 500
     private const val MAX_USAGE_ENTRIES = 300
     private const val USAGE_RETENTION_MS = 7L * 24 * 60 * 60 * 1000
@@ -214,6 +217,36 @@ object Store {
         }
     }
 
+    // ------------------------------------------------------------ watcher health
+    fun watcherLastTick(context: Context): Long =
+        prefs(context).getLong(KEY_WATCHER_TICK, 0L)
+
+    fun noteWatcherTick(context: Context, at: Long = System.currentTimeMillis()) {
+        synchronized(lock) {
+            prefs(context).edit().putLong(KEY_WATCHER_TICK, at).apply()
+        }
+    }
+
+    /** Set by Delete my data so the watcher stays off until re-armed. */
+    fun isWatcherPaused(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_WATCHER_PAUSED, false)
+
+    fun setWatcherPaused(context: Context, paused: Boolean) {
+        synchronized(lock) {
+            prefs(context).edit().putBoolean(KEY_WATCHER_PAUSED, paused).apply()
+        }
+    }
+
+    // --------------------------------------------------------- crash opt-in
+    fun crashReportsOptIn(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_CRASH_OPT_IN, false)
+
+    fun setCrashReportsOptIn(context: Context, enabled: Boolean) {
+        synchronized(lock) {
+            prefs(context).edit().putBoolean(KEY_CRASH_OPT_IN, enabled).apply()
+        }
+    }
+
     // ------------------------------------------------------------- licensing
     fun licenseEntitlement(context: Context): String =
         prefs(context).getString(KEY_LICENSE, "").orEmpty()
@@ -307,6 +340,25 @@ object Store {
     fun clearSamples(context: Context) {
         synchronized(lock) {
             prefs(context).edit().remove(KEY_SAMPLES).apply()
+        }
+    }
+
+    /**
+     * Removes every stored app value: recent-use map, session, settings
+     * snapshot, battery samples, diagnostics, crash records and watcher
+     * state. Callers stop the watcher and restore settings first.
+     * The purchase entitlement is kept: it is proof of payment, not
+     * personal data, and losing it on "Delete my data" would be unfair.
+     */
+    fun wipeAll(context: Context) {
+        synchronized(lock) {
+            val p = prefs(context)
+            val entitlement = p.getString(KEY_LICENSE, null)
+            val editor = p.edit().clear()
+            if (!entitlement.isNullOrEmpty()) {
+                editor.putString(KEY_LICENSE, entitlement)
+            }
+            editor.commit()
         }
     }
 

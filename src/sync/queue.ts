@@ -69,6 +69,18 @@ export class OfflineQueue {
     return this.lastDrop > 0;
   }
 
+  /** Forget everything in memory and storage (used by Delete my data). */
+  async reset(): Promise<void> {
+    this.items = [];
+    this.loaded = false;
+    this.lastDrop = 0;
+    try {
+      await AsyncStorage.removeItem(QUEUE_KEY);
+    } catch {
+      // Best effort; Delete my data also clears AsyncStorage.
+    }
+  }
+
   takeDropCount(): number {
     const n = this.lastDrop;
     this.lastDrop = 0;

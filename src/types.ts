@@ -31,6 +31,12 @@ export interface OptimizerStatus {
   autoStartLevel: number;
   autoStartSuppressed: boolean;
   watcherRunning: boolean;
+  /** True after Delete my data until a session starts or the watcher is restarted. */
+  watcherPaused: boolean;
+  /** Epoch ms of the watcher's last tick on the phone (0 = never). */
+  watcherLastTick: number;
+  /** Crash reports stay on-device until this opt-in is switched on. */
+  crashReportsOptIn: boolean;
   blockedCount: number;
   trimmedCount: number;
   policy: PolicyDecision;
@@ -65,6 +71,14 @@ export interface BatterySample {
   charging: boolean;
 }
 
+export interface CrashRecord {
+  id: string;
+  at: number;
+  kind: string;
+  message: string;
+  stack: string;
+}
+
 export interface DeviceInfo {
   brand: string;
   model: string;
@@ -91,5 +105,7 @@ export type ScreenName =
   | 'setup'
   | 'active'
   | 'diagnostics'
+  | 'privacy'
+  | 'resilience'
   | 'summary'
   | 'unsupported';

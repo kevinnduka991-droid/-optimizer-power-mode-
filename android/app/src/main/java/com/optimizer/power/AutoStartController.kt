@@ -18,6 +18,9 @@ object AutoStartController {
     private var lastStartAttempt = 0L
 
     fun shouldRun(context: Context): Boolean {
+        if (Store.isWatcherPaused(context)) {
+            return false
+        }
         if (!LicenseManager.isUnlocked(context)) {
             return false
         }
