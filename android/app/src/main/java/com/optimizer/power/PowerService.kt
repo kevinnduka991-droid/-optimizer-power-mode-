@@ -246,6 +246,9 @@ class PowerService : Service() {
         if (drainFinished || drainLoopRunning) {
             return
         }
+        // Hold the screen on from session start so the phone does not sleep
+        // or lock before the USB cable is pulled for the unplugged run.
+        acquireDrainWakeLock()
         drainLoopRunning = true
         try {
             handler.postDelayed(drainRunnable, 10_000L)
