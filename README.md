@@ -22,7 +22,7 @@ built and tested on **18 Dec 2026** on an **Itel A673L / Android 15**.
 | App | v8.0 / code 12, React Native + Kotlin, Android 8.0+ |
 | Latest pushed code | `407dcfb299bd28f5fe74f344fb14df9ef4408099` (stability code; docs/measurements/final verification updated after the code build) |
 | Latest green CI | Run **`50317441914`** — TypeScript, **100 static checks**, **36 Kotlin unit tests** (14 policy + 12 auto-start + 5 charging + 5 prompt gate), debug APK, standalone release APK and standalone test APK |
-| Stability (18 Dec 2026) | Background-service crashes no longer open a crash screen over another app. `CrashActivity` only opens while an Optimizer activity is in front; background crashes die quietly after a synchronous crash-record commit; next open shows the recovery dialog with **Copy**. Repeated window events for the app already on screen (screen on/unlock, dialogs) no longer re-show the Allow prompt (`PromptGate`). `BlockerService`, `PowerService` and `AutoStartController` guard their callbacks and record failures instead of crashing; `ReactHost` is a lazy single instance. Crash guard phone-verified on build `50313066795`; final build `50317441914` adds the quiet background branch and crash-process guard (CI green) |
+| Stability (18 Dec 2026) | Background-service crashes no longer open a crash screen over another app. `CrashActivity` only opens while an Optimizer activity is in front; background crashes die quietly after a synchronous crash-record commit; next open shows the recovery dialog with **Copy**. Repeated window events for the app already on screen (screen on/unlock, dialogs) no longer re-show the Allow prompt (`PromptGate`). `BlockerService`, `PowerService` and `AutoStartController` guard their callbacks and record failures instead of crashing; `ReactHost` is a lazy single instance. Phone-verified on build `50317441914` (Itel A673L): background crash left the foreground app in front with no `CrashActivity`; reopening showed the recovery dialog with **Copy**; `PromptGate` suppressed re-prompt after screen off/wake; session End restored settings |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
 | Core loop | Verified: 4/4 setup, prompt Allow/Keep/Home/screen-off, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data |
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
@@ -222,9 +222,8 @@ savings. No runtime-improvement claim is supported yet.
 
 - **CI/build:** final code CI run `50317441914` green: TypeScript, 100 static
   checks, 36 Kotlin unit tests, debug APK, standalone release APK and standalone
-  test APK. The build installed on the phone for the stability check was CI run
-  `50313066795` (same crash visibility guard; final build adds the quiet
-  background branch and crash-process guard).
+  test APK. The standaloneTest APK from this run was installed on the Itel
+  A673L for the final stability check.
 - **Stability hardening (18 Dec 2026):** background-service callback guards,
   crash screen visibility guard + synchronous crash record commit, prompt
   duplicate-event guard (`PromptGate`, 5 JVM tests), lazy single `ReactHost`.
@@ -240,14 +239,16 @@ savings. No runtime-improvement claim is supported yet.
   build `50201843523`; brightness/timeout apply and exact restore; clamped UI
   values (`23%` / `15 s` case, `TRIMMING`); force-stop recovery; prompt
   Allow/Keep/Home/screen-off/reconnect lifecycle.
-- **Latest stability build phone verification:** on build `50313066795`
-  (Itel A673L): with Calculator in the foreground, `adb shell am crash
-  com.optimizer` did **not** open `CrashActivity` over the other app; reopening
-  Optimizer showed the "Optimizer recovered from a crash" dialog with **Copy**
-  and OK. `PromptGate` same-package dedup is covered by 5 JVM tests and 100
-  static checks; the phone re-check of the prompt-on-unlock case was not
-  completed because the device was in active use. Final code build
-  `50317441914` passed CI and was not installed on the phone.
+- **Latest stability build phone verification (build `50317441914`, Itel
+  A673L):** setup reached 4/4 via adb; manual Start showed the active session
+  and notification; opening an unused app (Facebook Lite) showed the
+  full-screen Allow / Keep prompt; screen off dismissed the prompt and wake did
+  **not** re-show it for the same app (`PromptGate`); End restored brightness
+  59 / auto / 15000 ms. With Calculator in the foreground,
+  `adb shell am crash com.optimizer` left Calculator focused, opened **no**
+  `CrashActivity` (0 crash activities), logged a background crash, and
+  reopening Optimizer showed the "Optimizer recovered from a crash" dialog with
+  **Copy** and OK. Allow/Keep flows remain as verified on earlier builds.
 
 ### Not verified / blocked — treat as unknown until tested
 
@@ -392,9 +393,9 @@ Final state after 18 Dec 2026 testing — **CLEANED**
 Original baseline restored: brightness **59**, mode **auto** (1), screen
 timeout **15000 ms**, `stay_on_while_plugged_in=0`, accessibility **off**,
 standaloneTest build **uninstalled**, no Optimizer process/session/snapshot/
-notification, battery simulation reset (real 66% discharging). Run A/B
-temporarily used brightness 220 manual and an active Power Mode session; both
-were test conditions and are removed.
+notification, battery simulation reset (real **46%**, charging on USB at
+cleanup). Run A/B temporarily used brightness 220 manual and an active Power
+Mode session; both were test conditions and are removed.
 
 ---
 
@@ -478,14 +479,14 @@ checks). Test results on the Itel A673L:
 
 | Test | Result | Evidence / why blocked |
 |---|---|---|
-| T1 Recent window and unused prompt | **Pass** | Allow opens + records recent; reopening within 30 min opens freely; Keep sends Home and increments Blocked; Home/screen-off/reconnect dismiss; prompt copy + accessibility labels verified on build `50286786755`. `PromptGate` same-package dedup added 18 Dec with 5 JVM tests in CI `50317441914`; phone re-check pending |
+| T1 Recent window and unused prompt | **Pass** | Allow opens + records recent; reopening within 30 min opens freely; Keep sends Home and increments Blocked; Home/screen-off/reconnect dismiss; prompt copy + accessibility labels verified on build `50286786755`. `PromptGate` same-package dedup added 18 Dec with 5 JVM tests in CI `50317441914`; phone-verified on build `50317441914` (screen off dismissed the prompt; wake did not re-show it for the same app) |
 | T2 No six-app cap | **Blocked** | No picker/cap in code/checks; live Supabase 0–500 bound (7 accepted, 501 rejected) and cloud count need migration 003 + real config |
 | T3 Calls, messages and essentials | **Pass** | Settings/Home/system prompts stay usable; essentials list unchanged |
 | T4 Auto-start at 30% | **Pass** | Full matrix incl. boot on build `50201843523`; exact-30, tag, charging wait re-verified on `50272935406`; watcher callbacks guarded in final build `50317441914` |
 | T5 Manual End below 30% | **Pass** | Suppression, no restart, re-arm above 30, manual Start while suppressed verified |
 | T6 Screen control and policy | **Pass** | Clamped live values, restore, force-stop recovery verified; notification End action verified on build `50286786755` |
 | T7 Licence gate | **Pass** | Debug shows DEV/bypass; release locked paywall verified on run `50170570704`; paywall code unchanged since; latest release built by CI |
-| T8 Diagnostics, cloud and privacy | **Blocked** (device-side privacy passed) | Counts-only log and on-device screens/Delete my data/crash opt-in verified on build `50286786755`; background crash guard phone-verified on build `50313066795` (no CrashActivity opened; reopening showed the recovery dialog with Copy); cloud upload/offline queue/retry/delete blocked on missing live credential/migration 003 |
+| T8 Diagnostics, cloud and privacy | **Blocked** (device-side privacy passed) | Counts-only log and on-device screens/Delete my data/crash opt-in verified on build `50286786755`; background crash guard phone-verified on build `50317441914` (Calculator stayed foreground, no CrashActivity; reopening showed the recovery dialog with Copy and OK); cloud upload/offline queue/retry/delete blocked on missing live credential/migration 003 |
 | T9 Ten-hour drain comparison | **Blocked** | Partial 18 Dec short runs only (§3); full ten-hour A/B not complete |
 
 ---

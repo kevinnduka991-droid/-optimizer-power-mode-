@@ -22,7 +22,7 @@ This is the plan for turning the current prototype into a product that is honest
 | 0 | Baseline truth: v8 compiled, paywall lock and core flows proven | **Done** — CI green (run `50272935406`), release lock and core flows verified on Itel A673L / Android 15 |
 | 1 | Core loop hardening: 30% start, suppression, boot, prompt lifecycle, UI truth | **Core loop verified on Itel A673L; exit blocked on live Supabase steps (migration 003, 15-check security script, cloud T2/T8, v8 source snapshot)** |
 | 2 | Measure and tune: real 10-hour A/B drain test, thresholds from data | **In progress (started early at Kevin's direction) — partial 18 Dec Run A (18.4 min) and Run B (3.1 min, disturbed); full ten-hour run not complete; thresholds unchanged** |
-| 3 | Trust and privacy: crash reporting, privacy policy, delete my data | **Code built + CI green (final run `50317441914`, 100 checks, 36 tests); phone-verified on standalone test builds; background crash guard verified on `50313066795`; live cloud delete blocked with Stage 1** |
+| 3 | Trust and privacy: crash reporting, privacy policy, delete my data | **Code built + CI green (final run `50317441914`, 100 checks, 36 tests); phone-verified on standalone test builds; background crash guard and PromptGate screen-off/wake verified on `50317441914`; live cloud delete blocked with Stage 1** |
 | 4 | OEM resilience: watcher health, per-brand battery-manager guide, restart path | **Code built + CI green; watcher health/restart/OEM guide verified on Itel A673L; multi-brand survival blocked/unverified** |
 | 5 | Payments: real provider, restore, reinstall/re-download entitlement | **Not started — no provider connected; release stays locked** |
 | 6 | Onboarding and UX polish: setup clarity, prompt copy, accessibility, notification End action | **Code built + CI green; prompt copy/accessibility labels/notification End/screens verified on phone; five-user test not run** |
@@ -108,7 +108,7 @@ Work:
 
 ## Stage 3 — Trust and privacy
 
-**Status (18 Dec 2026):** code built, final CI green (run `50317441914`, 100 checks + 36 Kotlin tests), phone-verified with the standaloneTest build; background crash guard verified on build `50313066795`. Stability hardening (background crash visibility guard, synchronous crash commit, prompt dedup, guardrails around services) landed in the same day. Live cloud deletion is blocked with Stage 1's missing Supabase credentials.
+**Status (18 Dec 2026):** code built, final CI green (run `50317441914`, 100 checks + 36 Kotlin tests), phone-verified with the standaloneTest build; background crash guard and PromptGate screen-off/wake verified on build `50317441914`. Stability hardening (background crash visibility guard, synchronous crash commit, prompt dedup, guardrails around services) landed in the same day. Live cloud deletion is blocked with Stage 1's missing Supabase credentials.
 
 Completed:
 - Crash reporter: local ring buffer of max 5 records (`crash_log`) with class/message/stack kept on the phone; uncaught-exception handler writes the record with a synchronous commit and opens `CrashActivity` only while an Optimizer activity is in front (never over another app); next open shows a recovery dialog with Copy. Crash upload events (`crash:<class>`) are recorded only when the user opts in (default OFF); stack traces never leave the phone.
