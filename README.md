@@ -21,8 +21,9 @@ built and tested on **18 Dec 2026** on an **Itel A673L / Android 15**.
 |---|---|
 | App | **QuickRecharge** (formerly Optimizer), v8.0 / code 12, React Native + Kotlin, Android 8.0+ (API 24+) |
 | Internal id | `com.optimizer` / `OptimizerModule` kept for now as the package/component placeholder; replace before Play submission |
-| Latest pushed code | `407dcfb299bd28f5fe74f344fb14df9ef4408099` (stability code; docs/measurements/final verification updated after the code build) |
-| Latest green CI | Run **`50317441914`** — TypeScript, **101 static checks**, **36 Kotlin unit tests** (14 policy + 12 auto-start + 5 charging + 5 prompt gate), debug APK, standalone release APK and standalone test APK |
+| Latest pushed code | `11db18ba7e9ea2ee05d81ba172832e0c44dcc50a` (QuickRecharge rename, virtual emulator smoke test; docs updated after the code build) |
+| Latest green CI | Run **`50352887100`** — TypeScript, **101 static checks**, **36 Kotlin unit tests** (14 policy + 12 auto-start + 5 charging + 5 prompt gate), debug APK, standalone release APK and standalone test APK |
+| Virtual device smoke | Run **`50352885803`** green: AOSP emulators **API 24, 30 and 35** installed, launched, bound the accessibility service and passed the background-crash guard |
 | Stability (18 Dec 2026) | Background-service crashes no longer open a crash screen over another app. `CrashActivity` only opens while a QuickRecharge activity is in front; background crashes die quietly after a synchronous crash-record commit; next open shows the recovery dialog with **Copy**. Repeated window events for the app already on screen (screen on/unlock, dialogs) no longer re-show the Allow prompt (`PromptGate`). `BlockerService`, `PowerService` and `AutoStartController` guard their callbacks and record failures instead of crashing; `ReactHost` is a lazy single instance. Phone-verified on build `50317441914` (Itel A673L): background crash left the foreground app in front with no `CrashActivity`; reopening showed the recovery dialog with **Copy**; `PromptGate` suppressed re-prompt after screen off/wake; session End restored settings |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
 | Core loop | Verified: 4/4 setup, prompt Allow/Keep/Home/screen-off, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data |
@@ -221,10 +222,16 @@ savings. No runtime-improvement claim is supported yet.
 
 ### Verified on Itel A673L / Android 15 (18 Dec 2026)
 
-- **CI/build:** final code CI run `50317441914` green: TypeScript, 100 static
+- **CI/build:** final code CI run `50352887100` green: TypeScript, 101 static
   checks, 36 Kotlin unit tests, debug APK, standalone release APK and standalone
-  test APK. The standaloneTest APK from this run was installed on the Itel
-  A673L for the final stability check.
+  test APK. The standaloneTest APK from run `50317441914` was installed on the
+  Itel A673L for the final stability check; the current build adds the
+  QuickRecharge rename and the emulator smoke workflow.
+- **Virtual compatibility (CI run `50352885803`):** AOSP emulator smoke passed
+  on **API 24 (Android 8.0), API 30 (Android 11) and API 35 (Android 15)**:
+  install, launch, accessibility service bind and background-crash guard all
+  succeeded. Emulators cover standard API compatibility; OEM battery managers
+  still need real-device or cloud-farm testing.
 - **Stability hardening (18 Dec 2026):** background-service callback guards,
   crash screen visibility guard + synchronous crash record commit, prompt
   duplicate-event guard (`PromptGate`, 5 JVM tests), lazy single `ReactHost`.
@@ -311,7 +318,7 @@ cd .. && npm start
 ### Artifacts from GitHub Actions
 
 Workflow: `.github/workflows/android-build.yml`. Latest green code run
-`50317441914` produced:
+`50352887100` produced:
 
 - **`optimizer-release-apk-standalone`** — embedded JS, debug-signed release
   APK, **locked on the paywall** because no payment provider is connected. Not
