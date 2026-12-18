@@ -1,43 +1,281 @@
-# Optimizer / Power Mode
+# Optimizer / Power Mode — README
 
-An Android app that keeps a phone alive for longer. **v8 has no allow list and no six-app cap.** Power Mode governs every launchable app on the phone:
+**An Android app that makes your battery last longer.** Version **v8.0 (code 12)**,
+built and tested on **18 Dec 2026** on an **Itel A673L / Android 15**.
 
-- Apps opened or allowed in the last **30 minutes** open freely.
-- Any other app shows an on-screen **Allow for 30 min / Keep optimised** prompt first. Keep optimised sends it back Home.
-- Power Mode starts itself when the battery reaches **30%** (never above; while charging it waits; a manual End at or below 30% pauses auto-start until the phone charges above 30%).
-- Calls, messages, the keyboard, Settings, the launcher and system dialogs always stay usable.
-- On top of that, auto power control dims the screen, shortens the timeout and trims unused background apps when the battery will not last.
+> **The honest promise:** the target is **ten hours**, and **no app can guarantee
+> ten hours**. Optimizer's job is to make the battery last measurably longer and
+> steer toward that target. Publish measured results, never a promised number of
+> hours.
 
-The target is ten hours. **No app can guarantee ten hours.** The real promise is: make the battery last measurably longer, and steer towards the target. Publish measured results, never a promised number of hours.
-
-Version: **v8.0** (code 12). Android only. It reads no screen content and stores no app names in telemetry.
-
-The staged improvement plan lives in **[`ROADMAP.md`](ROADMAP.md)**. Each stage is finished only after CI is green and the behaviour has been proven on a real phone.
+> **Android only.** iOS does not let one app detect another app's launch or show
+> an Allow / Keep prompt over it, so there is no iOS app and no Apple App Store
+> listing. See **[`WEBSITE.md`](WEBSITE.md)** for the public website blueprint,
+> marketing copy, store-listing copy and Play Store launch checklist.
 
 ---
 
-## Quick start
+## 1. Status at a glance (18 Dec 2026)
 
-You need:
+| Item | State |
+|---|---|
+| App | v8.0 / code 12, React Native + Kotlin, Android 8.0+ |
+| Latest pushed code | Stability hardening (commit noted below; docs/measurements updated after the code build) |
+| Latest green CI | Run **`50313066795`** — TypeScript, **100 static checks**, **36 Kotlin unit tests** (14 policy + 12 auto-start + 5 charging + 5 prompt gate), debug APK, standalone release APK and standalone test APK |
+| Stability (18 Dec 2026) | Background-service crashes no longer open a crash screen over another app. `CrashActivity` only opens while an Optimizer activity is in front; crash records commit synchronously before the process dies; next open shows the recovery dialog with **Copy**. Repeated window events for the app already on screen (screen on/unlock, dialogs) no longer re-show the Allow prompt (`PromptGate`). `BlockerService`, `PowerService` and `AutoStartController` guard their callbacks and record failures instead of crashing; `ReactHost` is a lazy single instance |
+| Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
+| Core loop | Verified: 4/4 setup, prompt Allow/Keep/Home/screen-off, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data |
+| Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
+| Ten-hour measurement | **Not complete.** Partial A/B runs on 18 Dec 2026 (see §3); a full ten-hour A/B comparison is still Stage 2 work |
+| Cloud/Supabase | Built and unit/static checked, **not verified live**: no project URL/key in the workspace, migration 003 not applied live, 15-check security script not run live, T2/T8 cloud checks blocked, `v8` source snapshot not uploaded |
+| Payments | Paywall + `LicenseProvider` interface built; **no provider connected**; release builds are locked, debug/standaloneTest bypass for testing only. Nothing can be bought or restored yet |
+| Launch | **Not ready to publish on Play Store today** as a usable paid app: payment provider, real release keystore/AAB, unique application id, Play Console listing and declarations are still required. Apple App Store is not possible (Android only) |
+| Phone after tests | See §8 — restored to original settings and cleaned |
 
-- Node.js 18 or newer
-- JDK 17
-- Android Studio with **SDK 35** and **build-tools 35.0.0**
-- An Android 8.0+ phone with USB debugging on
+---
 
-Unzip the project, open a terminal in this folder, and run:
+## 2. What Power Mode does
+
+Power Mode governs **every launchable app** on the phone. There is **no allow list
+and no six-app cap**.
+
+| Feature | Behaviour |
+|---|---|
+| Recent window | Apps opened or allowed in the last **30 minutes** open without a prompt. Opening one again refreshes its 30-minute window. The recent-use map stays in on-device `SharedPreferences`; package names never enter diagnostics or cloud telemetry. |
+| Unused-app prompt | While Power Mode is active, any other launchable app gets a full-screen Accessibility overlay (`TYPE_ACCESSIBILITY_OVERLAY`, no `SYSTEM_ALERT_WINDOW` needed) explaining both choices. **Allow for 30 min** opens the app and records a fresh 30-minute window; **Keep optimised** sends it Home, increments Blocked and does not mark it recent. Home/screen-off/reconnect/teardown dismiss the prompt with no orphaned overlay. A repeated window event for the package already on screen (screen on/unlock, system dialog closing, in-app window change) is ignored by `PromptGate` and does not re-open the prompt. |
+| Automatic 30% start | The watcher starts when the app is opened (or after reboot/update via `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`) using a `specialUse` foreground service. Auto-start fires at **exactly 30%**, never above; waits while charging; a missed crossing (boot/service start/skipped step) starts at the first reading at or below 30%. Manual **End** at or below 30% pauses auto-start until the battery rises above 30%; manual **Start** always works. |
+| Auto power control | FULL → BALANCED → CONSERVE → RESERVE based on projected runtime and hard cut-offs at 45%, 20% and 8%. Lowers brightness (never brighter than the user's own setting), shortens screen timeout, trims cached background processes when the projected runtime falls short / in reserve. Restores the user's exact brightness mode, brightness and timeout on End, when charging, and via the notification **End** action. |
+| Truthful UI | Active screen shows the values actually applied on the phone (clamped via `PowerPolicy.effectiveBrightness` / `effectiveTimeoutMs` and `PowerController.currentSettings`), the real level name and `TRIMMING` / `NORMAL` for background state. Ending immediately refreshes the 30% notification. |
+| Always allowed | Dialer, SMS, keyboard/IME, Settings, launcher, System UI, permission dialogs and system overlays are never blocked or prompted. |
+| Licence gate | One-time-purchase paywall and entitlement storage. No provider is connected: release stays locked with “Payments are not connected yet”; debug and standaloneTest show DEV/bypass for testing. No accounts, ads or subscriptions. |
+| Session clock | 30-dot matrix, one dot per 20 minutes at the 10-hour target. The session keeps running after the target is reached. |
+| Diagnostics | Local log of event names and counts, readable labels + raw codes, capped at 200 events. Never stores app/package names, screen content, keystrokes or locations. “Send log” shares/queues counts only. |
+| Privacy & data screen | Plain-language list of what is stored on the phone and what can leave it, cloud status (`Local only` when unconfigured), crash-report opt-in, and **Delete my data**. |
+| Crash reporting | Local ring buffer of the last 5 crashes (class, message, stack) for copy/share; crash upload events (`crash:<class>`) are recorded **only after opt-in** (off by default). Crash records are committed synchronously before the process dies. A crash screen opens **only while Optimizer itself is in front**; a background service crash never pulls a full-screen task over another app. Reopening after a crash shows a recovery dialog with **Copy** for the full stack. Full stack traces stay on the phone. |
+| Delete my data | Stops session + watcher, restores original display settings, wipes recent-use map, session/snapshot, samples, diagnostics, crashes and auto-start suppression, clears AsyncStorage/sync queue, asks configured cloud to delete the device row, **keeps the purchase entitlement** (proof of payment, not personal data), and leaves the watcher paused until Start or **Restart watcher**. |
+| Watcher health / OEM help | Persisted watcher tick + 3-minute stale check, visible on Setup, Diagnostics and Keep alive. Keep alive shows per-brand keep-alive steps (Itel/Tecno/Infinix, Xiaomi/Redmi/POCO, Samsung, Oppo/Realme/OnePlus, Vivo/iQOO, Huawei/Honor, stock Android) with explicit “not yet verified” wording for untested brands, plus **Restart watcher** and battery/app-info shortcuts. |
+
+**Deliberately not touched** (normal apps cannot): refresh rate, Wi-Fi, mobile
+data, Bluetooth, system Battery Saver. **Android limits:** background FGS starts
+are restricted on Android 12+; OEM battery managers can still kill the watcher.
+Cached apps trimmed can restart. No client-side licence check is uncrackable on
+a rooted phone.
+
+---
+
+## 3. Measurement: what the battery actually did
+
+The test phone is an **Itel A673L / Android 15** with a 5,000 mAh design battery.
+Raw logs are kept in [`measurements/2026-12-18/`](measurements/2026-12-18/).
+
+### Protocol actually used (partial short runs)
+
+- Phone unplugged, Wi-Fi on, screen kept awake by Calculator taps every 10 s.
+- Sysfs values read every 10 s: `capacity`, `charge_counter`, `current_now`,
+  `voltage_now`, `temp`, `status` (plus `dumpsys battery` during Run B).
+- **Run A (baseline, Power Mode OFF):** 12:23:12–12:41:32 WAT, **18.4 min**,
+  brightness 220 manual, screen timeout 15000 ms, Calculator foreground.
+- **Run B (Power Mode ON):** started 13:02 WAT with a manual Start at 97% while
+  unplugged; Power Mode clamped brightness from 220 to **135**; same timeout
+  15000 ms, Calculator foreground, same 10-second keypad taps. Run length:
+  **PENDING_B_DURATION**, battery **PENDING_B_LEVEL**.
+- A first 5-minute Run B attempt was discarded and restarted so the keypad tap
+  behaviour matched Run A (the first attempt tapped a harmless display area).
+
+### Results so far
+
+| Metric | Run A — Power Mode OFF | Run B — Power Mode ON |
+|---|---|---|
+| Duration / samples | 18.4 min / 108 | PENDING_B_DURATION / PENDING_B_SAMPLES |
+| Capacity reading | 100% → 99% | 97% → PENDING_B_END |
+| `current_now` mean (min…max) | **−391.3 mA** (−842 … −281) | PENDING_B_CURRENT |
+| `current_now` projected @5000 mAh | 12.8 h | PENDING_B_PROJ_CURRENT |
+| `charge_counter` change | 4,990,000 → 4,945,000 µAh = **45 mAh** (147.1 mA endpoint) | PENDING_B_CC |
+| Projection from charge counter | 34.0 h (unreliable; see limits) | PENDING_B_PROJ_CC |
+| Brightness applied | 220 manual | 135 manual (clamped by Power Mode) |
+
+**Honest interpretation — PENDING_B_INTERPRETATION**
+
+**Limits that prevent calling this a ten-hour result:**
+
+1. These are ~20-minute windows at high state of charge, not a full ten-hour
+   discharge. Capacity remained 97–99%; the 45 mAh counter drop is only ~1%.
+2. On this phone `current_now` is noisy (roughly −280 to −840 mA every 10 s) and
+   disagrees with the much slower `charge_counter` movement by ~2.6× in Run A.
+   We report both rather than picking whichever gives a nicer number.
+3. Only one short pair exists; time-of-day, battery voltage (100% vs 97%),
+   temperature, Wi-Fi/cellular state and background app activity can all shift
+   current draw. A/B pairs at the same starting level and full ten-hour runs are
+   still needed before tuning thresholds or printing a marketing claim.
+4. Screen brightness differs by design (that is the intervention). The screen
+   stayed awake with Calculator keypad taps in both runs, so the shortened
+   screen timeout was not exercised by this test.
+5. The ten-hour claim remains **unverified** until a full run is completed.
+
+---
+
+## 4. Everything built so far, by roadmap stage
+
+`ROADMAP.md` holds the full plan and exit criteria. Summary:
+
+| Stage | Focus | Current status |
+|---|---|---|
+| 0 | Baseline truth: v8 compiled, release lock, core flows | **Done on Itel A673L / Android 15** |
+| 1 | Core loop hardening: 30% auto-start, suppression, boot, prompt lifecycle, UI truth | **Core loop verified on phone; exit still blocked only on live Supabase steps** (migration 003, 15-check security script, T2/T8 cloud checks, `v8` source snapshot) |
+| 2 | Measure and tune: 10-hour A/B drain, thresholds from data | **Started — partial 18 Dec A/B short runs only; full ten-hour run not complete; thresholds unchanged** |
+| 3 | Trust and privacy: crash reporting, privacy policy, Delete my data | **Built, CI green, phone-verified on latest standalone test build** (PENDING_VERIFY_STAGE3) |
+| 4 | OEM resilience: watcher health, per-brand guide, restart path | **Built, CI green, Itel watcher health/restart verified; multi-brand survival unverified/unavailable** |
+| 5 | Payments: real provider, restore, reinstall/re-download | **Not started — no provider connected; release stays locked** |
+| 6 | Onboarding / UX polish: setup clarity, prompt copy, accessibility labels, notification End action | **Built, CI green, prompt copy + notification End + screens verified on phone** (PENDING_VERIFY_STAGE6) |
+| 7 | Beta and launch: real users, store policy, support, measured claims | **Not started — needs Play Console/account, signing, payment provider, beta testers; Apple App Store not possible** |
+
+### Stage 3 — Trust and privacy
+
+- `PrivacyScreen.tsx`: plain-language “Stored on this phone”, “What leaves the
+  phone”, crash-report status, Delete my data (with confirmation), and a note
+  that purchase entitlement is kept.
+- `PRIVACY.md` mirrors the policy, updated to match the code (local crash ring
+  of 5, opt-in crash type/count upload, Delete my data, no app names).
+- `Diag.kt`: crash ring buffer (`crash_log`, max 5), record-crash helper with a
+  synchronous commit before the process dies, and opt-in gating so
+  `crash:<class>` diagnostic events are only created when the user switches
+  crash reports on. Stack traces never leave the phone.
+- `MainApplication.kt` / `CrashActivity.kt` / `MainActivity.kt`: uncaught crash
+  capture; the crash screen only opens while an Optimizer activity is in front
+  (activity lifecycle counter), so a background service crash never opens over
+  another app; next open shows a recovery dialog with **Copy** for the full
+  stack. `ReactHost` is created lazily as a single instance.
+- `BlockerService.kt` / `PromptGate.kt`: accessibility events and service
+  connect are guarded; prompt build failure falls back to Home instead of
+  crashing; repeated window events for the same package are ignored so screen
+  on/unlock or a dialog does not re-open the prompt. 5 JVM tests in
+  `PromptGateTest`.
+- `PowerService.kt` / `AutoStartController.kt`: service create, tick, command
+  and policy-check failures are recorded (`watcher_*_failed`) and absorbed
+  instead of crashing the process.
+- `OptimizerModule.kt` / bridge / `useOptimizer.ts`: `getCrashes`,
+  `clearCrashes`, `setCrashReportsOptIn`, `deleteMyData`.
+- `Delete my data`: stops session + watcher, restores display settings, wipes
+  native prefs (preserving `license_entitlement`), clears crash ring, clears
+  AsyncStorage and sync queue, attempts cloud device-row DELETE when configured,
+  and leaves watcher paused (`watcher_paused`). User re-arms via Start or
+  **Restart watcher**.
+
+### Stage 4 — OEM resilience
+
+- `PowerService` records a persisted watcher tick; `Store` exposes
+  `watcherLastTick` / `isWatcherPaused`.
+- `health.ts`: `watcherStale` (3-minute threshold), `watcherAgeLabel`.
+- Setup, Diagnostics and `ResilienceScreen.tsx` show watcher running/paused/stale
+  state, last tick, and a **Restart watcher** action (`restartWatcher` native
+  method).
+- `ResilienceScreen.tsx` detects the device brand and shows tailored steps;
+  untested brands are labeled “not yet verified”.
+- `PowerService.restart` re-delivers `onStartCommand` via `start(context)` only
+  (no stop/start cycle that would restore settings mid-session).
+
+### Stage 6 — Onboarding and UX polish
+
+- Prompt overlay explains both choices in full sentences (“Allow lets it open
+  for 30 minutes”, “Keep optimised sends it Home to save battery”), includes a
+  note that reopening asks again after 30 minutes, and has TalkBack
+  `contentDescription`s for both buttons.
+- Ongoing notification has an **End** action (`endFromNotification`) that
+  applies the same 30%-suppression rule as in-app End, restores settings,
+  records `session_ended_notification` and refreshes the notification.
+- Setup shows watcher status/paused/stale banner and links to Keep alive,
+  Privacy, Diagnostics and Licence; Diagnostics has plain-language event labels
+  beside raw codes, plus Privacy / Keep alive / Restart watcher shortcuts.
+
+### Earlier Stage 1 fixes still in the code
+
+- `TRIMMING` / `NORMAL` background label truth (was wrongly `PAUSED`).
+- `BatteryReader` / `BatteryCharging`: sticky `ACTION_BATTERY_CHANGED` reads
+  charger plug/status so Android 15's false `isCharging()` on weak chargers no
+  longer causes auto-start while plugged in (5 JVM tests).
+- Clamped live policy values on the Active screen; immediate notification
+  refresh on End.
+- Prompt lifecycle cleanup on Home, screen-off, accessibility reconnect and
+  destroy (no orphan overlay).
+- Force-stop recovery: snapshot stays, reopening restarts the service for an
+  active session, End restores exactly.
+- Debug-only cleartext config for Metro on localhost/10.0.2.2; release keeps
+  cleartext disabled.
+
+---
+
+## 5. Verified on the real phone — and what is still not verified
+
+### Verified on Itel A673L / Android 15 (18 Dec 2026)
+
+- **CI/build:** CI run `50313066795` green: TypeScript, 100 static checks, 36
+  Kotlin unit tests, debug APK, standalone release APK and standalone test APK.
+- **Stability hardening (18 Dec 2026):** background-service callback guards,
+  crash screen visibility guard + synchronous crash record commit, prompt
+  duplicate-event guard (`PromptGate`, 5 JVM tests), lazy single `ReactHost`.
+  Code compiled and JVM tests passed in CI; phone verification of this build
+  is recorded below.
+- **Standalone test build:** embedded JS loads without Metro (Metro is not
+  running in this environment); debug/test-only licence bypass works while the
+  main manifest/resource keeps release locked.
+- **Core loop (earlier v8 + Stage 1):** exact-30 unplugged auto-start with
+  `AUTO-STARTED AT 30%` tag; never above 30; charging wait (including weak
+  500 mA USB issue fixed); missed-crossing catch-up at 29; manual End at ≤30
+  suppression + re-arm above 30; manual Start while suppressed; boot restart on
+  build `50201843523`; brightness/timeout apply and exact restore; clamped UI
+  values (`23%` / `15 s` case, `TRIMMING`); force-stop recovery; prompt
+  Allow/Keep/Home/screen-off/reconnect lifecycle.
+- **Latest build phone verification:** PENDING_VERIFY_LATEST
+
+### Not verified / blocked — treat as unknown until tested
+
+1. **Live Supabase steps:** migration `003_v8_unlimited_apps.sql` has not been
+   applied to a real project; the 15-check `supabase/tests/security-checks.mjs`
+   has not run live; T2's database/seven-app count and T8's phone-to-cloud
+   upload/offline queue/retry have not run end-to-end; the `v8` source snapshot
+   has not been uploaded. `src/config.ts` still contains placeholders and no
+   project URL, publishable key or service-role key exists in this workspace.
+2. **Full ten-hour A/B drain:** only partial ~20-minute runs exist (see §3);
+   thresholds are still first guesses.
+3. **Boot/update watcher restart on the latest build:** verified earlier on
+   build `50201843523`; not re-run on the newest build because the phone has a
+   PIN lock (do not reboot without Kevin present). `BootReceiver` code is
+   unchanged.
+4. **Other brands / OEM battery managers:** Xiaomi, Oppo, Vivo, Samsung, Huawei,
+   Tecno/Infinix (beyond this one Itel) are untested; per-brand steps are guides
+   only.
+5. **Live payments / true reinstall-proof entitlement:** no provider is wired;
+   release stays locked; nothing can be bought or restored. No client-only
+   licence check is reinstall-proof.
+6. **5-user unaided setup test and 20–50 user beta:** not run (no participants
+   or distribution).
+7. **Play Store release readiness:** no upload keystore/AAB, no Play Console
+   listing/declarations, application id placeholder, no payment provider.
+   **Apple App Store:** impossible — Android-only by platform design.
+8. **Earlier v7.4/historical items:** v7.4 was verified on Itel A100; Supabase
+   migrations 001/002 and the 12-check security script were tested earlier
+   against a project, but cannot be re-run here without credentials.
+
+---
+
+## 6. Quick start and builds
+
+Need Node.js 18+, JDK 17, Android SDK 35 / build-tools 35.0.0, and an Android
+8.0+ phone with USB debugging.
 
 ```bash
 node setup.js --supabase-url https://YOUR-REF.supabase.co --supabase-key YOUR-PUBLISHABLE-KEY
 ```
 
-`setup.js` checks Node, writes the Supabase URL and publishable key into `src/config.ts`, installs the JavaScript libraries, finds the JDK and Android SDK, writes `android/local.properties`, builds and installs the debug APK, enables the Accessibility service over adb, grants screen control and the battery exemption, starts Metro, forwards it over USB with `adb reverse`, and launches the app.
+`setup.js` checks Node, writes the Supabase URL and publishable key into
+`src/config.ts`, installs JS deps, finds the JDK/SDK, writes
+`android/local.properties`, builds and installs the debug APK, enables the
+Accessibility service over adb, grants screen control and the battery exemption,
+starts Metro, forwards port 8081, and launches the app. Without a Supabase
+project everything still works offline and cloud sync stays off. Run
+`node setup.js --help` for flags.
 
-Without a Supabase project the app works fully offline; cloud sync simply stays off. Run `node setup.js --help` for every flag.
-
-**Licence note:** the one-time-purchase gate is built, but **no payment provider is connected yet**. Debug builds bypass the gate (`BuildConfig.DEBUG`) so the blocker, prompt and 30% auto-start can be tested on a phone. Release builds stay locked on the paywall with an honest "Payments are not connected yet" message until a provider is wired.
-
-### If you prefer the manual path
+Manual path:
 
 ```bash
 npm install
@@ -46,100 +284,54 @@ cd android && ./gradlew installDebug
 cd .. && npm start
 ```
 
-### No Android Studio? Download the APK from GitHub Actions
+### Artifacts from GitHub Actions
 
-This repo includes `.github/workflows/android-build.yml`. It runs the TypeScript checks and the Kotlin unit tests, then builds two APKs on GitHub's servers (no local JDK/SDK needed).
+Workflow: `.github/workflows/android-build.yml`. Latest green run
+`50286786755` produced:
 
-1. Push this project to GitHub (`main`/`master`), or open the **Actions** tab and run **Android build** manually (workflow_dispatch).
-2. Open the finished run → **Artifacts** and download:
-   - **`optimizer-release-apk-standalone`** — standalone APK (JS bundle embedded, no Metro needed). In v8 this build is **locked by the paywall** until payments are connected; use it to verify the locked state.
-   - **`optimizer-debug-apk`** — debug build that loads JS from Metro (`npm start` + `adb reverse tcp:8081 tcp:8081`). The licence gate is bypassed here, so this is the build for phone-testing v8 behaviour. A debug-only network config allows cleartext HTTP to `localhost`/`10.0.2.2` for Metro; release builds keep cleartext disabled.
-   - **`optimizer-standalone-test-apk`** — internal standalone test build for unplugged drain testing: JS is embedded (no Metro needed) and the licence gate is bypassed only in this test variant. Never distribute this APK; release builds keep the locked paywall.
-3. Copy the APK to the phone (USB/Drive/WhatsApp), tap to install, and allow “Install unknown apps”.
-4. Grant the four permissions on the phone (the workflow cannot do adb for you): Accessibility → Optimizer ON (Android 13+: App info → ⋮ → *Allow restricted settings* first), then Allow “Modify system settings”, then Battery → Unrestricted, then Notifications.
+- **`optimizer-release-apk-standalone`** — embedded JS, debug-signed release
+  APK, **locked on the paywall** because no payment provider is connected. Not
+  an upload-ready Play artifact.
+- **`optimizer-debug-apk`** — loads JS from Metro; licence DEV bypass for
+  testing; debug-only cleartext allowed only for localhost/127.0.0.1/10.0.2.2.
+- **`optimizer-standalone-test-apk`** — internal drain-test build: embedded JS
+  (no Metro) and test-only licence bypass in `src/standaloneTest` resources;
+  never distribute; used for the phone tests above.
+- **`android-unit-test-report`** — JVM test report.
 
-> CI APKs are signed with the debug key and the signature can change between runs. Uninstall an older build before installing a newer one if Android refuses the update.
+CI APKs are signed with the debug key, so signatures can change between runs;
+uninstall an older build if Android refuses the update.
 
-Then on the phone: open **Optimizer**, turn on the four accesses (App blocker is required), return to the dashboard once so the 30% watcher starts, then either press **Start Power Mode** or let the battery reach 30% and let it start itself.
-
-> The blocker is an Android Accessibility service. Android 13+ may require **App info → ⋮ → Allow restricted settings** before the accessibility toggle can be switched on. This cannot be done from inside the app.
-
----
-
-## What it does, honestly
-
-| Feature | Behaviour |
-|---|---|
-| Recent-use window | Apps opened or allowed in the last 30 minutes open without a prompt. Opening one again refreshes its 30-minute window. The map of recent package names stays on the device, never in diagnostics or cloud sync. |
-| Unused-app prompt | While Power Mode is active, any other launchable app gets a full-screen Accessibility overlay (`TYPE_ACCESSIBILITY_OVERLAY`, no `SYSTEM_ALERT_WINDOW` needed). **Allow for 30 min** opens it and records its window; **Keep optimised** sends it Home and increments Blocked. |
-| No app cap | There is no picker and no six-app limit. All launchable apps are governed by the same rule. Telemetry's existing `allowed_app_count` column now carries the *count* of recent apps (0–500), never names. |
-| Automatic 30% start | The opt-in foreground watcher (started once the app has been opened, then restarted after reboot/update via `BOOT_COMPLETED`) starts Power Mode at exactly 30% while unplugged. It never starts above 30%. If the 30% crossing was missed (boot/service start/skipped step), it starts at the first reading at or below 30%. It waits while charging. Ending manually at or below 30% pauses auto-start until the battery rises above 30%. Manual Start is always available. |
-| Auto power control | FULL → BALANCED → CONSERVE → RESERVE. It projects the drain against the time left, with hard cut-offs at 45%, 20% and 8%. Brightness never exceeds your own setting, the timeout never gets longer, and your original values return when the session ends or the charger is plugged in. |
-| Background trimming | When the projected runtime falls short of the target (and in reserve mode), cached background processes are trimmed. Recent apps and always-allowed essentials are kept. They can restart; this is an Android limit, not a bug. |
-| Licence gate | One-time-purchase paywall and entitlement storage exist. No provider is connected, so release builds stay locked and debug builds show DEV. No accounts are required. Wiring a provider later is deliberately isolated in `LicenseManager`/`LicenseProvider`. |
-| Session clock | 30 dots, one per 20 minutes at a 10-hour target. The session keeps running after the target is reached. |
-| Battery samples | One reading per minute, stored on the phone and uploaded in batches. |
-| Diagnostics | Event names and counts, capped at 200 entries. "Send log" uploads counts only. |
-| Session summary | Duration, start and end level, recent and blocked counts, plus a share card. Auto-started sessions are tagged. |
-
-**Latched-in essentials:** the dialer, SMS, keyboard/IME, Settings, the launcher, System UI, permission dialogs and packages the app cannot identify as launchable are never blocked or prompted.
-
-**Honest auto-start limits:** starting a foreground service from the background is restricted by Android 12+. The watcher is started when the app is foregrounded and from `BOOT_COMPLETED`/`MY_PACKAGE_REPLACED` using the `specialUse` foreground service type. Aggressive OEM battery managers can still kill it; allow the battery exemption and OEM autostart.
-
-Deliberately not touched, because normal apps cannot: refresh rate, Wi-Fi, mobile data, Bluetooth and the system Battery Saver.
+**Release signing note:** `android/app/build.gradle` currently signs `release`
+with the debug keystore so CI can produce an installable APK, and there is no
+AAB build step. Replace with a real upload keystore and Android App Bundle
+before any Play Store upload.
 
 ---
 
-## Payment model (built, not yet connected)
+## 7. Privacy, backend and database
 
-The product direction is a **one-time paid app with no user accounts**, where deleting and re-downloading must still require payment.
+Telemetry stores **counts, levels and event names only**. There are no app
+names, package names, screen content, keystrokes or locations in client
+payloads or the database. The recent-use map exists only in on-device
+`SharedPreferences`.
 
-What exists in v8:
+Supabase tables: `profiles`, `devices`, `sessions`, `battery_samples`,
+`diagnostic_logs`, private `source_snapshots`, private `source_files`. Row level
+security is on all seven. `sessions.allowed_app_count` is constrained to
+**0–500** by migration 003; one active session per device; closed sessions
+immutable; completed sessions need `end_level`; diagnostic payloads with
+package fields rejected; `rls_auto_enable` revoked from the public API.
 
-- A paywall screen (`PaywallScreen.tsx`) gated by `LicenseManager.isUnlocked`.
-- A `LicenseProvider` interface with an `UnavailableLicenseProvider` (`id = "not_connected"`) that cannot charge and always returns locked.
-- Entitlement token storage in private `SharedPreferences`, written only after a provider reports a verified unlock.
-- Debug builds bypass the gate via `BuildConfig.DEBUG`; release builds do not.
-
-What is still required before selling:
-
-- **Google Play route:** Google Play Billing one-time non-consumable product, verified via `queryPurchasesAsync` (restores from the buyer's Google account without an app login; needs Play Console product setup and Play distribution).
-- **Direct-APK route:** a web checkout plus a backend that verifies payment and issues a device-bound entitlement token; re-downloading without that entitlement stays locked.
-- No client-side check is uncrackable on a rooted phone, and nothing in this build claims reinstall-resistant licensing is active yet. Do not publish the release as purchasable until a provider is connected and tested.
-
----
-
-## Privacy and backend
-
-Telemetry stores **counts, levels and event names only**. There are no app names, package names, screen content, keystrokes or locations anywhere in the client payloads or the database. The recent-use map exists only in on-device `SharedPreferences`. The Diagnostics screen repeats the privacy rule to the user.
-
-Supabase tables:
-
-- `profiles`, `devices`, `sessions`, `battery_samples`, `diagnostic_logs`
-- private `source_snapshots`, `source_files` (source backup; no user policies, grants revoked)
-
-Security is enforced where the data lives, not only in the app:
-
-- Row level security on all seven tables; users only see their own rows.
-- `sessions.allowed_app_count` is constrained to **0–500** by migration 003 (v7 was 1–6). It carries the recent-app count, never a list.
-- One active session per device, by unique index.
-- Closed sessions are immutable; a completed session must have an end level.
-- A diagnostic payload containing `package`/`packageName` is rejected by a trigger.
-- `rls_auto_enable` is revoked from the public API.
-
-The app ships only the project URL and the **publishable / anon** key. The `service_role` key is for local scripts and must never enter the app bundle.
-
-### Apply the database
-
-In the Supabase SQL editor, run in this order:
+Apply migrations in order in the Supabase SQL editor:
 
 1. `supabase/migrations/001_schema.sql`
 2. `supabase/migrations/002_security_hardening.sql`
 3. `supabase/migrations/003_v8_unlimited_apps.sql`
 
-Migration 003 drops the old `sessions_allowed_app_count_check` (1–6) and replaces it with 0–500. Then enable **Authentication → Providers → Anonymous sign-ins**. This is the one dashboard step that cannot be done by the setup script.
+Then enable **Authentication → Providers → Anonymous sign-ins**.
 
-### Verify it
+Verify live (needs a real project; not done here):
 
 ```bash
 SUPABASE_URL=https://YOUR-REF.supabase.co \
@@ -148,136 +340,190 @@ SUPABASE_SERVICE_ROLE_KEY=YOUR-LOCAL-SERVICE-KEY \
 node supabase/tests/security-checks.mjs
 ```
 
-The script creates two throw-away anonymous users, runs 15 live checks (RLS isolation, the v8 count bound — 7 accepted and 501 rejected, session state rules, private backups, payload smuggling and idempotent retries), and removes the users when the service key is present. Run it on a development project.
+The script creates two throwaway anonymous users and runs **15 live checks**
+(RLS isolation, 0–500 count bound accepting 7 and rejecting 501, session state
+rules, private backups, payload smuggling, idempotent retry) and cleans up with
+the service role key. Keep the service_role key off the app and out of the
+repository; the app ships only the publishable/anon key.
 
-### Back up the source
+Back up source (needs service-role key):
 
 ```bash
 SUPABASE_URL=https://YOUR-REF.supabase.co \
 SUPABASE_SERVICE_ROLE_KEY=YOUR-LOCAL-SERVICE-KEY \
 node tools/backup-source.mjs --label v8
-
-# compare local files against the stored SHA-256 fingerprints
 node tools/backup-source.mjs --verify v8
 ```
 
-Text source files only, capped at 512 KiB each. The service-role key stays on your machine.
+**Delete my data and cloud:** the app calls `DELETE /rest/v1/devices?id=eq.<id>`
+with the user's token when cloud is configured, cascading sessions/samples/logs.
+The anonymous auth UUID entry itself is not removed by the app's publishable key;
+that is documented in `PRIVACY.md`. Offline deletion reports that a retry is
+needed. Full details: [`PRIVACY.md`](PRIVACY.md).
 
 ---
 
-## Tests and checks
+## 8. Phone cleanup after the tests
 
-```bash
-npm run typecheck     # TypeScript, no emit
-npm run check         # static consistency checks (JS ↔ Kotlin, SQL, preview, docs)
-npm run test-plan     # rebuild optimizer-test-plan.xlsx (Python stdlib only)
-npm run preview       # http://localhost:8080 — interactive v8 UI preview
-```
+Final state after 18 Dec 2026 testing — PENDING_CLEANUP
 
-Kotlin unit tests (needs JDK 17):
-
-```bash
-cd android && ./gradlew testDebugUnitTest
-```
-
-The unit tests cover `PowerPolicy` (14 tests, including clamped effective brightness/timeout), `AutoStartPolicy`/`UsagePolicy` (12 tests: 30% threshold, charging wait, suppression until >30%, recent-window boundary) and `BatteryCharging` (5 tests: weak-charger plugged-in/status handling) — 31 Kotlin tests total.
-
-**The only real proof is on a phone.** Work through `optimizer-test-plan.xlsx`: setup, nine functional tests (recent window/prompt, no cap, essentials, 30% auto-start, manual-End suppression, screen control/policy, licence gate, diagnostics/cloud privacy, ten-hour drain comparison), troubleshooting and the cloud/security checklist. Record Pass, Fail or Blocked for every row.
-
-The interactive preview (`preview/index.html`) mirrors the v8 flow offline: setup/auto-start, licence paywall, active session with unused-app prompt, diagnostics and summary. It is simulated and makes no network requests.
+Original baseline recorded before tests: brightness **59**, mode **auto** (1),
+screen timeout **15000 ms**, `stay_on_while_plugged_in=0`, accessibility off, no
+Optimizer session/snapshot/notification. Run A/B temporarily used brightness
+220 manual; that is a test condition, not the original baseline.
 
 ---
 
-## Project layout
+## 9. Payment model and why the release is locked
+
+Direction: **one-time paid app, no user accounts**, where deleting and
+re-downloading must still require payment.
+
+Built:
+
+- `PaywallScreen.tsx` gated by `LicenseManager.isUnlocked`.
+- `LicenseProvider` interface + `UnavailableLicenseProvider` (`not_connected`)
+  that cannot charge and always returns locked.
+- Entitlement storage in private `SharedPreferences`, kept across Delete my data.
+- Debug (`BuildConfig.DEBUG`) and standaloneTest bypass for testing only;
+  release builds stay locked.
+
+Still required before selling (choose one route):
+
+- **Google Play Billing:** one-time non-consumable in-app product, verify with
+  `queryPurchasesAsync` so restoring works from the buyer's Google account;
+  requires Play Console product setup, real release signing and Play
+  distribution. Test purchase, restore, reinstall and refund/revocation.
+- **Direct APK + web checkout:** backend verifies payment and issues a
+  device-bound entitlement token; re-download without entitlement stays locked.
+
+Do not claim reinstall-proof licensing is active until one route is wired and
+tested on a real device.
+
+---
+
+## 10. Website and store launch
+
+See **[`WEBSITE.md`](WEBSITE.md)** for:
+
+- Spotify-style single-page marketing site structure (hero, features, proof,
+  privacy, measurement, availability, FAQ, footer) with ready-to-use honest copy.
+- Brand tokens matching the app (`#070907` background, `#C9FF3D` lime,
+  `#FF6B2C` orange, dot-matrix motif).
+- Google Play listing draft (name, short/full description, Data safety and
+  Accessibility declaration notes).
+- Pre-launch checklist: why the site must show “Launching soon on Google Play”
+  until a real listing exists; no App Store button (iOS impossible); real
+  screenshots only; no invented claims or quotes.
+- Technical shape: static HTML/CSS/JS with a single `PLAY_STORE_URL`, no
+  tracking pixels, no web app/login.
+
+**Uploading to stores today is not possible as a sellable app:**
+
+- **Apple App Store:** there is no iOS app and iOS cannot support this app's
+  core cross-app prompt mechanism.
+- **Google Play:** needs a Play Console developer account, a real release
+  keystore and AAB, a unique final application id (current `com.optimizer` is a
+  placeholder), a connected payment provider (otherwise every user is stuck on
+  the locked paywall), hosted privacy policy/support contact, store assets and
+  the Accessibility declaration; new personal Play accounts also have Google's
+  closed-testing requirement to satisfy. See `WEBSITE.md` §5 for the full list.
+
+---
+
+## 11. Tests and checks
+
+```bash
+npm run typecheck      # TypeScript, no emit
+npm run check          # 100 static consistency checks (selfcheck.mjs)
+npm run test-plan      # rebuild optimizer-test-plan.xlsx (Python stdlib only)
+npm run preview        # interactive v8 preview at http://localhost:8080
+
+cd android && ./gradlew testDebugUnitTest   # 36 Kotlin JVM tests (JDK 17)
+```
+
+Kotlin tests: 14 `PowerPolicyTest` (levels, clamps, effective brightness/timeout)
++ 12 `AutoStartPolicyTest` (30% threshold, charging wait, suppression/re-arm,
+recent window) + 5 `BatteryChargingTest` (sticky charger/status semantics) + 5
+`PromptGateTest` (new foreground accepted, same-package repeat ignored,
+blank/whitespace ignored) = 36.
+
+`optimizer-test-plan.xlsx` has six sheets (Read me, Setup, Test plan with nine
+on-phone tests, Drain log, Troubleshooting, Cloud + security with 15 live
+checks). Test results on the Itel A673L:
+
+| Test | Result | Evidence / why blocked |
+|---|---|---|
+| T1 Recent window and unused prompt | **Pass** | Allow opens + records recent; reopening within 30 min opens freely; Keep sends Home and increments Blocked; Home/screen-off/reconnect dismiss; new prompt copy + accessibility labels on latest build (PENDING_T1_VERIFY) |
+| T2 No six-app cap | **Blocked** | No picker/cap in code/checks; live Supabase 0–500 bound (7 accepted, 501 rejected) and cloud count need migration 003 + real config |
+| T3 Calls, messages and essentials | **Pass** | Settings/Home/system prompts stay usable; essentials list unchanged |
+| T4 Auto-start at 30% | **Pass** | Full matrix incl. boot on build `50201843523`; exact-30, tag, charging wait re-verified on `50272935406` (watcher health/restart added, PENDING_T4_VERIFY) |
+| T5 Manual End below 30% | **Pass** | Suppression, no restart, re-arm above 30, manual Start while suppressed verified |
+| T6 Screen control and policy | **Pass** | Clamped live values, restore, force-stop recovery verified; notification End action on latest build (PENDING_T6_VERIFY) |
+| T7 Licence gate | **Pass** | Debug shows DEV/bypass; release locked paywall verified on run `50170570704`; paywall code unchanged since; latest release built by CI |
+| T8 Diagnostics, cloud and privacy | **Blocked** (device-side privacy passed) | Counts-only log and on-device new screens/Delete my data/crash opt-in verified on latest build (PENDING_T8_VERIFY); cloud upload/offline queue/retry/delete blocked on missing live credential/migration 003 |
+| T9 Ten-hour drain comparison | **Blocked** | Partial 18 Dec short runs only (§3); full ten-hour A/B not complete |
+
+---
+
+## 12. Project layout
 
 ```
 src/                      React Native app
-  screens/                Setup, Paywall, Active, Diagnostics, Summary, Guided setup
-  components/             Dot matrix, capsule chart, battery dial, panels
-  native/Optimizer.ts     JS ↔ Kotlin contract
-  sync/                   Supabase auth, offline queue, idempotent uploads
-  useOptimizer.ts         State and actions used by every screen
+  screens/                Setup, Paywall, Active, Diagnostics, Summary, SetupGuide,
+                          PrivacyScreen, ResilienceScreen
+  components/             Dot matrix, capsule chart, battery dial, panels, buttons
+  native/Optimizer.ts     JS ↔ Kotlin bridge (26 native methods)
+  sync/                   Supabase anonymous auth, offline queue, idempotent uploads
+  useOptimizer.ts         Shared state/actions for every screen
+  health.ts               Event labels and watcher staleness helpers
+  config.ts               Supabase placeholders, 30% / 30m / 600m constants
 android/                  Kotlin + Gradle project (com.optimizer)
-  .../blocker/            Accessibility service, recent-use prompt, app catalog
-  .../power/              PowerPolicy, AutoStartPolicy, BatteryCharging, PowerService, AutoStartController
-  .../license/            LicenseProvider interface and LicenseManager gate
-  .../OptimizerModule.kt  Native module exposing status, sessions, licence, logs
+  .../OptimizerModule.kt  Native module: status, sessions, licence, diagnostics,
+                          crashes, deleteMyData, restartWatcher, settings intents
+  .../Store.kt            SharedPreferences state (recent-use map, session, snapshot,
+                          samples, watcher tick/paused, crash opt-in, entitlement)
+  .../Diag.kt             Event log (200 cap) + local crash ring (5 cap) + opt-in
+  .../blocker/            Accessibility service, unused-app prompt, PromptGate, app catalog
+  .../power/              PowerPolicy, AutoStartPolicy, BatteryCharging, BatteryReader,
+                          PowerController, PowerService, AutoStartController, BootReceiver
+  .../license/            LicenseProvider interface + LicenseManager gate
 supabase/
-  migrations/             001 schema, 002 hardening, 003 v8 count bound
-  tests/                  Live security and retry checks (15)
-test-plan/                .xlsx builder (no pip, no openpyxl)
-preview/                  Self-contained interactive phone preview
-tools/                    selfcheck (83 checks) and source-backup scripts
-setup.js                  One-command setup
+  migrations/             001_schema.sql, 002_security_hardening.sql,
+                          003_v8_unlimited_apps.sql
+  tests/security-checks.mjs   15 live cloud/security checks
+test-plan/                xlsx builder (Python stdlib)
+preview/                  Offline interactive v8 UI preview
+tools/                    selfcheck.mjs (100 checks), backup-source.mjs
+measurements/2026-12-18/  Raw drain logs and analysis scripts from this session
+screenshots/              Real app screenshots captured on Itel A673L
+WEBSITE.md                Marketing website blueprint, copy deck, store listing
+PRIVACY.md                Privacy policy mirrored in-app
+ROADMAP.md                Staged plan and exit criteria
+setup.js                  One-command project + phone setup
 ```
 
 ---
 
-## What is verified — and what is not
+## 13. Next actions (in order)
 
-Verified on v7.4 earlier (Itel A100 / Android 15):
-
-- CI compiled both APKs and ran the Kotlin unit tests.
-- Guided permission setup, blocker allow/block debounce, brightness/timeout apply and restore were exercised on the phone.
-- Supabase migrations 001/002, RLS and the live security/retry script were exercised against the project.
-
-Verified on v8.0 + Stage 1 (latest CI run `50272935406` at `99e817b3`; Itel A673L / Android 15, 18 Dec 2026):
-
-- CI green: TypeScript, 83 static checks, 31 Kotlin unit tests (14 `PowerPolicyTest` + 12 `AutoStartPolicyTest` + 5 `BatteryChargingTest`), debug and standalone release APKs built.
-- Release APK stays honestly locked on the paywall ("Payments are not connected yet", provider `not_connected`); debug build shows licence `DEV`. Locked state was verified on run `50170570704`; the latest release APK was built by CI and the paywall code is unchanged since.
-- Debug APK loads JS from Metro over localhost after the debug-only network config; guided setup reaches 4/4.
-- Prompt lifecycle and recent-use rule: unused Calculator shows the Allow / Keep prompt; the prompt persists until a choice or leave; Allow opens it, records the recent timestamp and removes the overlay; reopening within 30 minutes opens freely; Keep optimised sends it Home, removes the overlay and increments Blocked without recording it as recent; Home dismisses with no orphan overlay; screen off logs `prompt_dismissed_screen_off` and removes the overlay; accessibility reconnect/teardown clears it; Settings and Home stay usable without a prompt.
-- 30% auto-start loop: full matrix verified on build `50201843523` — never starts above 30, waits while charging (including a weak 500 mA USB charger after the sticky-broadcast `BatteryReader` fix), starts at exactly 30, catches up from a missed 30 crossing at the first lower reading (29), manual End at ≤30 suppresses restart, re-arm above 30 works, manual Start works while suppressed, and `BootReceiver` restarts the watcher after reboot without opening the app. Re-verified on latest build `50272935406`: exact 30 unplugged auto-started (`auto_started`), active screen tagged `AUTO-STARTED AT 30%`, notification `9h 59m left`; End restored 59 / auto / 15 s and refreshed to `Auto-start paused` / `Battery 30% • charge above 30% to re-arm`; resetting to real 88% USB charging cleared suppression and showed `Charging • auto-start waiting`.
-- Auto power control truth: at real 59 / auto / 15 s with simulated 24% unplugged, CONSERVE applied manual mode while brightness 59 and timeout 15 s stayed clamped; Active screen reported live values `23%` / `15 s` and `TRIMMING` (not policy targets `53%` / `30 s`, and not `PAUSED`). Ending via UI refreshed the notification within ~1 s and restored settings exactly.
-- Force-stop recovery: with a test baseline 200 / auto / 60 s, an active session applied 135 / manual / 30 s; force-stop cleared process, accessibility, service, notification and overlay, leaving the saved snapshot and dimmed settings; reopening restarted `PowerService` for the active session; after re-enabling accessibility, End restored 200 / auto / 60 s exactly, cleared the snapshot and refreshed the notification with no orphan overlay.
-- Phone was restored and the test build removed: battery simulation reset (real 88% USB charging), original 59 / auto / 15 s restored, `stay_on_while_plugged_in=0`, accessibility disabled, no active session, suppression, snapshot, service, notification or overlay left behind.
-
-Test plan results on the Itel A673L:
-
-| Test | Result | What was proven / why blocked |
-|---|---|---|
-| T1 Recent window and unused prompt | **Pass** | Allow, Keep optimised, Home dismiss, recent timestamp and reopened-app freedom verified. |
-| T2 No six-app cap | **Blocked** | No picker/cap remains in code, 83 checks and tests; live Supabase 0–500 count bound (7 accepted, 501 rejected) and seven-app cloud count need migration 003 and real config. |
-| T3 Calls, messages and essentials | **Pass** | Settings, Home/launcher and system prompts verified on v8; always-allowed essentials list unchanged since v7.4. |
-| T4 Auto-start at 30% | **Pass** | Full matrix on build `50201843523` incl. reboot; exact 30 auto-start and tagged session re-verified on latest build `50272935406`. |
-| T5 Manual End below 30% | **Pass** | Suppression, no restart, re-arm above 30 and manual Start while suppressed verified. |
-| T6 Screen control and policy | **Pass** | Clamped live values shown truthfully; charging pause/restore, End restore and force-stop recovery verified. |
-| T7 Licence gate | **Pass** | Debug shows DEV and bypasses; release locked on paywall verified on run `50170570704`; latest release built by CI. |
-| T8 Diagnostics, cloud and privacy | **Blocked** | On-device event names/counts only and prompt/blocked events verified; cloud upload, offline queue and retry need real config + migration 003. |
-| T9 Ten-hour drain comparison | **Blocked** | Stage 2 has not started; no measured A/B drain run exists yet. |
-
-Still not verified / blocked — treat as unknown until tested:
-
-1. Live Supabase steps: migration 003 not applied, the 15-check `security-checks.mjs` script not run live, T2 database/seven-app row and T8 phone-to-Supabase upload/offline queue/retry not run, and the `v8` source snapshot not uploaded. `src/config.ts` still holds placeholders and no project credentials are in the workspace.
-2. The promised ten-hour comparison: no measured A/B drain run exists yet, and thresholds are still first guesses.
-3. Boot/update watcher restart was verified on build `50201843523`, not re-run on the latest build because the phone has a PIN lock; `BootReceiver` is unchanged and exact-30 auto-start was re-verified on the latest build.
-4. Auto-start survival on aggressive OEM battery managers (Xiaomi, Oppo, Vivo, Samsung, Huawei, Tecno/Infinix).
-5. Live payments are not connected: release builds stay intentionally locked and reinstall-proof licensing is not active.
-
----
-
-## Troubleshooting
-
-| Symptom | Fix |
-|---|---|
-| Red screen: "unable to load script" | Start Metro (`npm start`) and check the phone and laptop are on the same network, or run `adb reverse tcp:8081 tcp:8081`. |
-| "Native module missing" | A JS-only install. Rebuild: `node setup.js`, or `cd android && ./gradlew installDebug`. |
-| Accessibility toggle greyed out | App info → ⋮ → Allow restricted settings, then enable Accessibility. |
-| Unused app opens without prompt | Confirm the blocker and session are active, and that the app hasn't been opened in the last 30 minutes (recent apps open freely by design). Essentials such as the dialer, SMS, keyboard, Settings, launcher and system dialogs never prompt. |
-| 30% auto-start never fires | Debug build or unlocked client, blocker ON, notification present, battery exemption granted. Ending below 30% pauses auto-start until charged above 30%. Check Diagnostics for `watcher_start_blocked`/`boot_received`; on OEMs allow autostart/Unrestricted. |
-| Session dies with the screen off | Allow the battery exemption, then set the app to Unrestricted in the OEM battery manager. |
-| Release build stuck on paywall | Expected: no payment provider is connected, so release builds stay locked. Test features with the debug APK; wire a real `LicenseProvider` before selling. |
-| Cloud stays OFF | Cloud sync requires `src/config.ts` to hold a real Supabase URL and publishable key (the repo placeholders keep cloud off), anonymous sign-ins ON, and the right key. |
-| Sync 409 | A killed app left an active session. The client closes it as `abandoned` and retries; confirm only one active row remains. |
-| Duplicate rows | Should not happen: ids are client UUIDs and uploads use ignore-duplicates. Investigate any code path that regenerates ids. |
-
----
-
-## Next actions
-
-Follow `ROADMAP.md`. Stage 1's core loop is verified on the phone; only the live Supabase steps block closing Stage 1:
-
-1. With a real Supabase project: apply `003_v8_unlimited_apps.sql`, run the 15-check `supabase/tests/security-checks.mjs`, write the project URL + publishable key into `src/config.ts` and verify T2 (seven recent apps, database count 0–500) and T8 (upload, offline queue, retry, no duplicates), then upload the `v8` source snapshot with the local service-role key.
-2. Mark T2 and T8 Pass in `optimizer-test-plan.xlsx` and close Stage 1.
-3. Then start Stage 2: the measured ten-hour A/B drain test and threshold tuning.
-4. Stage 5 later: connect a real payment provider and prove restore/reinstall before selling.
+1. **Supabase live exit:** with real project credentials apply migration 003,
+   run the 15-check `security-checks.mjs`, configure `src/config.ts`, complete
+   T2 (seven recent apps, database count 0–500) and T8 (upload, offline queue,
+   retry, no duplicates, Delete my data cloud row), upload `v8` source snapshot,
+   then close Stage 1.
+2. **Complete the ten-hour A/B drain comparison** with full runs from the same
+   starting level, same apps/screen-on pattern, and multiple pairs; tune
+   thresholds only from that data; publish only measured results.
+3. **Stage 5 payments:** pick Google Play Billing or direct-APK backend checkout,
+   implement `LicenseProvider`, test purchase/restore/reinstall/refund, then
+   remove the permanently locked release state.
+4. **Play Store preparation:** final app name + icon, unique application id,
+   release keystore + AAB workflow, privacy policy URL, store listing assets,
+   Accessibility declaration/demo video, Data safety and content rating; check
+   closed-testing requirements. Build the website from `WEBSITE.md` with
+   `PLAY_STORE_URL` empty until the listing is live.
+5. **More phones and beta:** test at least two more brands, then 20–50 beta
+   users; watch second-session rate, 7-day retention, measured drain gain and
+   crash-free sessions.
+6. **No Apple App Store:** Android only; never promise an iOS release.

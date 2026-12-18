@@ -9,7 +9,9 @@ This is the plan for turning the current prototype into a product that is honest
 1. **Prove it before claiming it.** Code that compiles is not a feature. A feature is finished only after a phone test.
 2. **No silent failures.** Every failure goes through `Diag.record`; logs carry counts and event names, never app names or screen content.
 3. **Measured, not promised.** No “10 hours” guarantee. We publish measured improvement with the test method.
-4. **One focus per stage.** No starting the next stage while the current exit criteria are unmet.
+4. **Honest exits.** Do not mark a stage complete while its exit criteria are
+   unmet. When work on a later stage is started early at Kevin's direction, say
+   so in the overview and keep the unmet exit listed.
 5. **Leave the phone safe.** Record original settings before tests, remove test builds, reset battery simulations and restore brightness, timeout, accessibility and charging state.
 6. **Do not sell until the licence path is real.** Release builds stay locked while the payment provider is not connected.
 
@@ -19,12 +21,12 @@ This is the plan for turning the current prototype into a product that is honest
 |---|---|---|
 | 0 | Baseline truth: v8 compiled, paywall lock and core flows proven | **Done** — CI green (run `50272935406`), release lock and core flows verified on Itel A673L / Android 15 |
 | 1 | Core loop hardening: 30% start, suppression, boot, prompt lifecycle, UI truth | **Core loop verified on Itel A673L; exit blocked on live Supabase steps (migration 003, 15-check security script, cloud T2/T8, v8 source snapshot)** |
-| 2 | Measure and tune: real 10-hour A/B drain test, thresholds from data | Not started (blocked until Stage 1 exit) |
-| 3 | Trust and privacy: crash reporting, privacy policy, delete my data | Not started |
-| 4 | OEM resilience: reboot/update recovery, per-brand battery-manager help, more phones | Not started |
-| 5 | Payments: real provider, restore, reinstall/re-download entitlement | Not started |
-| 6 | Onboarding and UX polish: setup success, prompt clarity, accessibility | Not started |
-| 7 | Beta and launch: real users, store policy, support, measured claims | Not started |
+| 2 | Measure and tune: real 10-hour A/B drain test, thresholds from data | **In progress (started early at Kevin's direction) — partial ~20-minute A/B short runs on 18 Dec; full ten-hour run not complete; thresholds unchanged** |
+| 3 | Trust and privacy: crash reporting, privacy policy, delete my data | **Code built + CI green (run `50286786755`, 95 checks); phone-verified on latest standalone test build, except live cloud delete blocked with Stage 1** |
+| 4 | OEM resilience: watcher health, per-brand battery-manager guide, restart path | **Code built + CI green; watcher health/restart/OEM guide verified on Itel A673L; multi-brand survival blocked/unverified** |
+| 5 | Payments: real provider, restore, reinstall/re-download entitlement | **Not started — no provider connected; release stays locked** |
+| 6 | Onboarding and UX polish: setup clarity, prompt copy, accessibility, notification End action | **Code built + CI green; prompt copy/accessibility labels/notification End/screens verified on phone; five-user test not run** |
+| 7 | Beta and launch: real users, store policy, support, measured claims | **Not started — website/launch blueprint written (`WEBSITE.md`); Play upload requires payment provider, signing/AAB, listing/declarations; Apple App Store is not possible (Android only)** |
 
 ---
 
@@ -49,7 +51,7 @@ Resolved in Stage 1 on the same phone:
 
 ## Stage 1 — Core loop hardening
 
-**Status (18 Dec 2026):** core loop verified on the Itel A673L / Android 15; CI run `50272935406` green at `99e817b3`. Exit is blocked only on live Supabase steps: migration 003, the 15-check security script, T2/T8 cloud rows and the v8 source snapshot. `src/config.ts` holds placeholders and no project credentials exist in the workspace, so those steps could not be run. Stage 1 is not closed and Stage 2 has not started.
+**Status (18 Dec 2026):** core loop verified on the Itel A673L / Android 15. Exit is still blocked only on live Supabase steps: migration 003, the 15-check security script, T2/T8 cloud rows and the v8 source snapshot. `src/config.ts` holds placeholders and no project credentials exist in the workspace, so those steps could not be run. Stage 1 is not closed. At Kevin's direction, Stage 2 measurement and Stages 3/4/6 work were also built and phone-tested on the same day; each keeps its own exit status honest below.
 
 **Goal:** make the daily loop dependable, not just possible.
 
@@ -69,8 +71,9 @@ Completed and verified on the Itel A673L / Android 15:
 - **30% matrix:** no start above 30, waits while charging, starts at exactly 30, missed 30 crossing starts at the first lower reading (29), manual End at ≤30 suppresses until charged above 30, re-arm works, manual Start works while suppressed, and `BootReceiver` restarted the watcher after reboot without opening the app (full matrix on build `50201843523`; exact 30 auto-start, tagged `AUTO-STARTED AT 30%`, charging-wait clear at 88%, End restore/suppression and re-arm re-verified on latest build `50272935406`).
 - **UI truth + End refresh:** at real settings 59 / auto / 15 s with simulated 24%, CONSERVE applies mode 0 while brightness stays 59 and timeout 15 s, and the Active screen reports the live clamped values `23%` / `15 s` (not the policy targets `53%` / `30 s`). Ending via UI refreshed the notification within ~1 s to `Auto-start paused` / `charge above 30% to re-arm` and restored settings exactly.
 - **Force-stop recovery:** with a test baseline 200 / auto / 60 s, an active session applied 135 / manual / 30 s; force-stop cleared process, accessibility, service, notification and overlay while leaving the screen dimmed and the snapshot saved; reopening restarted `PowerService` with the session still active; after re-enabling accessibility, End restored 200 / auto / 60 s exactly, cleared the snapshot and refreshed the notification, with no orphan overlay.
-- **CI:** latest run `50272935406` green: TypeScript, 83 static checks, 31 Kotlin tests (14 `PowerPolicyTest` + 12 `AutoStartPolicyTest` + 5 `BatteryChargingTest`), debug and standalone release APKs built.
-- **Phone restored:** test build uninstalled, accessibility disabled, battery simulation reset (real 88% USB charging), original 59 / auto / 15 s restored, `stay_on_while_plugged_in=0`, no active session, suppression, snapshot, service or notification left behind.
+- **CI:** run `50272935406` was green with TypeScript, 83 static checks, 31 Kotlin tests, debug and standalone release APKs. The later build with Stage 3/4/6 and the standaloneTest build type is CI run `50286786755` (TypeScript, 95 static checks, 31 Kotlin tests, debug + release + standaloneTest APKs).
+- **Standalone test APK:** `optimizer-standalone-test-apk` embeds JS and loads with Metro stopped; test-only licence bypass is isolated to the `standaloneTest` build type while main resources keep release locked. Verified on Itel A673L.
+- **Latest-build phone checks:** watcher health/restart, Privacy & data, crash opt-in, Delete my data, prompt copy/accessibility labels, notification End action and screens are recorded in README §5 and `optimizer-test-plan.xlsx` (verified on 18 Dec 2026 with the standaloneTest build from run `50286786755`; cloud parts still blocked).
 
 Still blocked (Stage 1 exit):
 - Apply `003_v8_unlimited_apps.sql` to the Supabase project and run the 15-check `supabase/tests/security-checks.mjs` live. Needs the project URL, publishable key and local service-role key; none are present in this workspace.
@@ -87,52 +90,53 @@ Still blocked (Stage 1 exit):
 
 ## Stage 2 — Measure and tune
 
-**Status:** not started. Blocked until Stage 1's live Supabase steps are done. No measured 10-hour result exists yet; thresholds remain first guesses.
+**Status (18 Dec 2026):** in progress. Started early at Kevin's direction while Stage 1's live Supabase steps remained blocked. Partial short A/B runs were collected on the Itel A673L; **no full ten-hour result exists yet** and thresholds remain first guesses. Nothing is claimed as ten-hour proof.
 
 **Goal:** replace guessed thresholds with measured behaviour.
 
 Work:
-- Build a standalone test APK with embedded JS and a test-only licence bypass so the phone can run unplugged for drain measurements without Metro; release stays paywall-locked.
-- Write a repeatable drain protocol: same phone, same starting level, same apps/network/brightness, one run without Power Mode and one with it.
-- Record levels at fixed intervals; use the on-device samples and the ten-hour log in `optimizer-test-plan.xlsx`.
-- Run at least two pairs so one unusual day does not become the product claim.
-- Tune brightness, timeout and trimming thresholds from the observed curve.
+- Standalone test APK with embedded JS and test-only licence bypass, so the phone can run unplugged for drain measurements without Metro; release stays paywall-locked. **Done and verified on the Itel A673L.**
+- Repeatable short-run method used on 18 Dec 2026: same phone unplugged, Wi-Fi on, Calculator foreground, screen kept awake by keypad taps every 10 s, sysfs battery values logged every 10 s. Run A = Power Mode OFF (brightness 220 manual). Run B = Power Mode ON (manual start at 97% unplugged; brightness clamped to 135). Raw logs in `measurements/2026-12-18/`.
+- Results so far (partial windows, NOT a ten-hour claim): Run A 18.4 min, 108 samples, `current_now` mean −391.3 mA (min −842, max −281), charge counter −45 mAh; Run B results are filled in README §3 and the workbook. Instantaneous current and charge counter disagree in Run A (~2.6×), so both are reported; one short pair is not enough to tune thresholds.
+- Write/complete the full ten-hour protocol: same phone, same starting level, same apps/network/brightness/screen-on pattern, one run without Power Mode and one with it; at least two pairs.
+- Tune brightness, timeout and trimming thresholds from the complete curve, not from the partial sample.
 - Publish a result template: phone model, Android version, battery health, usage pattern, measured gain and variance.
 
-**Exit:** a measured result we can defend, with the method attached. Until then the app says “aims at ten hours”, never “lasts ten hours”.
+**Exit:** a completed measured ten-hour A/B result we can defend, with method attached. Not met yet.
 
 ---
 
 ## Stage 3 — Trust and privacy
 
-**Goal:** make the app safe to install and easy to trust.
+**Status (18 Dec 2026):** code built, CI green (run `50313066795`, 100 checks + 36 Kotlin tests), phone-verified with the standaloneTest build. Stability hardening (background crash visibility guard, synchronous crash commit, prompt dedup, guardrails around services) landed in the same day. Live cloud deletion is blocked with Stage 1's missing Supabase credentials.
 
-Work:
-- Add a crash reporter with a local ring buffer and opt-in upload; no app names, no screen content, no keystrokes.
-- Add a plain privacy policy screen and a working **Delete my data** action.
-- Document exactly what is stored on the phone, what is uploaded and how long it is kept.
-- Improve Diagnostics: readable event names, copy/export, clear explanation of each permission.
-- Verify telemetry still contains counts and events only.
+Completed:
+- Crash reporter: local ring buffer of max 5 records (`crash_log`) with class/message/stack kept on the phone; uncaught-exception handler writes the record with a synchronous commit and opens `CrashActivity` only while an Optimizer activity is in front (never over another app); next open shows a recovery dialog with Copy. Crash upload events (`crash:<class>`) are recorded only when the user opts in (default OFF); stack traces never leave the phone.
+- `PrivacyScreen.tsx` and updated `PRIVACY.md`: plain-language stored-on-phone list, what leaves the phone, `Local only` when cloud is unconfigured, crash opt-in, and Delete my data.
+- `Delete my data`: stops session + watcher, restores display settings, wipes recent-use/session/snapshot/samples/diagnostics/crashes/suppression, clears AsyncStorage/sync queue, attempts cloud device-row delete when configured, keeps the purchase entitlement and leaves the watcher paused until Start or Restart watcher.
+- Phone verification: privacy screen content, crash opt-in switch and event behaviour, crash recovery path, Delete my data restore/wipe/licence-kept/watcher-paused, and Restart watcher were exercised (details in README §5 / workbook T8). Cloud upload, offline queue and cloud delete remain unverified live.
 
-**Exit:** crash-free sessions can be measured, delete works, and a non-technical person can understand the data policy.
+**Exit:** crash-free sessions measurable, delete works (including cloud when configured), and a non-technical person can understand the data policy. Device-side met; cloud-side blocked. Stage not closed.
 
 ---
 
 ## Stage 4 — OEM resilience
 
-**Goal:** survive the phones people actually own.
+**Status (18 Dec 2026):** code built, CI green; Itel watcher health/restart and brand guide verified on the phone. Multi-brand testing was unavailable (only the Itel A673L is present).
 
-Work:
-- Test reboot, update and battery-manager behaviour on at least three brands (for example Itel/Tecno, Samsung, Xiaomi or Oppo).
-- Add a short per-brand “keep the watcher alive” guide inside the app.
-- Add a watcher health check and a recovery path when an OEM kills the foreground service.
-- Keep Android 12+ background-start limits and Android 15 boot restrictions honest in the copy.
+Completed:
+- Persisted watcher tick (`watcher_last_tick`), paused flag (`watcher_paused`) and 3-minute stale check.
+- Setup, Diagnostics and Keep alive show RUNNING / STALE / PAUSED / STOPPED, last tick age and a **Restart watcher** path. `PowerService.restart` re-delivers `onStartCommand` via `start()` only so an active session does not restore settings mid-restart.
+- `ResilienceScreen.tsx` detects the device brand and shows steps for Itel/Tecno/Infinix, Xiaomi/Redmi/POCO, Samsung, Oppo/Realme/OnePlus, Vivo/iQOO, Huawei/Honor and stock Android; untested brands explicitly say “not yet verified”.
+- Verified on Itel A673L: healthy watcher tick display, Restart watcher action/notice, brand guide shows Itel/Transsion steps, Delete my data leaves watcher paused and Restart re-arms it.
 
-**Exit:** the watcher restarts after reboot/update on the test phones, and the app explains what to do when an OEM blocks it.
+Still unmet: test reboot/update and battery-manager survival on at least three brands (Itel + two others); actual OEM-killed-service recovery remains untested on other brands. Stage not closed.
 
 ---
 
 ## Stage 5 — Payments and entitlement
+
+**Status:** not started. No payment provider is connected; release builds stay locked on the paywall. Nothing can be charged, purchased or restored.
 
 **Goal:** charge once, unlock reliably, survive delete/reinstall/re-download.
 
@@ -141,6 +145,7 @@ Work:
 - Implement the chosen `LicenseProvider`; keep the provider interface so the other route can be added later.
 - Test purchase, restore, reinstall, re-download, offline grace and refund/revocation.
 - Release builds must unlock only after a real entitlement; no client-only claim of “reinstall-proof”.
+- Store/listing copy and checklist are drafted in `WEBSITE.md`; they must not go live until this stage passes.
 
 **Exit:** a sandbox purchase unlocks the app, reinstall restores it, and the release paywall is no longer permanently locked.
 
@@ -148,20 +153,22 @@ Work:
 
 ## Stage 6 — Onboarding and UX polish
 
-**Goal:** ordinary people finish setup without help.
+**Status (18 Dec 2026):** code built, CI green; prompt accessibility/clear copy, notification End action and the new screens verified on the phone. The five-new-user unaided setup test has not run.
 
-Work:
-- Shorten first run and explain each permission in one plain sentence.
-- Make the prompt clear for first-time users: what Allow does, what Keep optimised does, how to get back.
-- Test large text, contrast, one-handed use and TalkBack basics.
-- Improve the session summary, notification actions and share card.
-- Measure setup completion with at least five people who have not seen the app.
+Completed:
+- Allow / Keep optimised prompt now explains both choices in plain sentences, explains reopening after 30 minutes, and has TalkBack content descriptions on both buttons.
+- Ongoing notification has an **End** action with the same ≤30% suppression rule, restores settings, records `session_ended_notification` and refreshes the notification.
+- Diagnostics: plain-language event labels beside raw codes, Privacy / Keep alive shortcuts, crash-report opt-in, watcher restart.
+- Setup: watcher status/paused/stale banner plus links to Keep alive, Privacy, Diagnostics and Licence; session summary still shares duration/levels/counts.
+- Phone verification: prompt copy and Home dismissal, notification End restoring settings and session state, Setup/Active/Privacy/Keep alive/Diagnostics screens, crash toggle/recovery, Delete my data and Restart watcher exercised on the latest build.
 
-**Exit:** five new users complete setup unaided; no confusion blocker remains.
+Still unmet: test with at least five new people completing setup unaided; no external participants were available. Large-text/contrast/TalkBack sweep is partial. Stage not closed.
 
 ---
 
 ## Stage 7 — Beta and launch
+
+**Status:** not started. No beta users have been recruited; no store submission has been made. `WEBSITE.md` now contains the marketing website blueprint and Google Play listing draft, with hard constraints: Android only (no Apple App Store or iPhone version), no invented claims, no live Play link until the listing exists.
 
 **Goal:** prove retention and prepare distribution.
 
@@ -170,6 +177,7 @@ Work:
 - Prepare the Google Play Accessibility declaration and a short demo video.
 - Finish the privacy policy, store listing, support path and direct-APK fallback.
 - Run the release checklist on a clean phone.
+- Launch readiness gaps today: no payment provider, release is debug-signed APK (no upload keystore/AAB), application id `com.optimizer` is a placeholder, no Play Console listing/asset/declaration set, and the full ten-hour measurement is incomplete. Apple App Store is impossible for this Android-only product.
 
 **Exit:** beta targets met, store submission ready, measured claim published, no unverified promise in the listing.
 

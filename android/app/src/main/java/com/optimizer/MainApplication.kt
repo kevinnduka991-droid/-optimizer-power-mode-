@@ -3,6 +3,7 @@ package com.optimizer
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import com.facebook.react.PackageList
@@ -48,16 +49,21 @@ class MainApplication : Application(), ReactApplication {
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
             override fun onActivityStarted(activity: Activity) {
-                startedActivities++
+                if (activity !is CrashActivity) {
+                    startedActivities++
+                }
             }
             override fun onActivityResumed(activity: Activity) {}
             override fun onActivityPaused(activity: Activity) {}
             override fun onActivityStopped(activity: Activity) {
-                startedActivities = (startedActivities - 1).coerceAtLeast(0)
+                if (activity !is CrashActivity) {
+                    startedActivities = (startedActivities - 1).coerceAtLeast(0)
+                }
             }
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
             override fun onActivityDestroyed(activity: Activity) {}
         })
+        val processName = currentProcessName()
         try {
             val previous = Thread.getDefaultUncaughtExceptionHandler()
             Thread.setDefaultUncaughtExceptionHandler { thread, error ->
@@ -87,6 +93,11 @@ class MainApplication : Application(), ReactApplication {
             }
         } catch (_: Throwable) {
         }
+        if (processName.endsWith(":crash")) {
+            // CrashActivity is a plain view; do not load React Native native
+            // libraries in the crash viewer process.
+            return
+        }
         try {
             SoLoader.init(this, OpenSourceMergedSoMapping)
         } catch (t: Throwable) {
@@ -100,5 +111,17 @@ class MainApplication : Application(), ReactApplication {
             }
         }
         // New architecture is disabled for this app; do not load it.
+    }
+
+    private fun currentProcessName(): String {
+        return try {
+            if (Build.VERSION.SDK_INT >= 28) {
+                Application.getProcessName()
+            } else {
+                java.io.File("/proc/self/cmdline").readText().trimEnd('\u0000')
+            }
+        } catch (_: Throwable) {
+            ""
+        }
     }
 }
