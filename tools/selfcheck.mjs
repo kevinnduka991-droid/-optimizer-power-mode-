@@ -394,6 +394,26 @@ check('Unused-app prompt uses an accessibility overlay and reads no content', ()
   };
 });
 
+check('Prompt never stays orphaned after Home, screen off or reconnect', () => {
+  const blocker = read(`${JAVA}/blocker/BlockerService.kt`);
+  const serviceConnected = blocker.slice(
+    blocker.indexOf('override fun onServiceConnected()'),
+    blocker.indexOf('override fun onAccessibilityEvent'),
+  );
+  return {
+    ok:
+      blocker.includes('ACTION_SCREEN_OFF') &&
+      blocker.includes('registerReceiver(screenReceiver') &&
+      blocker.includes('unregisterReceiver(screenReceiver)') &&
+      blocker.includes('prompt_dismissed_screen_off') &&
+      serviceConnected.includes('dismissPrompt()') &&
+      blocker.includes('GLOBAL_ACTION_HOME') &&
+      blocker.includes('override fun onDestroy()') &&
+      blocker.slice(blocker.indexOf('override fun onDestroy()')).includes('dismissPrompt()'),
+    detail: 'screen-off, reconnect and teardown all remove the overlay',
+  };
+});
+
 check('Auto-start uses the 30% policy and manual End suppresses restart', () => {
   const policy = read(`${JAVA}/power/AutoStartPolicy.kt`);
   const power = read(`${JAVA}/power/PowerService.kt`);

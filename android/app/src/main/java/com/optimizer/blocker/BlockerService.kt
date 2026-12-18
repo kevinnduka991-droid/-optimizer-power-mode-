@@ -1,11 +1,15 @@
 package com.optimizer.blocker
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
@@ -41,10 +45,38 @@ class BlockerService : AccessibilityService() {
     private var promptShownAt = 0L
     private var promptView: View? = null
     private var windowManager: WindowManager? = null
+    private var screenReceiverRegistered = false
+
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != Intent.ACTION_SCREEN_OFF) {
+                return
+            }
+            if (promptView != null) {
+                dismissPrompt()
+                Diag.record(this@BlockerService, "prompt_dismissed_screen_off")
+            }
+        }
+    }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        // A reconnected service must never inherit a stale overlay.
+        dismissPrompt()
         windowManager = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        try {
+            val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+            if (Build.VERSION.SDK_INT >= 33) {
+                // Protected system broadcast; EXPORTED guarantees delivery.
+                registerReceiver(screenReceiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                registerReceiver(screenReceiver, filter)
+            }
+            screenReceiverRegistered = true
+        } catch (_: Throwable) {
+            Diag.record(this, "screen_listener_failed")
+        }
         Diag.record(this, "blocker_connected")
         EventBus.emit("optimizerStatus")
         try {
@@ -388,6 +420,14 @@ class BlockerService : AccessibilityService() {
 
     override fun onDestroy() {
         dismissPrompt()
+        if (screenReceiverRegistered) {
+            try {
+                unregisterReceiver(screenReceiver)
+            } catch (_: Throwable) {
+                // Already unregistered during teardown.
+            }
+            screenReceiverRegistered = false
+        }
         try {
             // If Accessibility was turned off, stop the idle 30% watcher too.
             // An active session keeps its service until the user ends it.
