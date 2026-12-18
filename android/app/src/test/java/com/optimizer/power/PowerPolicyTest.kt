@@ -176,6 +176,7 @@ class PowerPolicyTest {
         assertEquals(15_000, PowerPolicy.effectiveTimeoutMs(15_000, 60_000))
         assertEquals(15_000, PowerPolicy.effectiveTimeoutMs(60_000, 15_000))
         assertEquals(8_000, PowerPolicy.effectiveTimeoutMs(5_000, 60_000))
-        assertEquals(1_800_000, PowerPolicy.effectiveTimeoutMs(9_999_999, 60_000))
+        assertEquals(60_000, PowerPolicy.effectiveTimeoutMs(9_999_999, 60_000))
+        assertEquals(8_000, PowerPolicy.effectiveTimeoutMs(9_999_999, 1_000))
     }
 }
