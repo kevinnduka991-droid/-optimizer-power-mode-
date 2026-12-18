@@ -1,6 +1,9 @@
 package com.optimizer
 
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Bundle
 import androidx.core.view.WindowCompat
 import com.facebook.react.ReactActivity
@@ -43,11 +46,14 @@ class MainActivity : ReactActivity() {
     private fun showLastCrashIfAny() {
         try {
             val crash = Diag.lastCrash(this) ?: return
-            val message = try {
-                org.json.JSONObject(crash).optString("message", crash)
+            val json = try {
+                org.json.JSONObject(crash)
             } catch (_: Throwable) {
-                crash.take(500)
+                null
             }
+            val message = json?.optString("message").orEmpty().ifBlank { crash.take(500) }
+            val stack = json?.optString("stack").orEmpty()
+            val fullText = if (stack.isBlank()) message else "$message\n\n$stack"
             window?.decorView?.post {
                 try {
                     AlertDialog.Builder(this)
@@ -55,6 +61,16 @@ class MainActivity : ReactActivity() {
                         .setMessage(message.take(800))
                         .setPositiveButton("OK") { _, _ ->
                             try { Diag.clearLastCrash(this) } catch (_: Throwable) {}
+                        }
+                        .setNeutralButton("Copy") { _, _ ->
+                            try {
+                                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE)
+                                    as? ClipboardManager
+                                clipboard?.setPrimaryClip(
+                                    ClipData.newPlainText("Optimizer crash", fullText),
+                                )
+                            } catch (_: Throwable) {
+                            }
                         }
                         .setOnDismissListener {
                             try { Diag.clearLastCrash(this) } catch (_: Throwable) {}

@@ -134,10 +134,12 @@ object Diag {
                 .put("message", msg)
                 .put("stack", stack)
                 .toString()
+            // Commit synchronously: the process is about to die when this
+            // runs from an uncaught-exception handler.
             prefs(context).edit()
                 .putString(CRASHES_KEY, ring.toString())
                 .putString(LAST_CRASH_KEY, payload)
-                .apply()
+                .commit()
             // Upload-eligible diagnostic events are only recorded after the
             // user opts in. The full crash text always stays on the phone.
             if (Store.crashReportsOptIn(context)) {

@@ -18,16 +18,21 @@ object AutoStartController {
     private var lastStartAttempt = 0L
 
     fun shouldRun(context: Context): Boolean {
-        if (Store.isWatcherPaused(context)) {
-            return false
+        return try {
+            if (Store.isWatcherPaused(context)) {
+                return false
+            }
+            if (!LicenseManager.isUnlocked(context)) {
+                return false
+            }
+            if (Store.isActive(context)) {
+                return true
+            }
+            AppCatalog.isAccessibilityEnabled(context)
+        } catch (_: Throwable) {
+            Diag.record(context, "watcher_check_failed")
+            false
         }
-        if (!LicenseManager.isUnlocked(context)) {
-            return false
-        }
-        if (Store.isActive(context)) {
-            return true
-        }
-        return AppCatalog.isAccessibilityEnabled(context)
     }
 
     fun sync(context: Context) {

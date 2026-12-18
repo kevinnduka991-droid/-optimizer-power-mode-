@@ -31,6 +31,9 @@ object AppCatalog {
     @Volatile
     private var launchableCache: Pair<Long, Set<String>>? = null
 
+    @Volatile
+    private var launcherCache: Pair<Long, String>? = null
+
     /**
      * Only launchable apps: no QUERY_ALL_PACKAGES, no access to private data.
      */
@@ -159,8 +162,18 @@ object AppCatalog {
     }
 
     fun isLauncher(context: Context, packageName: String): Boolean {
+        if (packageName.isBlank()) {
+            return false
+        }
+        val now = System.currentTimeMillis()
+        val cached = launcherCache
+        if (cached != null && now - cached.first < CACHE_MS) {
+            return cached.second == packageName
+        }
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        return resolveDefault(context, home) == packageName
+        val resolved = resolveDefault(context, home).orEmpty()
+        launcherCache = now to resolved
+        return resolved == packageName
     }
 
     fun isAccessibilityEnabled(context: Context): Boolean {

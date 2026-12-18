@@ -48,9 +48,21 @@ class PowerService : Service() {
         override fun run() {
             try {
                 doTick()
+            } catch (_: Throwable) {
+                Diag.record(this@PowerService, "watcher_tick_failed")
             } finally {
-                if (AutoStartController.shouldRun(this@PowerService)) {
-                    handler.postDelayed(this, 60_000L)
+                val keepRunning = try {
+                    AutoStartController.shouldRun(this@PowerService)
+                } catch (_: Throwable) {
+                    Diag.record(this@PowerService, "watcher_check_failed")
+                    false
+                }
+                if (keepRunning) {
+                    try {
+                        handler.postDelayed(this, 60_000L)
+                    } catch (_: Throwable) {
+                        Diag.record(this@PowerService, "watcher_tick_failed")
+                    }
                 }
             }
         }
@@ -58,11 +70,21 @@ class PowerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        isRunning = true
-        createChannel()
-        startForegroundCompat(
-            buildNotification(0, "Optimizer", "Starting automatic protection"),
-        )
+        try {
+            createChannel()
+            startForegroundCompat(
+                buildNotification(0, "Optimizer", "Starting automatic protection"),
+            )
+            isRunning = true
+        } catch (_: Throwable) {
+            isRunning = false
+            Diag.record(this, "watcher_create_failed")
+            try {
+                stopSelf()
+            } catch (_: Throwable) {
+            }
+            return
+        }
         try {
             val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
             if (Build.VERSION.SDK_INT >= 33) {
@@ -80,52 +102,60 @@ class PowerService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_END_SESSION) {
-            endFromNotification()
-            return START_STICKY
-        }
-        if (!AutoStartController.shouldRun(this)) {
-            stopSelf()
-            return START_NOT_STICKY
-        }
-        val reading = readBattery()
-        if (!Store.isActive(this)) {
-            if (reading == null) {
-                startForegroundCompat(
-                    buildNotification(0, "Auto-start watcher", "Waiting for a battery reading"),
-                )
+        return try {
+            if (intent?.action == ACTION_END_SESSION) {
+                endFromNotification()
+                return START_STICKY
+            }
+            if (!AutoStartController.shouldRun(this)) {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            val reading = readBattery()
+            if (!Store.isActive(this)) {
+                if (reading == null) {
+                    startForegroundCompat(
+                        buildNotification(0, "Auto-start watcher", "Waiting for a battery reading"),
+                    )
+                } else {
+                    startForegroundCompat(
+                        buildNotification(
+                            reading.first,
+                            autoTitle(reading.first, reading.second),
+                            autoText(reading.first, reading.second),
+                        ),
+                    )
+                }
             } else {
-                startForegroundCompat(
-                    buildNotification(
-                        reading.first,
-                        autoTitle(reading.first, reading.second),
-                        autoText(reading.first, reading.second),
-                    ),
-                )
+                val session = Store.session(this)
+                if (session != null) {
+                    val elapsed = elapsedMinutes(session)
+                    val remaining = (session.targetMinutes - elapsed).coerceAtLeast(0)
+                    startForegroundCompat(
+                        buildNotification(
+                            reading?.first ?: 0,
+                            "Power Mode",
+                            "${formatMinutes(remaining)} left • tap to open",
+                            endAction = true,
+                        ),
+                    )
+                }
             }
-        } else {
-            val session = Store.session(this)
-            if (session != null) {
-                val elapsed = elapsedMinutes(session)
-                val remaining = (session.targetMinutes - elapsed).coerceAtLeast(0)
-                startForegroundCompat(
-                    buildNotification(
-                        reading?.first ?: 0,
-                        "Power Mode",
-                        "${formatMinutes(remaining)} left • tap to open",
-                        endAction = true,
-                    ),
-                )
-            }
+            handler.removeCallbacks(tick)
+            handler.post(tick)
+            START_STICKY
+        } catch (_: Throwable) {
+            Diag.record(this, "watcher_command_failed")
+            START_NOT_STICKY
         }
-        handler.removeCallbacks(tick)
-        handler.post(tick)
-        return START_STICKY
     }
 
     override fun onDestroy() {
         isRunning = false
-        handler.removeCallbacksAndMessages(null)
+        try {
+            handler.removeCallbacksAndMessages(null)
+        } catch (_: Throwable) {
+        }
         if (receiverRegistered) {
             try {
                 unregisterReceiver(batteryReceiver)
@@ -135,7 +165,11 @@ class PowerService : Service() {
             receiverRegistered = false
         }
         // Never leave the phone dim after the service dies.
-        PowerController.restore(this)
+        try {
+            PowerController.restore(this)
+        } catch (_: Throwable) {
+            Diag.record(this, "settings_restore_failed")
+        }
         EventBus.emit("optimizerStatus")
         super.onDestroy()
     }

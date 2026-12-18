@@ -1,6 +1,9 @@
 package com.optimizer
 
+import android.app.Activity
 import android.app.Application
+import android.content.Intent
+import android.os.Bundle
 import android.util.Log
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
@@ -13,6 +16,9 @@ import com.facebook.react.soloader.OpenSourceMergedSoMapping
 import com.facebook.soloader.SoLoader
 
 class MainApplication : Application(), ReactApplication {
+
+    @Volatile
+    private var startedActivities = 0
 
     override val reactNativeHost: ReactNativeHost =
         object : DefaultReactNativeHost(this) {
@@ -33,24 +39,44 @@ class MainApplication : Application(), ReactApplication {
             override val isHermesEnabled: Boolean = BuildConfig.IS_HERMES_ENABLED
         }
 
-    override val reactHost: ReactHost
-        get() = getDefaultReactHost(applicationContext, reactNativeHost)
+    override val reactHost: ReactHost by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        getDefaultReactHost(applicationContext, reactNativeHost)
+    }
 
     override fun onCreate() {
         super.onCreate()
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+            override fun onActivityStarted(activity: Activity) {
+                startedActivities++
+            }
+            override fun onActivityResumed(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {
+                startedActivities = (startedActivities - 1).coerceAtLeast(0)
+            }
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
         try {
             val previous = Thread.getDefaultUncaughtExceptionHandler()
             Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+                // Only show the crash screen when one of our own activities is
+                // actually in front of the user. A crash in a background
+                // service must never pull a full-screen task over another app.
+                val appVisible = startedActivities > 0
                 try {
                     Diag.recordCrash(this, error)
                 } catch (_: Throwable) {
                 }
-                try {
-                    val intent = android.content.Intent(this, CrashActivity::class.java)
-                    intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                    intent.putExtra("msg", android.util.Log.getStackTraceString(error).take(4000))
-                    startActivity(intent)
-                } catch (_: Throwable) {
+                if (appVisible) {
+                    try {
+                        val intent = Intent(this, CrashActivity::class.java)
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                        intent.putExtra("msg", Log.getStackTraceString(error).take(4000))
+                        startActivity(intent)
+                    } catch (_: Throwable) {
+                    }
                 }
                 try {
                     previous?.uncaughtException(thread, error)

@@ -43,6 +43,7 @@ class BlockerService : AccessibilityService() {
     private var lastBlockedPackage = ""
     private var promptPackage = ""
     private var promptShownAt = 0L
+    private var lastForegroundPackage = ""
     private var promptView: View? = null
     private var windowManager: WindowManager? = null
     private var screenReceiverRegistered = false
@@ -61,33 +62,50 @@ class BlockerService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        // A reconnected service must never inherit a stale overlay.
-        dismissPrompt()
-        windowManager = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
         try {
-            val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
-            if (Build.VERSION.SDK_INT >= 33) {
-                // Protected system broadcast; EXPORTED guarantees delivery.
-                registerReceiver(screenReceiver, filter, Context.RECEIVER_EXPORTED)
-            } else {
-                @Suppress("DEPRECATION")
-                registerReceiver(screenReceiver, filter)
+            // A reconnected service must never inherit a stale overlay.
+            dismissPrompt()
+            lastForegroundPackage = ""
+            windowManager = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+            try {
+                val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+                if (Build.VERSION.SDK_INT >= 33) {
+                    // Protected system broadcast; EXPORTED guarantees delivery.
+                    registerReceiver(screenReceiver, filter, Context.RECEIVER_EXPORTED)
+                } else {
+                    @Suppress("DEPRECATION")
+                    registerReceiver(screenReceiver, filter)
+                }
+                screenReceiverRegistered = true
+            } catch (_: Throwable) {
+                Diag.record(this, "screen_listener_failed")
             }
-            screenReceiverRegistered = true
+            Diag.record(this, "blocker_connected")
+            EventBus.emit("optimizerStatus")
+            try {
+                AutoStartController.sync(this)
+            } catch (_: Throwable) {
+                Diag.record(this, "watcher_sync_failed")
+            }
         } catch (_: Throwable) {
-            Diag.record(this, "screen_listener_failed")
-        }
-        Diag.record(this, "blocker_connected")
-        EventBus.emit("optimizerStatus")
-        try {
-            AutoStartController.sync(this)
-        } catch (_: Throwable) {
-            Diag.record(this, "watcher_sync_failed")
+            Diag.record(this, "blocker_connect_failed")
         }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        val current = event ?: return
+        try {
+            handleAccessibilityEvent(event ?: return)
+        } catch (_: Throwable) {
+            Diag.record(this, "blocker_event_failed")
+            try {
+                dismissPrompt()
+            } catch (_: Throwable) {
+                // Never let cleanup of a failed event crash the service.
+            }
+        }
+    }
+
+    private fun handleAccessibilityEvent(current: AccessibilityEvent) {
         if (current.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             return
         }
@@ -113,12 +131,14 @@ class BlockerService : AccessibilityService() {
                 return
             }
             dismissPrompt()
+            lastForegroundPackage = packageName
             return
         }
         if (AppCatalog.isLauncher(this, packageName) ||
             AppCatalog.isAlwaysAllowed(this, packageName)
         ) {
             dismissPrompt()
+            lastForegroundPackage = packageName
             return
         }
 
@@ -127,6 +147,12 @@ class BlockerService : AccessibilityService() {
             return
         }
 
+        // A repeated window event for the app already on screen (screen on,
+        // system dialog closing, in-app window change) is not a new launch.
+        if (!PromptGate.isNewForeground(lastForegroundPackage, packageName)) {
+            return
+        }
+        lastForegroundPackage = packageName
         val now = System.currentTimeMillis()
 
         if (!Store.isActive(this)) {
@@ -171,7 +197,13 @@ class BlockerService : AccessibilityService() {
             blockWithoutPrompt(packageName)
             return
         }
-        val root = buildPromptView(packageName)
+        val root = try {
+            buildPromptView(packageName)
+        } catch (_: Throwable) {
+            Diag.record(this, "prompt_failed")
+            blockWithoutPrompt(packageName)
+            return
+        }
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -223,6 +255,10 @@ class BlockerService : AccessibilityService() {
             false
         }
         if (wentHome) {
+            // Home usually moves the foreground to the launcher. Clear the
+            // package here too so a missed launcher event cannot suppress the
+            // prompt the next time this app is opened.
+            lastForegroundPackage = ""
             Store.addBlocked(this)
             Diag.record(this, "blocked")
             EventBus.emit("optimizerBlocked")

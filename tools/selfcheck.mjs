@@ -95,6 +95,8 @@ heading('Project files');
   ['Gradle wrapper', 'android/gradlew'],
   ['Gradle wrapper jar', 'android/gradle/wrapper/gradle-wrapper.jar'],
   ['Blocker service', `${JAVA}/blocker/BlockerService.kt`],
+  ['Prompt gate', `${JAVA}/blocker/PromptGate.kt`],
+  ['Prompt gate tests', `${TEST}/blocker/PromptGateTest.kt`],
   ['App catalog', `${JAVA}/blocker/AppCatalog.kt`],
   ['Power service', `${JAVA}/power/PowerService.kt`],
   ['Auto-start controller', `${JAVA}/power/AutoStartController.kt`],
@@ -884,6 +886,77 @@ check('Test plan covers v8 auto-start, prompt, licence and migration 003', () =>
       /Licence gate/.test(builder) &&
       builder.includes('003_v8_unlimited_apps.sql') &&
       /10-hour|ten hour|ten-hour/i.test(builder),
+  };
+});
+
+/* ------------------------------------------------------ stability safety */
+heading('Stability and crash safety');
+check('Crash screen never opens over another app from a background crash', () => {
+  const app = read(`${JAVA}/MainApplication.kt`);
+  const diag = read(`${JAVA}/Diag.kt`);
+  const main = read(`${JAVA}/MainActivity.kt`);
+  const handler = app.slice(
+    app.indexOf('Thread.setDefaultUncaughtExceptionHandler'),
+    app.indexOf('SoLoader.init'),
+  );
+  const recordBlock = diag.slice(
+    diag.indexOf('fun recordCrash('),
+    diag.indexOf('fun crashes('),
+  );
+  const guarded =
+    app.includes('onActivityStarted') &&
+    app.includes('onActivityStopped') &&
+    app.includes('val appVisible = startedActivities > 0') &&
+    handler.includes('if (appVisible) {') &&
+    handler.indexOf('if (appVisible) {') < handler.indexOf('startActivity(intent)');
+  return {
+    ok:
+      guarded &&
+      app.includes('override val reactHost: ReactHost by lazy') &&
+      recordBlock.includes('.commit()') &&
+      !recordBlock.includes('.apply()') &&
+      main.includes('setNeutralButton("Copy")') &&
+      main.includes('ClipData.newPlainText'),
+    detail: 'crash screen only while app visible; crash record committed before kill',
+  };
+});
+
+check('Blocker service is crash-safe and deduplicates repeated foreground events', () => {
+  const blocker = read(`${JAVA}/blocker/BlockerService.kt`);
+  const gate = read(`${JAVA}/blocker/PromptGate.kt`);
+  const gateTests = read(`${TEST}/blocker/PromptGateTest.kt`);
+  const health = read('src/health.ts');
+  return {
+    ok:
+      blocker.includes('handleAccessibilityEvent(event ?: return)') &&
+      blocker.includes('blocker_event_failed') &&
+      blocker.includes('blocker_connect_failed') &&
+      blocker.includes('PromptGate.isNewForeground(lastForegroundPackage, packageName)') &&
+      blocker.includes('lastForegroundPackage = packageName') &&
+      blocker.includes('lastForegroundPackage = ""') &&
+      blocker.includes('prompt_failed') &&
+      gate.includes('fun isNewForeground') &&
+      gateTests.includes('PromptGateTest') &&
+      health.includes('blocker_event_failed') &&
+      health.includes('App blocker ignored an event error'),
+    detail: 'guarded events + same-package/screen-on dedup + JVM tests',
+  };
+});
+
+check('Watcher service absorbs background failures instead of crashing', () => {
+  const service = read(`${JAVA}/power/PowerService.kt`);
+  const controller = read(`${JAVA}/power/AutoStartController.kt`);
+  const health = read('src/health.ts');
+  return {
+    ok:
+      service.includes('Diag.record(this, "watcher_create_failed")') &&
+      service.includes('Diag.record(this@PowerService, "watcher_tick_failed")') &&
+      service.includes('Diag.record(this, "watcher_command_failed")') &&
+      service.includes('"watcher_check_failed"') &&
+      controller.includes('watcher_check_failed') &&
+      health.includes('Watcher could not start') &&
+      health.includes('Watcher tick failed (retrying)'),
+    detail: 'create, tick, command and policy checks are guarded',
   };
 });
 
