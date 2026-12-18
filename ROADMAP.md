@@ -21,7 +21,7 @@ This is the plan for turning the current prototype into a product that is honest
 |---|---|---|
 | 0 | Baseline truth: v8 compiled, paywall lock and core flows proven | **Done** — CI green (run `50272935406`), release lock and core flows verified on Itel A673L / Android 15 |
 | 1 | Core loop hardening: 30% start, suppression, boot, prompt lifecycle, UI truth | **Core loop verified on Itel A673L; exit blocked on live Supabase steps (migration 003, 15-check security script, cloud T2/T8, v8 source snapshot)** |
-| 2 | Measure and tune: real 10-hour A/B drain test, thresholds from data | **In progress (started early at Kevin's direction) — partial ~20-minute A/B short runs on 18 Dec; full ten-hour run not complete; thresholds unchanged** |
+| 2 | Measure and tune: real 10-hour A/B drain test, thresholds from data | **In progress (started early at Kevin's direction) — partial 18 Dec Run A (18.4 min) and Run B (3.1 min, disturbed); full ten-hour run not complete; thresholds unchanged** |
 | 3 | Trust and privacy: crash reporting, privacy policy, delete my data | **Code built + CI green (run `50286786755`, 95 checks); phone-verified on latest standalone test build, except live cloud delete blocked with Stage 1** |
 | 4 | OEM resilience: watcher health, per-brand battery-manager guide, restart path | **Code built + CI green; watcher health/restart/OEM guide verified on Itel A673L; multi-brand survival blocked/unverified** |
 | 5 | Payments: real provider, restore, reinstall/re-download entitlement | **Not started — no provider connected; release stays locked** |
@@ -90,14 +90,14 @@ Still blocked (Stage 1 exit):
 
 ## Stage 2 — Measure and tune
 
-**Status (18 Dec 2026):** in progress. Started early at Kevin's direction while Stage 1's live Supabase steps remained blocked. Partial short A/B runs were collected on the Itel A673L; **no full ten-hour result exists yet** and thresholds remain first guesses. Nothing is claimed as ten-hour proof.
+**Status (18 Dec 2026):** in progress. Started early at Kevin's direction while Stage 1's live Supabase steps remained blocked. Partial short runs were collected on the Itel A673L: Run A 18.4 min clean; Run B 3.1 min clean before the phone was taken for another app, plus earlier disturbed attempts. **No full ten-hour result exists yet** and thresholds remain first guesses. Nothing is claimed as ten-hour proof.
 
 **Goal:** replace guessed thresholds with measured behaviour.
 
 Work:
 - Standalone test APK with embedded JS and test-only licence bypass, so the phone can run unplugged for drain measurements without Metro; release stays paywall-locked. **Done and verified on the Itel A673L.**
 - Repeatable short-run method used on 18 Dec 2026: same phone unplugged, Wi-Fi on, Calculator foreground, screen kept awake by keypad taps every 10 s, sysfs battery values logged every 10 s. Run A = Power Mode OFF (brightness 220 manual). Run B = Power Mode ON (manual start at 97% unplugged; brightness clamped to 135). Raw logs in `measurements/2026-12-18/`.
-- Results so far (partial windows, NOT a ten-hour claim): Run A 18.4 min, 108 samples, `current_now` mean −391.3 mA (min −842, max −281), charge counter −45 mAh; Run B results are filled in README §3 and the workbook. Instantaneous current and charge counter disagree in Run A (~2.6×), so both are reported; one short pair is not enough to tune thresholds.
+- Results so far (partial windows, NOT a ten-hour claim): Run A 18.4 min, 108 samples, `current_now` mean −391.3 mA (min −842, max −281), charge counter −45 mAh. Run B clean window: 3.1 min, 18 samples at 73→72%, brightness 135, mean −468.8 mA (min −924, max −313), charge counter −20 mAh; disturbed when the phone was taken for another app. Instantaneous current and charge counter disagree in Run A (~2.6×), so both are reported; no same-level A/B pair exists and one short window is not enough to tune thresholds. Details in README §3 and the workbook.
 - Write/complete the full ten-hour protocol: same phone, same starting level, same apps/network/brightness/screen-on pattern, one run without Power Mode and one with it; at least two pairs.
 - Tune brightness, timeout and trimming thresholds from the complete curve, not from the partial sample.
 - Publish a result template: phone model, Android version, battery health, usage pattern, measured gain and variance.

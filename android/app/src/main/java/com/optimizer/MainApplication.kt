@@ -83,10 +83,17 @@ class MainApplication : Application(), ReactApplication {
                         startActivity(intent)
                     } catch (_: Throwable) {
                     }
-                }
-                try {
-                    previous?.uncaughtException(thread, error)
-                } catch (_: Throwable) {
+                    try {
+                        previous?.uncaughtException(thread, error)
+                    } catch (_: Throwable) {
+                    }
+                } else {
+                    // Background crash: record it and die quietly. Deliberately
+                    // skip the system crash dialog and never open an activity.
+                    try {
+                        Log.e("Optimizer", "Background crash", error)
+                    } catch (_: Throwable) {
+                    }
                 }
                 try { android.os.Process.killProcess(android.os.Process.myPid()) } catch (_: Throwable) {}
                 try { kotlin.system.exitProcess(10) } catch (_: Throwable) {}

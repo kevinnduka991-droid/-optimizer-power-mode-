@@ -75,42 +75,54 @@ Raw logs are kept in [`measurements/2026-12-18/`](measurements/2026-12-18/).
   `voltage_now`, `temp`, `status` (plus `dumpsys battery` during Run B).
 - **Run A (baseline, Power Mode OFF):** 12:23:12–12:41:32 WAT, **18.4 min**,
   brightness 220 manual, screen timeout 15000 ms, Calculator foreground.
-- **Run B (Power Mode ON):** started 13:02 WAT with a manual Start at 97% while
-  unplugged; Power Mode clamped brightness from 220 to **135**; same timeout
-  15000 ms, Calculator foreground, same 10-second keypad taps. Run length:
-  **PENDING_B_DURATION**, battery **PENDING_B_LEVEL**.
-- A first 5-minute Run B attempt was discarded and restarted so the keypad tap
-  behaviour matched Run A (the first attempt tapped a harmless display area).
+- **Run B (Power Mode ON):** a clean 15:16:11–15:19:18 WAT window, **3.1 min
+  / 18 samples**, manual Start at 73% while unplugged; Power Mode clamped
+  brightness from 220 to **135**; same timeout 15000 ms, Calculator foreground
+  in 18/18 rows, no overlay, same 10-second keypad taps. The run was abandoned
+  when the phone was taken for another app (focus left Calculator at 15:19:28);
+  earlier 13:02–13:36 attempts were also disturbed before reaching ~20 min.
+  Raw clean windows are in [`measurements/2026-12-18/`](measurements/2026-12-18/)
+  (`drain_A_sys.csv`, `drain_B_partial_sys.csv`); disturbed attempts remain in
+  `/tmp/opencode/s1/` on this machine.
 
 ### Results so far
 
-| Metric | Run A — Power Mode OFF | Run B — Power Mode ON |
+| Metric | Run A — Power Mode OFF | Run B — Power Mode ON (partial) |
 |---|---|---|
-| Duration / samples | 18.4 min / 108 | PENDING_B_DURATION / PENDING_B_SAMPLES |
-| Capacity reading | 100% → 99% | 97% → PENDING_B_END |
-| `current_now` mean (min…max) | **−391.3 mA** (−842 … −281) | PENDING_B_CURRENT |
-| `current_now` projected @5000 mAh | 12.8 h | PENDING_B_PROJ_CURRENT |
-| `charge_counter` change | 4,990,000 → 4,945,000 µAh = **45 mAh** (147.1 mA endpoint) | PENDING_B_CC |
-| Projection from charge counter | 34.0 h (unreliable; see limits) | PENDING_B_PROJ_CC |
+| Duration / samples | 18.4 min / 108 | 3.1 min / 18 |
+| Capacity reading | 100% → 99% | 73% → 72% |
+| `current_now` mean (min…max) | **−391.3 mA** (−842 … −281) | **−468.8 mA** (−924 … −313) |
+| `current_now` projected @5000 mAh | 12.8 h | 10.7 h |
+| `charge_counter` change | 4,990,000 → 4,945,000 µAh = **45 mAh** (147.1 mA endpoint) | 3,630,000 → 3,610,000 µAh = **20 mAh** (385.0 mA endpoint) |
+| Projection from charge counter | 34.0 h (unreliable; see limits) | 13.0 h (unreliable; see limits) |
 | Brightness applied | 220 manual | 135 manual (clamped by Power Mode) |
 
-**Honest interpretation — PENDING_B_INTERPRETATION**
+**Honest interpretation:** these are partial short windows, **not** a ten-hour
+result. In the same 3.1-minute cut Run A averaged −364.8 mA and 193.5 mA
+endpoint, so the partial Run B window actually drew **more** current, not less.
+It was taken at a lower battery level (73% vs 100%), lower voltage
+(3.85 V vs 4.21 V), higher temperature and a different time of day, so it does
+not show Power Mode causing that difference; equally it gives no evidence of
+savings. No runtime-improvement claim is supported yet.
 
 **Limits that prevent calling this a ten-hour result:**
 
-1. These are ~20-minute windows at high state of charge, not a full ten-hour
-   discharge. Capacity remained 97–99%; the 45 mAh counter drop is only ~1%.
+1. These are short windows (18.4 min vs 3.1 min), not a full ten-hour
+   discharge. Capacity moved only 100→99% and 73→72%; the counter drop is
+   ~1% or less.
 2. On this phone `current_now` is noisy (roughly −280 to −840 mA every 10 s) and
-   disagrees with the much slower `charge_counter` movement by ~2.6× in Run A.
+   disagrees with the much slower `charge_counter` movement (about 2×–3×).
    We report both rather than picking whichever gives a nicer number.
-3. Only one short pair exists; time-of-day, battery voltage (100% vs 97%),
-   temperature, Wi-Fi/cellular state and background app activity can all shift
-   current draw. A/B pairs at the same starting level and full ten-hour runs are
-   still needed before tuning thresholds or printing a marketing claim.
+3. No same-level A/B pair exists yet; starting level, battery voltage,
+   temperature, time of day, Wi-Fi/cellular state and background app activity
+   can all shift current draw. The Run B window also ended early because the
+   phone was used for another app.
 4. Screen brightness differs by design (that is the intervention). The screen
    stayed awake with Calculator keypad taps in both runs, so the shortened
    screen timeout was not exercised by this test.
-5. The ten-hour claim remains **unverified** until a full run is completed.
+5. Run B still needs a clean ~20-minute (or longer) window and then full
+   ten-hour A/B pairs at the same starting level; thresholds must stay as first
+   guesses until then. The ten-hour claim remains **unverified**.
 
 ---
 
@@ -122,7 +134,7 @@ Raw logs are kept in [`measurements/2026-12-18/`](measurements/2026-12-18/).
 |---|---|---|
 | 0 | Baseline truth: v8 compiled, release lock, core flows | **Done on Itel A673L / Android 15** |
 | 1 | Core loop hardening: 30% auto-start, suppression, boot, prompt lifecycle, UI truth | **Core loop verified on phone; exit still blocked only on live Supabase steps** (migration 003, 15-check security script, T2/T8 cloud checks, `v8` source snapshot) |
-| 2 | Measure and tune: 10-hour A/B drain, thresholds from data | **Started — partial 18 Dec A/B short runs only; full ten-hour run not complete; thresholds unchanged** |
+| 2 | Measure and tune: 10-hour A/B drain, thresholds from data | **Started — partial 18 Dec Run A (18.4 min) and Run B (3.1 min, disturbed) only; full ten-hour A/B not complete; thresholds unchanged** |
 | 3 | Trust and privacy: crash reporting, privacy policy, Delete my data | **Built, CI green, phone-verified on latest standalone test build** (PENDING_VERIFY_STAGE3) |
 | 4 | OEM resilience: watcher health, per-brand guide, restart path | **Built, CI green, Itel watcher health/restart verified; multi-brand survival unverified/unavailable** |
 | 5 | Payments: real provider, restore, reinstall/re-download | **Not started — no provider connected; release stays locked** |

@@ -410,6 +410,17 @@ setup_rows: list[tuple[float | None, list[Cell]]] = [
         ],
         58,
     ),
+    body_row(
+        [
+            12,
+            "Check Privacy and Keep alive",
+            "On the dashboard footer tap `Privacy →` and `Keep alive →`. In Diagnostics check the crash-reports switch is OFF by default.",
+            "Privacy lists what is stored on the phone and shows `Local only` when cloud is not configured. Keep alive shows watcher health, last tick, your detected brand guide and a Restart watcher button. Crash opt-in is OFF until you turn it on.",
+            "If watcher health shows STALE or STOPPED, read the OEM guide and tap Restart watcher. Capture Diagnostics.",
+            "",
+        ],
+        70,
+    ),
 ]
 
 # ---------------------------------------------------------------------------
@@ -433,12 +444,12 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
         [
             "T1",
             "Recent window and unused prompt",
-            "Use a debug build (licence bypass) or an unlocked release. 1. Open two apps, then return to Optimizer so they are recorded as recent. 2. Turn on the blocker and start Power Mode. 3. Open either of those two apps. 4. Open an app not opened in the last 30 minutes. 5. Tap Keep optimised. 6. Repeat with another unused app and tap Allow for 30 min.",
-            "Apps used in the last 30 minutes open freely and refresh their window. Any other launch shows the full-screen Allow / Keep optimised window. Keep optimised sends it Home and increases Blocked by one. Allow opens it for 30 minutes and Recent rises by one.",
-            "Unused app opens with no prompt; recent app is prompted; prompt loops or cannot be dismissed; Allow does not open the app; Blocked does not change; phone becomes unusable.",
+            "Use a debug build (licence bypass) or an unlocked release. 1. Open two apps, then return to Optimizer so they are recorded as recent. 2. Turn on the blocker and start Power Mode. 3. Open either of those two apps. 4. Open an app not opened in the last 30 minutes. 5. Tap Keep optimised. 6. Repeat with another unused app and tap Allow for 30 min. 7. With that allowed app on screen, turn the screen off then on (unlock): the same app must not prompt again for a repeated window event.",
+            "Apps used in the last 30 minutes open freely and refresh their window. Any other launch shows the full-screen Allow / Keep optimised window. Keep optimised sends it Home and increases Blocked by one. Allow opens it for 30 minutes and Recent rises by one. A repeated event for the app already on screen (screen on/unlock, dialog closing) is ignored by PromptGate.",
+            "Unused app opens with no prompt; recent app is prompted; prompt loops or cannot be dismissed; Allow does not open the app; Blocked does not change; prompt re-appears on unlock for the same app; phone becomes unusable.",
             "Must pass",
             "Pass",
-            "Verified on Itel A673L / Android 15 (debug builds): Allow opens + records recent, reopening within 30 min opens freely; Keep optimised sends Home, increments Blocked; Home/screen-off/reconnect dismiss with no orphan overlay.",
+            "Verified on Itel A673L / Android 15: Allow opens + records recent, reopening within 30 min opens freely; Keep optimised sends Home, increments Blocked; Home/screen-off/reconnect dismiss with no orphan overlay. PromptGate same-package dedup added 18 Dec with 5 JVM tests (CI run 50313066795); phone re-check pending on the stability build.",
         ],
         124,
     ),
@@ -524,12 +535,12 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
         [
             "T8",
             "Diagnostics, cloud and privacy",
-            "1. Cause a prompt Allow and Keep optimised, then start and end a session. 2. Open Diagnostics and check events and counts (for example prompt_needed, prompt_allowed, blocked, auto_started, session_started, sync_flushed). 3. Turn on airplane mode, press Send log, then go back online and check the queue clears. 4. In Supabase check sessions and battery_samples for the device. 5. Re-send the same batch and check there are no duplicate rows.",
-            "Log shows event names and counts only, never app names, package names, text or screen content. Offline logs queue and upload later. Cloud has one completed session row with end_level set, battery samples, and no second active row. Re-sending is idempotent and creates no duplicates.",
-            "Log contains app/package names or screen content; queue never drains; duplicate rows; two active sessions; end_level is null; session rows missing.",
+            "1. Cause a prompt Allow and Keep optimised, then start and end a session. 2. Open Diagnostics and check events and counts (for example prompt_needed, prompt_allowed, blocked, auto_started, session_started, sync_flushed). 3. With another app in the foreground, run `adb shell am crash com.optimizer`: no Optimizer screen may open over the other app. Reopen Optimizer: the recovery dialog appears with Copy. 4. Turn on airplane mode, press Send log, then go back online and check the queue clears. 5. In Supabase check sessions and battery_samples for the device. 6. Re-send the same batch and check there are no duplicate rows.",
+            "Log shows event names and counts only, never app names, package names, text or screen content. A background crash is recorded locally and dies quietly: the other app stays in front and no crash screen opens. Next open shows the recovery dialog with Copy. Offline logs queue and upload later. Cloud has one completed session row with end_level set, battery samples, and no second active row. Re-sending is idempotent and creates no duplicates.",
+            "Log contains app/package names or screen content; a background crash opens a full-screen Optimizer/CrashActivity over another app; crash record is lost; queue never drains; duplicate rows; two active sessions; end_level is null; session rows missing.",
             "Must pass",
             "Blocked",
-            "On-device Diagnostics event names/counts only and prompt/blocked/auto_started events verified; cloud upload, offline queue, retry and session rows BLOCKED: src/config.ts placeholders and migration 003 not applied live.",
+            "On-device Diagnostics event names/counts only and prompt/blocked/auto_started events verified. Background crash visibility guard + synchronous crash commit added 18 Dec (CI run 50313066795); phone check pending on stability build. Cloud upload, offline queue, retry and session rows BLOCKED: src/config.ts placeholders and migration 003 not applied live.",
         ],
         112,
     ),
@@ -537,14 +548,14 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
         [
             "T9",
             "Ten-hour drain comparison",
-            "Run the Drain log twice on the same phone and similar use: Run A with Power Mode, Run B without. Use the same starting level (80% is convenient) and the same apps and activities. Do not charge during either run. Record both runs honestly, aiming at the full ten-hour window.",
-            "Run A lasts measurably longer than Run B and both logs are complete. Record the real difference; do not round in your favour. Ten hours is the target, never a guarantee. If Run A is not longer, that is the finding.",
+            "Run the Drain log twice on the same phone with the same screen-on pattern, same apps and no charging: Run A with Power Mode off (baseline), then Run B with Power Mode on. Use the same starting level and read the same battery readings at fixed intervals. Aim for the full ten-hour window and record both runs honestly.",
+            "Run B lasts measurably longer than Run A and both logs are complete. Record the real difference; do not round in your favour. Ten hours is the target, never a guarantee. If Run B is not longer, or the difference is small, that is the finding.",
             "One log is incomplete, the phone charged mid-run, usage was different, or only the best run is reported.",
             "Release gate",
             "Blocked",
-            "Stage 2 not started (Stage 1 live Supabase exit steps pending); no measured A/B drain run exists yet; thresholds remain first guesses.",
+            "Stage 2 partial: 18 Dec 2026 on Itel A673L — 18.4 min Run A (Power Mode off, brightness 220) and a 3.1-min clean Run B window (Power Mode on, brightness clamped to 135; stopped when the phone was taken for another app; earlier attempts also disturbed). At the same 3.1-min cut Run B drew more current, at a lower starting level/voltage; no full ten-hour A/B exists and no savings claim is made. Thresholds remain first guesses; raw logs kept and numbers below.",
         ],
-        108,
+        124,
     ),
 ]
 
@@ -568,7 +579,10 @@ drain_rows: list[tuple[float | None, list[Cell]]] = [
         34,
     ),
 ]
-for run, label in (("A", "A - Power Mode ON"), ("B", "B - Power Mode OFF")):
+for run, label in (
+    ("A", "A - Power Mode OFF (baseline)"),
+    ("B", "B - Power Mode ON"),
+):
     drain_rows.append(
         body_row(
             [
@@ -608,7 +622,7 @@ drain_rows.append(
     body_row(
         [
             "Rule",
-            "Start both runs at the same battery level, at the same time of day, with the same apps and the same screen-on pattern. A comparison is only honest if the only difference is Power Mode. The goal is ten hours; record the measured difference.",
+            "Run A = Power Mode OFF (baseline); Run B = Power Mode ON. Start both runs at the same battery level, time of day and screen-on pattern with the same apps so the only intended difference is Power Mode. Do not charge during a run. Aim for the full ten-hour window; record the measured difference honestly.",
             "",
             "",
             "",
@@ -621,6 +635,49 @@ drain_rows.append(
         46,
     )
 )
+
+# Measured partial runs on 18 Dec 2026 (not a completed ten-hour test). These
+# rows are filled from the raw CSV logs on the test phone.
+drain_rows.append(title_row("MEASURED SHORT RUNS — ITEL A673L / ANDROID 15 — 18 DEC 2026", 10, 28))
+for row in [
+    [
+        "A",
+        "12:23:12–12:41:32 (18.4 min, 108 samples). Power Mode OFF. Calculator foreground, screen kept awake by keypad taps, Wi-Fi on, brightness 220 manual, timeout 15000 ms, unplugged.",
+        "100% -> 99%",
+        "No",
+        "Off (baseline)",
+        "220",
+        "Yes",
+        "Calculator keypad taps every 10 s",
+        "sysfs current_now mean -391.3 mA (min -842, max -281); charge counter 4,990,000 -> 4,945,000 (45 mAh, 147.1 mA endpoint). Counter and instantaneous current disagree (~2.6x); 18 min is too short for a runtime claim.",
+        "",
+    ],
+    [
+        "B",
+        "15:16:11–15:19:18 (3.1 min clean, 18 samples). Power Mode ON (manual Start at 73%). Same calculator foreground, keypad taps, Wi-Fi on, timeout 15000 ms; brightness clamped to 135 manual, unplugged. Stopped when the phone was taken for another app.",
+        "73% -> 72%",
+        "No",
+        "Auto power control applied",
+        "135",
+        "Yes",
+        "Calculator keypad taps every 10 s",
+        "18 samples; current_now mean -468.8 mA (min -924, max -313); charge counter 3,630,000 -> 3,610,000 (20 mAh, 385.0 mA endpoint). Same 3.1-min cut of Run A was -364.8 mA; levels/voltage/temperature differ, so this is no savings claim either way. Earlier 13:02–13:36 attempts were disturbed.",
+        "",
+    ],
+    [
+        "Result",
+        "Partial comparison only, not a ten-hour proof. Run A was 18.4 min at 100→99% (brightness 220) and the only clean Run B window was 3.1 min at 73→72% (brightness 135, cut short by phone use); at the same 3.1-min cut B drew more current. Full ten-hour A/B at the same start level remains Stage 2 work.",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+    ],
+]:
+    drain_rows.append(body_row(row, 78))
 
 # ---------------------------------------------------------------------------
 # Sheet 5: Troubleshooting
@@ -794,14 +851,58 @@ trouble_rows: list[tuple[float | None, list[Cell]]] = [
     ),
     body_row(
         [
-            "Battery drain is worse with Power Mode",
-            "The policy is trimming too aggressively and apps restart, or the chart polling is too frequent.",
-            "Record it honestly. Tune the policy thresholds from the Drain log; never hide a bad result.",
+            "Watcher shows STALE or stops ticking",
+            "An OEM battery manager froze or killed the foreground service, or a permission/battery exemption is missing.",
+            "Open Keep alive → check Android battery exemption and notifications, follow your brand's steps, then tap Restart watcher. Diagnostics records `watcher_restart_requested`; a fresh tick clears the 3-minute stale check. Multi-brand survival is not yet verified.",
             "",
             "",
             "",
         ],
-        42,
+        62,
+    ),
+    body_row(
+        [
+            "Watcher paused after Delete my data",
+            "Expected: Delete my data stops the session and watcher, restores display settings, wipes local data and keeps the purchase entitlement.",
+            "Tap Restart watcher in Keep alive or start Power Mode manually; auto-start re-arms at 30%. The entitlement is deliberately kept so deleting data does not remove a paid licence.",
+            "",
+            "",
+            "",
+        ],
+        58,
+    ),
+    body_row(
+        [
+            "Emergency End button on the notification",
+            "The ongoing session notification includes a translucent/public End action; tapping it ends the session, restores settings, records `session_ended_notification` and refreshes the notification.",
+            "If an older build shows no End action, install the latest build. Keep notifications enabled; Do Not Disturb does not remove notification actions.",
+            "",
+            "",
+            "",
+        ],
+        52,
+    ),
+    body_row(
+        [
+            "Crash reports toggle stays OFF",
+            "Expected default: crash reporting is opt-in. Turning it on records only crash class names and counts as diagnostic events; stack traces and messages stay on the phone.",
+            "Toggle Crash reports (optional) in Diagnostics or Privacy. With cloud sync unconfigured, logs stay on the phone; `Send log` uses the share sheet to export.",
+            "",
+            "",
+            "",
+        ],
+        56,
+    ),
+    body_row(
+        [
+            "Battery drain is worse with Power Mode",
+            "The policy is trimming too aggressively and apps restart, the chart polling is too frequent, or a short sample was noisy.",
+            "Record it honestly. Tune the policy thresholds from a full Drain log; never hide a bad result. Note that instantaneous `current_now` on the Itel A673L is noisy and disagreed with the slower `charge_counter` in the short 18 Dec runs; a longer run is needed.",
+            "",
+            "",
+            "",
+        ],
+        60,
     ),
 ]
 
