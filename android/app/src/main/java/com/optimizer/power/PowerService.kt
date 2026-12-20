@@ -179,7 +179,9 @@ class PowerService : Service() {
             } else {
                 val session = Store.session(this)
                 if (session != null) {
-                    val elapsed = elapsedMinutes(session)
+                    val elapsed = reading?.let {
+                        Store.noteBatteryForSession(this, it.second)
+                    } ?: Store.elapsedMinutes(this)
                     val remaining = (session.targetMinutes - elapsed).coerceAtLeast(0)
                     startForegroundCompat(
                         buildNotification(
@@ -454,7 +456,7 @@ class PowerService : Service() {
         }
 
         val active = session
-        val elapsed = elapsedMinutes(active)
+        val elapsed = Store.noteBatteryForSession(this, charging)
         val input = PolicyInput(
             batteryLevel = level,
             startLevel = active.startLevel,
@@ -514,6 +516,7 @@ class PowerService : Service() {
             val level = reading?.first
             if (reading != null) {
                 Store.addSample(this, reading.first, reading.second)
+                Store.noteBatteryForSession(this, reading.second)
             }
             if (Store.isActive(this)) {
                 // Same rule as ending in the app: at/below 30% stays paused
@@ -558,6 +561,7 @@ class PowerService : Service() {
                 startLevel = level,
                 targetMinutes = PowerPolicy.TARGET_MINUTES,
                 autoStarted = true,
+                charging = charging,
             )
             Store.clearSamples(this)
             Store.addSample(this, level, charging)
@@ -598,11 +602,6 @@ class PowerService : Service() {
     }
 
     private fun readBattery(): Pair<Int, Boolean>? = BatteryReader.read(this)
-
-    private fun elapsedMinutes(session: SessionState): Int {
-        val elapsedMs = System.currentTimeMillis() - session.startedAt
-        return (elapsedMs / 60_000L).toInt().coerceAtLeast(0)
-    }
 
     private fun formatMinutes(total: Int): String {
         val safe = total.coerceAtLeast(0)

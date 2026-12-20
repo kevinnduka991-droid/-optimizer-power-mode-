@@ -2122,7 +2122,8 @@
     target: TARGET,
     recent: 3,
     blocked: 27,
-    auto: false
+    auto: false,
+    charged: false
   };
 
   var state = {
@@ -2131,6 +2132,7 @@
     startBattery: 78,
     charging: false,
     elapsed: 0,
+    chargedDuringSession: false,
     target: TARGET,
     running: false,
     autoStarted: false,
@@ -2573,8 +2575,11 @@
     var data = state.summary || DEMO_SUMMARY;
     var dots = clamp(Math.round(data.duration / DOT_MIN), 0, 30);
     $('summary-duration').textContent = formatMinutes(data.duration);
-    $('summary-sub').textContent = 'from ' + data.start + '% to ' + data.end + '%' +
-      (data.auto ? ' • auto-started at 30%' : '');
+    $('summary-sub').textContent = data.charged
+      ? 'on battery • started at ' + data.start + '% • ended at ' + data.end +
+        '% • charging paused the clock' + (data.auto ? ' • auto-started at 30%' : '')
+      : 'from ' + data.start + '% to ' + data.end + '%' +
+        (data.auto ? ' • auto-started at 30%' : '');
     $('summary-target').textContent = formatMinutes(data.target);
     $('summary-recent').textContent = String(data.recent);
     $('summary-blocked').textContent = String(data.blocked);
@@ -2641,6 +2646,7 @@
       state.autoStarted = false;
     }
     state.elapsed = 0;
+    state.chargedDuringSession = false;
     state.target = TARGET;
     state.blocked = 0;
     state.trimmed = 0;
@@ -2666,11 +2672,11 @@
 
   function tick() {
     if (!state.running) { return; }
-    state.elapsed += 2;
     if (!state.charging) {
+      state.elapsed += 2;
       state.battery = Math.max(0, state.battery - 0.35);
+      if (state.elapsed % 10 === 0) { pushSample(); }
     }
-    if (state.elapsed % 10 === 0) { pushSample(); }
 
     var policy = policyFor(
       Math.round(state.battery),
@@ -2708,7 +2714,8 @@
       target: state.target,
       recent: state.recentIds.length,
       blocked: state.blocked,
-      auto: state.autoStarted
+      auto: state.autoStarted,
+      charged: state.chargedDuringSession
     };
     addEvent('session_completed');
     state.queue += 1;
@@ -2870,6 +2877,7 @@
     state.startBattery = 78;
     state.charging = false;
     state.elapsed = 0;
+    state.chargedDuringSession = false;
     state.target = TARGET;
     state.running = false;
     state.autoStarted = false;
@@ -2940,6 +2948,9 @@
   $('prompt-deny').addEventListener('click', denyPrompt);
   $('sim-charge').addEventListener('click', function () {
     state.charging = !state.charging;
+    if (state.charging && state.running) {
+      state.chargedDuringSession = true;
+    }
     addEvent(state.charging ? 'charging_paused' : 'power_resumed');
     paintActive();
     paintSetup();

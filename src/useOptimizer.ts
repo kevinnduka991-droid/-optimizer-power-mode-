@@ -506,10 +506,11 @@ export function useOptimizer(): OptimizerApi {
         endedAt,
         startLevel: before?.startLevel ?? null,
         endLevel: next.batteryLevel,
-        durationMinutes: Math.max(
-          1,
-          Math.round((endedAt - startedAt) / 60_000),
-        ),
+        // Native elapsed time counts only on-battery minutes. Do not use
+        // wall clock here: charging pauses Power Mode and must not be
+        // reported as runtime achieved.
+        durationMinutes: Math.max(0, Math.round(before?.elapsedMinutes ?? 0)),
+        chargedDuringSession: Boolean(before?.chargedDuringSession),
         targetMinutes: before?.targetMinutes ?? TARGET_MINUTES,
         recentAppCount: before?.recentAppCount ?? 0,
         blockedCount: before?.blockedCount ?? 0,

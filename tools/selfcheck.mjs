@@ -106,9 +106,11 @@ heading('Project files');
   ['Boot receiver', `${JAVA}/BootReceiver.kt`],
   ['State store', `${JAVA}/Store.kt`],
   ['Power policy', `${JAVA}/power/PowerPolicy.kt`],
+  ['Session clock', `${JAVA}/power/SessionClock.kt`],
   ['Power policy tests', `${TEST}/power/PowerPolicyTest.kt`],
   ['Auto-start tests', `${TEST}/power/AutoStartPolicyTest.kt`],
   ['Battery charging tests', `${TEST}/power/BatteryChargingTest.kt`],
+  ['Session clock tests', `${TEST}/power/SessionClockTest.kt`],
   ['Schema', 'supabase/migrations/001_schema.sql'],
   ['Hardening migration', 'supabase/migrations/002_security_hardening.sql'],
   ['v8 migration', 'supabase/migrations/003_v8_unlimited_apps.sql'],
@@ -484,12 +486,48 @@ check('Kotlin unit tests cover the 30% rule, recent window and settings caps', (
   const policyTests = read(`${TEST}/power/PowerPolicyTest.kt`);
   const autoTests = read(`${TEST}/power/AutoStartPolicyTest.kt`);
   const batteryTests = read(`${TEST}/power/BatteryChargingTest.kt`);
+  const clockTests = read(`${TEST}/power/SessionClockTest.kt`);
   const policyCount = (policyTests.match(/@Test/g) || []).length;
   const autoCount = (autoTests.match(/@Test/g) || []).length;
   const batteryCount = (batteryTests.match(/@Test/g) || []).length;
+  const clockCount = (clockTests.match(/@Test/g) || []).length;
   return {
-    ok: policyCount >= 14 && autoCount >= 12 && batteryCount >= 5,
-    detail: `${policyCount} policy + ${autoCount} auto-start + ${batteryCount} charging tests`,
+    ok: policyCount >= 14 && autoCount >= 12 && batteryCount >= 5 && clockCount >= 6,
+    detail: `${policyCount} policy + ${autoCount} auto-start + ${batteryCount} charging + ${clockCount} clock tests`,
+  };
+});
+
+check('Session clock excludes charging and summary reports on-battery time', () => {
+  const store = read(`${JAVA}/Store.kt`);
+  const clock = read(`${JAVA}/power/SessionClock.kt`);
+  const service = read(`${JAVA}/power/PowerService.kt`);
+  const module = read(`${JAVA}/OptimizerModule.kt`);
+  const hook = read('src/useOptimizer.ts');
+  const summary = read('src/screens/SummaryScreen.tsx');
+  const preview = read('preview/index.html');
+  const endBlock = hook.slice(
+    hook.indexOf('const result: SessionSummary'),
+    hook.indexOf('setSummary(result)'),
+  );
+  return {
+    ok:
+      clock.includes('if (wasCharging || lastAt <= 0L || now <= lastAt)') &&
+      clock.includes('return safeAccumulated + (now - lastAt)') &&
+      store.includes('SessionClock.advance(') &&
+      store.includes('KEY_CHARGED_DURING') &&
+      store.includes('noteBatteryForSession(') &&
+      !service.includes('private fun elapsedMinutes(session: SessionState)') &&
+      service.includes('Store.noteBatteryForSession(this, charging)') &&
+      module.includes('Store.noteBatteryForSession(reactContext, charging)') &&
+      module.includes('"chargedDuringSession"') &&
+      hook.includes('before?.elapsedMinutes') &&
+      !endBlock.includes('endedAt - startedAt') &&
+      summary.includes('chargedDuringSession') &&
+      summary.includes('charging paused the clock') &&
+      preview.includes('if (state.charging && state.running)') &&
+      preview.includes('charged: state.chargedDuringSession') &&
+      preview.includes('state.elapsed += 2;'),
+    detail: 'charging time skipped; summary uses native on-battery elapsed minutes',
   };
 });
 

@@ -24,6 +24,7 @@ export interface OptimizerStatus {
   remainingMinutes: number;
   batteryLevel: number;
   charging: boolean;
+  chargedDuringSession: boolean;
   startLevel: number | null;
   autoStarted: boolean;
   recentAppCount: number;
@@ -92,6 +93,7 @@ export interface SessionSummary {
   startLevel: number | null;
   endLevel: number;
   durationMinutes: number;
+  chargedDuringSession: boolean;
   targetMinutes: number;
   recentAppCount: number;
   blockedCount: number;

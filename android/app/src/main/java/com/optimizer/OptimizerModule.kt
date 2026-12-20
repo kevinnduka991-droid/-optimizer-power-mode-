@@ -147,6 +147,7 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
                 startLevel = level,
                 targetMinutes = targetMinutes.toInt(),
                 autoStarted = false,
+                charging = charging,
             )
             Store.setAutoSuppressed(reactContext, false)
             Store.clearSamples(reactContext)
@@ -175,6 +176,7 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
             val level = reading?.first
             if (reading != null) {
                 Store.addSample(reactContext, reading.first, reading.second)
+                Store.noteBatteryForSession(reactContext, reading.second)
             }
             // Ending at or below 30% must not immediately restart Power Mode.
             // Auto-start re-arms once the battery charges above 30%.
@@ -557,9 +559,7 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         val charging = reading?.second ?: false
         val session = Store.session(reactContext)
         val elapsed = if (session != null) {
-            ((System.currentTimeMillis() - session.startedAt) / 60_000L)
-                .toInt()
-                .coerceAtLeast(0)
+            Store.noteBatteryForSession(reactContext, charging)
         } else {
             0
         }
@@ -603,6 +603,10 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         map.putInt("targetMinutes", target)
         map.putInt("elapsedMinutes", elapsed)
         map.putInt("remainingMinutes", remaining)
+        map.putBoolean(
+            "chargedDuringSession",
+            session != null && Store.chargedDuringSession(reactContext),
+        )
         map.putInt("batteryLevel", level)
         map.putBoolean("charging", charging)
         map.putBoolean("autoStarted", session?.autoStarted ?: false)

@@ -2,6 +2,7 @@ package com.optimizer
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.optimizer.power.SessionClock
 import com.optimizer.power.UsagePolicy
 import org.json.JSONArray
 import org.json.JSONObject
@@ -41,6 +42,10 @@ object Store {
     private const val KEY_START_LEVEL = "session_start_level"
     private const val KEY_TARGET = "session_target"
     private const val KEY_AUTO_STARTED = "session_auto_started"
+    private const val KEY_ELAPSED_MS = "session_elapsed_ms"
+    private const val KEY_CLOCK_AT = "session_clock_at"
+    private const val KEY_CLOCK_CHARGING = "session_clock_charging"
+    private const val KEY_CHARGED_DURING = "session_charged_during"
     private const val KEY_BLOCKED = "blocked_count"
     private const val KEY_TRIMMED = "trimmed_count"
     private const val KEY_SNAPSHOT = "settings_snapshot"
@@ -83,14 +88,20 @@ object Store {
         startLevel: Int,
         targetMinutes: Int,
         autoStarted: Boolean = false,
+        charging: Boolean = false,
     ) {
         synchronized(lock) {
+            val now = System.currentTimeMillis()
             prefs(context).edit()
                 .putBoolean(KEY_ACTIVE, true)
-                .putLong(KEY_STARTED, System.currentTimeMillis())
+                .putLong(KEY_STARTED, now)
                 .putInt(KEY_START_LEVEL, startLevel.coerceIn(0, 100))
                 .putInt(KEY_TARGET, targetMinutes.coerceIn(1, 720))
                 .putBoolean(KEY_AUTO_STARTED, autoStarted)
+                .putLong(KEY_ELAPSED_MS, 0L)
+                .putLong(KEY_CLOCK_AT, now)
+                .putBoolean(KEY_CLOCK_CHARGING, charging)
+                .putBoolean(KEY_CHARGED_DURING, charging)
                 .putInt(KEY_BLOCKED, 0)
                 .putInt(KEY_TRIMMED, 0)
                 .remove(KEY_SAMPLES)
@@ -100,8 +111,73 @@ object Store {
 
     fun endSession(context: Context) {
         synchronized(lock) {
-            prefs(context).edit().putBoolean(KEY_ACTIVE, false).apply()
+            prefs(context).edit()
+                .putBoolean(KEY_ACTIVE, false)
+                .remove(KEY_ELAPSED_MS)
+                .remove(KEY_CLOCK_AT)
+                .remove(KEY_CLOCK_CHARGING)
+                .remove(KEY_CHARGED_DURING)
+                .apply()
         }
+    }
+
+    /**
+     * Accrue session runtime only while the phone is on battery and return
+     * whole elapsed minutes. Charging pauses Power Mode, so charging time
+     * must not inflate the active clock or summary card. Writes are
+     * throttled to 15 s (or a charging-state change) so status polling does
+     * not wake storage every second.
+     */
+    fun noteBatteryForSession(
+        context: Context,
+        charging: Boolean,
+        now: Long = System.currentTimeMillis(),
+    ): Int {
+        synchronized(lock) {
+            val p = prefs(context)
+            if (!p.getBoolean(KEY_ACTIVE, false)) {
+                return 0
+            }
+            val savedAt = p.getLong(KEY_CLOCK_AT, 0L)
+            val lastAt = if (savedAt > 0L) savedAt else now
+            val wasCharging = p.getBoolean(KEY_CLOCK_CHARGING, charging)
+            val stored = p.getLong(KEY_ELAPSED_MS, 0L).coerceAtLeast(0L)
+            val updated = SessionClock.advance(
+                accumulatedMs = stored,
+                lastAt = lastAt,
+                wasCharging = wasCharging,
+                now = now,
+                charging = charging,
+            )
+            val changedCharging = charging != wasCharging
+            val shouldPersist = changedCharging || now < lastAt || now - lastAt >= 15_000L
+            if (shouldPersist) {
+                val editor = p.edit()
+                    .putLong(KEY_ELAPSED_MS, updated)
+                    .putLong(KEY_CLOCK_AT, now)
+                    .putBoolean(KEY_CLOCK_CHARGING, charging)
+                if (charging) {
+                    editor.putBoolean(KEY_CHARGED_DURING, true)
+                }
+                editor.apply()
+            }
+            return SessionClock.minutes(updated)
+        }
+    }
+
+    /** Stored on-battery minutes, used when no fresh battery reading exists. */
+    fun elapsedMinutes(context: Context): Int {
+        val p = prefs(context)
+        if (!p.getBoolean(KEY_ACTIVE, false)) {
+            return 0
+        }
+        return SessionClock.minutes(p.getLong(KEY_ELAPSED_MS, 0L))
+    }
+
+    fun chargedDuringSession(context: Context): Boolean {
+        val p = prefs(context)
+        return p.getBoolean(KEY_ACTIVE, false) &&
+            p.getBoolean(KEY_CHARGED_DURING, false)
     }
 
     fun blockedCount(context: Context): Int = prefs(context).getInt(KEY_BLOCKED, 0)

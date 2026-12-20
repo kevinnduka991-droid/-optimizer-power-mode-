@@ -21,14 +21,16 @@ export function SummaryScreen({summary, onDone}: Props) {
   const share = async () => {
     const from =
       summary.startLevel != null ? `${summary.startLevel}%` : 'a full battery';
+    const chargingNote = summary.chargedDuringSession
+      ? ' Charging time is excluded from the clock.'
+      : '';
     try {
       await Share.share({
         title: 'QuickRecharge result',
         message:
           `QuickRecharge Power Mode: ${formatDuration(summary.durationMinutes)} ` +
-          `from ${from} to ${summary.endLevel}%. ` +
-          `${summary.recentAppCount} recent at start, ${summary.blockedCount} prompt${summary.blockedCount === 1 ? '' : 's'} blocked. ` +
-          'Every extra minute counted.',
+          `on battery from ${from} to ${summary.endLevel}%.${chargingNote} ` +
+          `${summary.recentAppCount} recent at start, ${summary.blockedCount} prompt${summary.blockedCount === 1 ? '' : 's'} blocked.`,
       });
     } catch {
       // The user dismissed the share sheet, or no share target exists.
@@ -47,8 +49,16 @@ export function SummaryScreen({summary, onDone}: Props) {
           {formatDuration(summary.durationMinutes)}
         </Text>
         <Text style={styles.sub}>
-          from {summary.startLevel != null ? `${summary.startLevel}%` : '—'} to{' '}
-          {summary.endLevel}%{summary.autoStarted ? ` • auto-started at ${summary.startLevel ?? 30}%` : ''}
+          {summary.chargedDuringSession
+            ? `on battery • started at ${
+                summary.startLevel != null ? `${summary.startLevel}%` : '—'
+              } • ended at ${summary.endLevel}% • charging paused the clock`
+            : `from ${summary.startLevel != null ? `${summary.startLevel}%` : '—'} to ${
+                summary.endLevel
+              }%`}
+          {summary.autoStarted
+            ? ` • auto-started at ${summary.startLevel ?? 30}%`
+            : ''}
         </Text>
       </View>
 
@@ -98,8 +108,9 @@ export function SummaryScreen({summary, onDone}: Props) {
       </View>
 
       <Text style={styles.honest}>
-        This is measured from your own session, not a promise. To see the real
-        difference, run the same phone without Power Mode under similar use.
+        This is measured from your own session, not a promise. The clock counts
+        only time on battery while Power Mode is on. To see the real difference,
+        run the same phone without Power Mode under similar use.
       </Text>
     </ScrollView>
   );

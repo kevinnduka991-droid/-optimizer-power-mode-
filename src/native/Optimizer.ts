@@ -66,6 +66,7 @@ function normaliseStatus(raw: Partial<OptimizerStatus>): OptimizerStatus {
     remainingMinutes: raw.remainingMinutes ?? 600,
     batteryLevel: Math.max(0, Math.min(100, Math.round(level))),
     charging: raw.charging ?? false,
+    chargedDuringSession: Boolean(raw.chargedDuringSession),
     startLevel: raw.startLevel ?? null,
     autoStarted: raw.autoStarted ?? false,
     recentAppCount: Math.max(0, Math.round(raw.recentAppCount ?? 0)),
