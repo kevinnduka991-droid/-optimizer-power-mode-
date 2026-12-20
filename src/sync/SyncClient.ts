@@ -475,7 +475,10 @@ class SyncClient {
         const auth = await ensureAuth();
         const installationId = await this.getInstallationId();
         const device = await this.getDeviceInfo();
-        const rows = await apiRequest<Array<{id: string}>>({
+        // Insert if this install is new. "ignore-duplicates" is deliberate:
+        // this table grants UPDATE only on brand/model/os_version/last_seen,
+        // so PostgREST's merge-duplicates upsert is refused with 42501.
+        const inserted = await apiRequest<Array<{id: string}>>({
           method: 'POST',
           path: '/rest/v1/devices?on_conflict=owner_id,installation_id&select=id',
           body: {
@@ -487,9 +490,38 @@ class SyncClient {
             os_version: device.osVersion,
             last_seen: new Date().toISOString(),
           },
-          prefer: 'resolution=merge-duplicates,return=representation',
+          prefer: 'resolution=ignore-duplicates,return=representation',
         });
-        const id = Array.isArray(rows) ? rows[0]?.id : null;
+        let id = Array.isArray(inserted) ? inserted[0]?.id : null;
+        if (!id) {
+          // Already registered: refresh the allowed metadata columns and read
+          // the existing row id. Never rewrite owner_id/installation_id.
+          const updated = await apiRequest<Array<{id: string}>>({
+            method: 'PATCH',
+            path:
+              `/rest/v1/devices?owner_id=eq.${auth.user_id}` +
+              `&installation_id=eq.${encodeURIComponent(installationId)}` +
+              '&select=id',
+            body: {
+              brand: device.brand,
+              model: device.model,
+              os_version: device.osVersion,
+              last_seen: new Date().toISOString(),
+            },
+            prefer: 'return=representation',
+          });
+          id = Array.isArray(updated) ? updated[0]?.id : null;
+        }
+        if (!id) {
+          const found = await apiRequest<Array<{id: string}>>({
+            method: 'GET',
+            path:
+              `/rest/v1/devices?owner_id=eq.${auth.user_id}` +
+              `&installation_id=eq.${encodeURIComponent(installationId)}` +
+              '&select=id',
+          });
+          id = Array.isArray(found) ? found[0]?.id : null;
+        }
         if (!id) {
           throw new ApiError(500, 'device_shape', 'Device registration returned no id');
         }

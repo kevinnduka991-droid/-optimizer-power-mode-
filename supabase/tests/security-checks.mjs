@@ -102,24 +102,30 @@ async function signInAnonymously() {
 }
 
 async function createDevice(user, label) {
-  const response = await request('/rest/v1/devices?select=id', {
-    method: 'POST',
-    token: user.token,
-    body: {
-      owner_id: user.userId,
-      installation_id: `check-${label}-${randomUUID()}`,
-      platform: 'android',
-      brand: 'Check',
-      model: label,
-      os_version: 'test',
-      last_seen: new Date().toISOString(),
+  const installationId = `check-${label}-${randomUUID()}`;
+  // Match the app's registration path: insert if new, read back on repeat.
+  // A merge-duplicates upsert would need table-wide UPDATE and fail 42501.
+  const response = await request(
+    '/rest/v1/devices?on_conflict=owner_id,installation_id&select=id',
+    {
+      method: 'POST',
+      token: user.token,
+      body: {
+        owner_id: user.userId,
+        installation_id: installationId,
+        platform: 'android',
+        brand: 'Check',
+        model: label,
+        os_version: 'test',
+        last_seen: new Date().toISOString(),
+      },
+      prefer: 'resolution=ignore-duplicates,return=representation',
     },
-    prefer: 'return=representation',
-  });
+  );
   if (!response.ok || !Array.isArray(response.data) || !response.data[0]?.id) {
     throw new Error(`Could not create device: ${detailOf(response)}`);
   }
-  return response.data[0].id;
+  return {id: response.data[0].id, installationId, userId: user.userId};
 }
 
 async function createSession(user, deviceId, id, overrides = {}) {
@@ -207,13 +213,61 @@ async function run() {
     deviceA = await createDevice(userA, 'A');
 
     const otherDevices = await request(
-      `/rest/v1/devices?id=eq.${deviceB}&select=id,owner_id`,
+      `/rest/v1/devices?id=eq.${deviceB.id}&select=id,owner_id`,
       {token: userA.token},
     );
     check(
       "3. A user cannot read another user's device",
       otherDevices.ok && Array.isArray(otherDevices.data) && otherDevices.data.length === 0,
       detailOf(otherDevices),
+    );
+
+    const repeat = await request(
+      '/rest/v1/devices?on_conflict=owner_id,installation_id&select=id',
+      {
+        method: 'POST',
+        token: userA.token,
+        body: {
+          owner_id: userA.userId,
+          installation_id: deviceA.installationId,
+          platform: 'android',
+          brand: 'Check',
+          model: 'A',
+          os_version: 'test',
+          last_seen: new Date().toISOString(),
+        },
+        prefer: 'resolution=ignore-duplicates,return=representation',
+      },
+    );
+    const refresh = await request(`/rest/v1/devices?id=eq.${deviceA.id}&select=id`, {
+      method: 'PATCH',
+      token: userA.token,
+      body: {
+        brand: 'Check',
+        model: 'A',
+        os_version: 'test',
+        last_seen: new Date().toISOString(),
+      },
+      prefer: 'return=representation',
+    });
+    const repeatRows = await request(
+      `/rest/v1/devices?owner_id=eq.${userA.userId}&installation_id=eq.${deviceA.installationId}&select=id`,
+      {token: userA.token},
+    );
+    const retryOk =
+      repeat.ok &&
+      Array.isArray(repeat.data) &&
+      repeat.data.length === 0 &&
+      refresh.ok &&
+      Array.isArray(refresh.data) &&
+      refresh.data[0]?.id === deviceA.id &&
+      repeatRows.ok &&
+      Array.isArray(repeatRows.data) &&
+      repeatRows.data.length === 1;
+    check(
+      '3b. Device registration retry works without merge-duplicates',
+      retryOk,
+      detailOf(repeat),
     );
 
     const stolenDevice = await request('/rest/v1/devices', {
@@ -233,7 +287,7 @@ async function run() {
     );
 
     const crossSessionId = randomUUID();
-    const crossSession = await createSession(userA, deviceB, crossSessionId);
+    const crossSession = await createSession(userA, deviceB.id, crossSessionId);
     // 201 would mean RLS let it through. 400/401/403/404 all mean refused.
     check(
       "5. A user cannot write a session on another user's device",
@@ -241,7 +295,7 @@ async function run() {
       detailOf(crossSession),
     );
 
-    const tooMany = await createSession(userA, deviceA, randomUUID(), {
+    const tooMany = await createSession(userA, deviceA.id, randomUUID(), {
       allowed_app_count: 501,
     });
     check(
@@ -251,7 +305,7 @@ async function run() {
     );
 
     const s1 = randomUUID();
-    const first = await createSession(userA, deviceA, s1, {
+    const first = await createSession(userA, deviceA.id, s1, {
       allowed_app_count: 7,
     });
     const acceptedSeven =
@@ -264,7 +318,7 @@ async function run() {
       detailOf(first),
     );
 
-    const second = await createSession(userA, deviceA, randomUUID());
+    const second = await createSession(userA, deviceA.id, randomUUID());
     check(
       '7. A device cannot have two active sessions',
       first.ok && (second.status === 409 || second.status === 400),
@@ -288,7 +342,7 @@ async function run() {
     );
 
     const s3 = randomUUID();
-    const third = await createSession(userA, deviceA, s3);
+    const third = await createSession(userA, deviceA.id, s3);
     const identity = await request(`/rest/v1/sessions?id=eq.${s3}&status=eq.active`, {
       method: 'PATCH',
       token: userA.token,
@@ -353,7 +407,7 @@ async function run() {
       token: userA.token,
       body: {
         id: randomUUID(),
-        device_id: deviceA,
+        device_id: deviceA.id,
         session_id: null,
         payload: {event: 'test', count: 1, package: 'com.example.secret'},
         created_at: new Date().toISOString(),
@@ -367,8 +421,8 @@ async function run() {
     );
 
     const s5 = randomUUID();
-    const insertOne = await createSession(userA, deviceA, s5);
-    const insertTwo = await createSession(userA, deviceA, s5);
+    const insertOne = await createSession(userA, deviceA.id, s5);
+    const insertTwo = await createSession(userA, deviceA.id, s5);
     const count = await request(
       `/rest/v1/sessions?id=eq.${s5}&select=id`,
       {token: userA.token},
@@ -388,13 +442,13 @@ async function run() {
     // Best effort cleanup. Rows cascade from the devices.
     try {
       if (deviceA && userA) {
-        await request(`/rest/v1/devices?id=eq.${deviceA}`, {
+        await request(`/rest/v1/devices?id=eq.${deviceA.id}`, {
           method: 'DELETE',
           token: userA.token,
         });
       }
       if (deviceB && userB) {
-        await request(`/rest/v1/devices?id=eq.${deviceB}`, {
+        await request(`/rest/v1/devices?id=eq.${deviceB.id}`, {
           method: 'DELETE',
           token: userB.token,
         });
