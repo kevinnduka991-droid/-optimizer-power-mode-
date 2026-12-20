@@ -178,6 +178,19 @@ object AppCatalog {
 
     fun isAccessibilityEnabled(context: Context): Boolean {
         val expected = BlockerService::class.java.name
+        // Trust Android's global accessibility switch first. The enabled-
+        // services string can still list this component after a crash/reboot
+        // while Android has turned accessibility off, which previously made
+        // setup and diagnostics report the blocker ON even though it was not
+        // bound.
+        val manager = try {
+            context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+        } catch (_: Throwable) {
+            null
+        }
+        if (manager == null || !manager.isEnabled) {
+            return false
+        }
         val enabled = try {
             Settings.Secure.getString(
                 context.contentResolver,
@@ -198,8 +211,6 @@ object AppCatalog {
             return true
         }
         return try {
-            val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE)
-                as? AccessibilityManager ?: return false
             manager
                 .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
                 .any { service ->

@@ -122,25 +122,29 @@ def main():
     limit = float(sys.argv[3]) if len(sys.argv) > 3 else None
     a = summary("Run A baseline (Power Mode OFF)", load(a_path, limit))
     b = summary("Run B Power Mode ON", load(b_path, limit))
-    diff = a["mean"] - b["mean"]
-    pct = diff / abs(a["mean"]) * 100.0
+    a_draw = abs(a["mean"])
+    b_draw = abs(b["mean"])
+    diff = a_draw - b_draw
+    pct = diff / a_draw * 100.0 if a_draw else 0.0
     print("\n== Difference ==")
     if diff >= 0:
         print(
-            f"  mean current: A={a['mean']:.1f} mA B={b['mean']:.1f} mA "
+            f"  mean current magnitude: A={a_draw:.1f} mA B={b_draw:.1f} mA "
             f"diff={diff:.1f} mA ({pct:.1f}% lower draw in B)"
         )
     else:
         print(
-            f"  mean current: A={a['mean']:.1f} mA B={b['mean']:.1f} mA "
+            f"  mean current magnitude: A={a_draw:.1f} mA B={b_draw:.1f} mA "
             f"(B draws {-diff:.1f} mA more, {-pct:.1f}%)"
         )
     print(
         f"  median current: A={a['median']:.1f} mA B={b['median']:.1f} mA"
     )
+    cc_diff = a["cc_ma"] - b["cc_ma"]
     print(
         f"  charge_counter rate: A={a['cc_ma']:.1f} mA B={b['cc_ma']:.1f} mA "
-        f"diff={a['cc_ma']-b['cc_ma']:.1f} mA"
+        f"diff={cc_diff:.1f} mA"
+        + (" (B higher)" if cc_diff < 0 else " (B lower)")
     )
 
 

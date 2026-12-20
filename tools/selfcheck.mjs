@@ -987,6 +987,24 @@ check('Watcher service absorbs background failures instead of crashing', () => {
   };
 });
 
+check('App blocker status requires Android global accessibility to be on', () => {
+  const catalog = read(`${JAVA}/blocker/AppCatalog.kt`);
+  const fn = catalog.slice(
+    catalog.indexOf('fun isAccessibilityEnabled('),
+    catalog.indexOf('fun isAlwaysAllowed('),
+  );
+  const managerCheck = fn.indexOf('!manager.isEnabled');
+  const settingReturn = fn.indexOf('if (matchesSetting)');
+  return {
+    ok:
+      managerCheck >= 0 &&
+      managerCheck < settingReturn &&
+      fn.includes('manager.isEnabled') &&
+      fn.includes('getEnabledAccessibilityServiceList'),
+    detail: 'disabled global accessibility never reports the blocker ON',
+  };
+});
+
 /* ---------------------------------------------------------------- README */
 heading('Documentation');
 check('README states the honest limits and the setup command', () => {
