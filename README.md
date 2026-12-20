@@ -468,10 +468,13 @@ powered, status charging (2)**. Run A/B temporarily used brightness 220 manual;
 the 20 Dec charging-clock test used simulated charging (USB + status 2) while
 the phone stayed on USB, then unplugged for the resume check.
 
-Rechecked at the end of the 20 Dec session: the phone is still connected over
-adb, `com.optimizer` is **not installed**, accessibility is **off**, brightness
-**59 / auto / 15000 ms / stay_on 0**, and the real battery was **98%, USB
-powered, status charging (2)**. No optimizer notifications or UI dumps remain.
+At the last clean check (20 Dec 2026, 10:54 WAT): `com.optimizer` was **not
+installed**, accessibility was **off**, brightness **59 / auto / 15000 ms /
+stay_on 0**, and the real battery was **98%, USB powered, status charging (2)**.
+The phone stays in normal use after that check, so its battery level and the
+auto-brightness value can change; those are not leftovers from the app. The
+important clean state is: package uninstalled, accessibility off and
+`stay_on_while_plugged_in=0`.
 
 ---
 
