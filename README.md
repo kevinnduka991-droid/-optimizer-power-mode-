@@ -13,6 +13,21 @@ built and tested on **18–20 Dec 2026** on an **Itel A673L / Android 15**.
 > listing. See **[`WEBSITE.md`](WEBSITE.md)** for the public website blueprint,
 > marketing copy, store-listing copy and Play Store launch checklist.
 
+> **Current checkpoint — 20 Dec 2026.** The v8 code, CI and real-phone checks
+> are complete and the test phone is clean. The only open Stage 1 item is the
+> live Supabase work, and this machine currently has **no Supabase access at
+> all**: no project URL, publishable/anon key, service-role key, personal access
+> token, CLI login, MCP tool or logged-in dashboard session, and the GitHub
+> repository has no Actions secrets. This was checked across the workspace,
+> environment, shell/session history, app configs, browser storage and repo
+> settings. Earlier v5/v7 snapshots and migrations 001/002 were done when
+> credentials were available in that session; they are not persisted here.
+> To unblock everything, create
+> `~/.config/quickrecharge/supabase.env` (`chmod 600`) with either
+> `SUPABASE_ACCESS_TOKEN=sbp_...` or `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
+> `SUPABASE_SERVICE_ROLE_KEY` plus a database connection string. Do not paste
+> secrets into chat.
+
 ---
 
 ## 1. Status at a glance (20 Dec 2026)
@@ -29,7 +44,7 @@ built and tested on **18–20 Dec 2026** on an **Itel A673L / Android 15**.
 | Core loop | Verified: 4/4 setup, prompt Allow/Keep/Home/screen-off, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data |
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
 | Ten-hour measurement | **Not complete and no savings shown.** Clean 18.4-min Run A (Power Mode OFF), clean 3.1-min partial Run B and clean 18.4-min full Run B exist (see §3). The full Run B drew **more** current than Run A under unmatched conditions; a controlled ten-hour A/B comparison is still Stage 2 work |
-| Cloud/Supabase | Built and unit/static checked, **not verified live**: no project URL/key in the workspace, migration 003 not applied live, 15-check security script not run live, T2/T8 cloud checks blocked, `v8` source snapshot not uploaded |
+| Cloud/Supabase | Built and unit/static checked, **not verified live and not currently reachable from this machine**. A full access check on 20 Dec found no project URL, anon/service-role key, personal access token, CLI login, MCP tool, browser session or GitHub Actions secret. Migration 003, the 15-check security script, T2/T8 cloud checks and the `v8` source snapshot remain blocked until credentials are placed in `~/.config/quickrecharge/supabase.env` |
 | Payments | Paywall + `LicenseProvider` interface built; **no provider connected**; release builds are locked, debug/standaloneTest bypass for testing only. Nothing can be bought or restored yet |
 | Launch | **Not ready to publish on Play Store today** as a usable paid app: payment provider, real release keystore/AAB, unique application id, Play Console listing and declarations are still required. Apple App Store is not possible (Android only) |
 | Phone after tests | See §8 — restored to original settings and cleaned |
@@ -302,8 +317,13 @@ claim.
    applied to a real project; the 15-check `supabase/tests/security-checks.mjs`
    has not run live; T2's database/seven-app count and T8's phone-to-cloud
    upload/offline queue/retry have not run end-to-end; the `v8` source snapshot
-   has not been uploaded. `src/config.ts` still contains placeholders and no
-   project URL, publishable key or service-role key exists in this workspace.
+   has not been uploaded. On 20 Dec the whole machine was checked again and has
+   **no usable Supabase credentials**: no `SUPABASE_*` environment variables, no
+   `.env`, no `~/.supabase` or CLI login, no MCP/Supabase tool, no project URL or
+   keys in the workspace/session history, no logged-in dashboard cookies, and no
+   GitHub Actions secrets. `src/config.ts` still holds placeholders. Earlier
+   migrations 001/002 and v5/v7 snapshots were done when credentials were
+   available in that session, but those credentials are not stored here now.
 2. **Full ten-hour A/B drain:** only ~18-minute runs exist (see §3); the full
    clean Run B drew more current than Run A under unmatched conditions, so no
    savings are shown; thresholds are still first guesses.
@@ -447,6 +467,11 @@ notifications remain, `/sdcard/ui.xml` removed, and battery simulation reset
 powered, status charging (2)**. Run A/B temporarily used brightness 220 manual;
 the 20 Dec charging-clock test used simulated charging (USB + status 2) while
 the phone stayed on USB, then unplugged for the resume check.
+
+Rechecked at the end of the 20 Dec session: the phone is still connected over
+adb, `com.optimizer` is **not installed**, accessibility is **off**, brightness
+**59 / auto / 15000 ms / stay_on 0**, and the real battery was **98%, USB
+powered, status charging (2)**. No optimizer notifications or UI dumps remain.
 
 ---
 
@@ -607,11 +632,17 @@ setup.js                  One-command project + phone setup
 
 ## 13. Next actions (in order)
 
-1. **Supabase live exit:** with real project credentials apply migration 003,
-   run the 15-check `security-checks.mjs`, configure `src/config.ts`, complete
-   T2 (seven recent apps, database count 0–500) and T8 (upload, offline queue,
-   retry, no duplicates, Delete my data cloud row), upload `v8` source snapshot,
-   then close Stage 1.
+1. **Supabase live exit — currently blocked on access, not code:** create
+   `~/.config/quickrecharge/supabase.env` (`chmod 600`) containing either a
+   Supabase personal access token (`SUPABASE_ACCESS_TOKEN=sbp_...`) or the
+   project `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and a
+   database connection string (`SUPABASE_DB_URL`). With that file present, apply
+   migration 003, run the 15-check `security-checks.mjs`, configure
+   `src/config.ts`, build/install the cloud-enabled test APK, complete T2 (seven
+   recent apps, database count 0–500) and T8 (upload, offline queue, retry, no
+   duplicates, Delete my data cloud row), upload/verify the `v8` source
+   snapshot, then close Stage 1. Never paste the service-role key or access
+   token into chat.
 2. **Complete the ten-hour A/B drain comparison** with full runs from the same
    starting level, matched voltage/temperature/apps/screen-on method and
    multiple pairs; the only clean ~18-min full Run B drew more current than Run
