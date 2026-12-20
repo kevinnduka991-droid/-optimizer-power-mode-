@@ -10,8 +10,8 @@
  * only cloud sync is disabled (and says so in Diagnostics).
  */
 
-export const SUPABASE_URL = 'https://YOUR-PROJECT-REF.supabase.co';
-export const SUPABASE_ANON_KEY = 'YOUR-PUBLISHABLE-KEY';
+export const SUPABASE_URL = 'https://anslpcqpsiuzpgyghfxc.supabase.co';
+export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFuc2xwY3Fwc2l1enBneWdoZnhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDcyMzksImV4cCI6MjExMjEyMzIzOX0.Cl-IwjtHuJ67Lm4avv3NHd_DIMs5U7HsJ-f2p89twIk';
 
 /** The honest promise: steer towards ten hours. */
 export const TARGET_MINUTES = 600;
