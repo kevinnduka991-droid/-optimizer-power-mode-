@@ -1,6 +1,6 @@
 # QuickRecharge / Power Mode — staged roadmap
 
-Owner: Kevin. Started: 18 Dec 2026. Updated: 18 Dec 2026. Current app version: **v8.0 (code 12)**.
+Owner: Kevin. Started: 18 Dec 2026. Updated: 20 Dec 2026. Current app version: **v8.0 (code 12)**.
 
 This is the plan for turning the current prototype into a product that is honest, reliable and sellable. We improve **one part at a time**. A stage is not finished until it passes on a real phone, CI is green and the docs say exactly what was and was not proven.
 
@@ -21,8 +21,8 @@ This is the plan for turning the current prototype into a product that is honest
 |---|---|---|
 | 0 | Baseline truth: v8 compiled, paywall lock and core flows proven | **Done** — CI green (run `50272935406`), release lock and core flows verified on Itel A673L / Android 15 |
 | 1 | Core loop hardening: 30% start, suppression, boot, prompt lifecycle, UI truth | **Core loop verified on Itel A673L; exit blocked on live Supabase steps (migration 003, 15-check security script, cloud T2/T8, v8 source snapshot)** |
-| 2 | Measure and tune: real 10-hour A/B drain test, thresholds from data | **In progress (started early at Kevin's direction) — partial 18 Dec Run A (18.4 min) and Run B (3.1 min, disturbed); full ten-hour run not complete; thresholds unchanged** |
-| 3 | Trust and privacy: crash reporting, privacy policy, delete my data | **Code built + CI green (final run `50352887100`, 101 checks, 36 tests); phone-verified on standalone test builds; background crash guard and PromptGate screen-off/wake verified on `50317441914`; live cloud delete blocked with Stage 1** |
+| 2 | Measure and tune: real 10-hour A/B drain test, thresholds from data | **In progress (started early at Kevin's direction) — clean 18 Dec Run A (18.4 min), partial Run B (3.1 min) and full Run B (18.4 min) logged; full Run B drew 18% more current under unmatched conditions, so no savings shown; full ten-hour run not complete; thresholds unchanged** |
+| 3 | Trust and privacy: crash reporting, privacy policy, delete my data | **Code built + CI green (final code run `50569060969`, 105 checks, 42 tests); phone-verified on standalone test builds; background crash guard, PromptGate screen-off/wake and 20 Dec charging-clock/accessibility-truth fixes verified on `50569060969` build (Setup 3/4 unbound → 4/4 bound; prompt logs; `1m` held across ~2m15 simulated charging then resumed to `2m`; Summary marked charging; crash guard left Calculator on top and recovery dialog showed COPY/OK); live cloud delete blocked with Stage 1** |
 | 4 | OEM resilience: watcher health, per-brand battery-manager guide, restart path | **Code built + CI green; watcher health/restart/OEM guide verified on Itel A673L; multi-brand survival blocked/unverified** |
 | 5 | Payments: real provider, restore, reinstall/re-download entitlement | **Not started — no provider connected; release stays locked** |
 | 6 | Onboarding and UX polish: setup clarity, prompt copy, accessibility, notification End action | **Code built + CI green; prompt copy/accessibility labels/notification End/screens verified on phone; five-user test not run** |
@@ -51,7 +51,7 @@ Resolved in Stage 1 on the same phone:
 
 ## Stage 1 — Core loop hardening
 
-**Status (18 Dec 2026):** core loop verified on the Itel A673L / Android 15. Exit is still blocked only on live Supabase steps: migration 003, the 15-check security script, T2/T8 cloud rows and the v8 source snapshot. `src/config.ts` holds placeholders and no project credentials exist in the workspace, so those steps could not be run. Stage 1 is not closed. At Kevin's direction, Stage 2 measurement and Stages 3/4/6 work were also built and phone-tested on the same day; each keeps its own exit status honest below.
+**Status (20 Dec 2026):** core loop verified on the Itel A673L / Android 15, plus the 20 Dec truth fixes (app blocker state follows Android's global accessibility switch; session clock and Summary count only on-battery minutes and mark charging). Exit is still blocked only on live Supabase steps: migration 003, the 15-check security script, T2/T8 cloud rows and the v8 source snapshot. `src/config.ts` holds placeholders and no project credentials exist in the workspace, so those steps could not be run. Stage 1 is not closed. At Kevin's direction, Stage 2 measurement and Stages 3/4/6 work were also built and phone-tested; each keeps its own exit status honest below.
 
 **Goal:** make the daily loop dependable, not just possible.
 
@@ -74,6 +74,7 @@ Completed and verified on the Itel A673L / Android 15:
 - **CI:** run `50272935406` was green with TypeScript, 83 static checks, 31 Kotlin tests, debug and standalone release APKs. The later build with Stage 3/4/6 and the standaloneTest build type is CI run `50286786755` (TypeScript, 95 static checks, 31 Kotlin tests, debug + release + standaloneTest APKs).
 - **Standalone test APK:** `optimizer-standalone-test-apk` embeds JS and loads with Metro stopped; test-only licence bypass is isolated to the `standaloneTest` build type while main resources keep release locked. Verified on Itel A673L.
 - **Latest-build phone checks:** watcher health/restart, Privacy & data, crash opt-in, Delete my data, prompt copy/accessibility labels, notification End action and screens are recorded in README §5 and `optimizer-test-plan.xlsx` (verified on 18 Dec 2026 with the standaloneTest build from run `50286786755`; cloud parts still blocked).
+- **20 Dec truth fixes (CI run `50569060969`):** blocker status reads Android's global accessibility switch and no longer trusts a stale enabled-services string; `SessionClock` accrues session runtime only while on battery, skips charging intervals, and the Active screen / Summary use native `elapsedMinutes`; the Summary and Share text state when charging paused the clock instead of reporting wall-clock time as runtime. Final-build phone verification: Setup 3/4 unbound → 4/4 bound, Calculator prompt logged `prompt_needed`/`prompt_shown`, on-battery clock counted `1m`, stayed `1m` through ~2m15 simulated charging, resumed to `2m` after unplug, End restored 59/auto/15000/stay_on 0, Summary showed `2m` with “charging paused the clock”; crash guard left Calculator focused and recovery dialog showed COPY/OK.
 
 Still blocked (Stage 1 exit):
 - Apply `003_v8_unlimited_apps.sql` to the Supabase project and run the 15-check `supabase/tests/security-checks.mjs` live. Needs the project URL, publishable key and local service-role key; none are present in this workspace.
@@ -90,16 +91,17 @@ Still blocked (Stage 1 exit):
 
 ## Stage 2 — Measure and tune
 
-**Status (18 Dec 2026):** in progress. Started early at Kevin's direction while Stage 1's live Supabase steps remained blocked. Partial short runs were collected on the Itel A673L: Run A 18.4 min clean; Run B 3.1 min clean before the phone was taken for another app, plus earlier disturbed attempts. **No full ten-hour result exists yet** and thresholds remain first guesses. Nothing is claimed as ten-hour proof.
+**Status (20 Dec 2026):** in progress. Started early at Kevin's direction while Stage 1's live Supabase steps remained blocked. Short runs were collected on the Itel A673L: clean Run A 18.4 min, clean partial Run B 3.1 min before the phone was taken for another app, and a clean full Run B 18.4 min with the gated in-app drain logger. Full Run B drew more current than Run A under unmatched conditions, so **no savings are shown**; **no full ten-hour result exists yet** and thresholds remain first guesses. Nothing is claimed as ten-hour proof.
 
 **Goal:** replace guessed thresholds with measured behaviour.
 
 Work:
 - Standalone test APK with embedded JS and test-only licence bypass, so the phone can run unplugged for drain measurements without Metro; release stays paywall-locked. **Done and verified on the Itel A673L.**
-- Repeatable short-run method used on 18 Dec 2026: same phone unplugged, Wi-Fi on, Calculator foreground, screen kept awake by keypad taps every 10 s, sysfs battery values logged every 10 s. Run A = Power Mode OFF (brightness 220 manual). Run B = Power Mode ON (manual start at 97% unplugged; brightness clamped to 135). Raw logs in `measurements/2026-12-18/`.
-- Results so far (partial windows, NOT a ten-hour claim): Run A 18.4 min, 108 samples, `current_now` mean −391.3 mA (min −842, max −281), charge counter −45 mAh. Run B clean window: 3.1 min, 18 samples at 73→72%, brightness 135, mean −468.8 mA (min −924, max −313), charge counter −20 mAh; disturbed when the phone was taken for another app. Instantaneous current and charge counter disagree in Run A (~2.6×), so both are reported; no same-level A/B pair exists and one short window is not enough to tune thresholds. Details in README §3 and the workbook.
+- Repeatable short-run method used on 18 Dec 2026: same phone unplugged, Wi-Fi on, Calculator foreground, sysfs battery values logged every 10 s. Run A/partial B kept the screen awake with keypad taps every 10 s (brightness 220 manual for A; clamped to 135 for B). Full Run B used the gated standaloneTest build with the armed in-app drain logger holding a wake lock (brightness clamped to 135, timeout 15000 ms; stopped after ~18.5 min). Raw logs in `measurements/2026-12-18/` (A, B partial, B full).
+- Results so far (short windows, NOT a ten-hour claim): Run A 18.35 min, 108 samples, 100→99%, `current_now` mean −391.3 mA (min −842, max −281), charge counter −45 mAh (147.1 mA endpoint). Partial Run B: 3.1 min, 18 samples, 73→72%, brightness 135, mean −468.8 mA (min −924, max −313), charge counter −20 mAh (385.0 mA endpoint); disturbed when the phone was taken for another app. Full Run B: 18.37 min, 111 samples, 37→34%, brightness 135, mean −461.7 mA (min −1029, max −161), charge counter −155 mAh (506.4 mA endpoint). Over ~18.4 min full Run B drew 70.4 mA (18.0%) more mean current and 3.4× the charge-counter rate of Run A. Runs were unmatched (level/voltage, temperature, time of day, wake-lock method), so this does not prove Power Mode caused the extra draw; it gives no evidence of savings. Instantaneous current and charge counter disagree, so both are reported. Details in README §3 and the workbook.
+- A 20 Dec charging-session Summary bug (wall-clock runtime showed 29h 28m at 73%) was fixed by accruing only on-battery time (`SessionClock`, persisted elapsed, `chargedDuringSession` tag); see §4 issue 29.
 - Write/complete the full ten-hour protocol: same phone, same starting level, same apps/network/brightness/screen-on pattern, one run without Power Mode and one with it; at least two pairs.
-- Tune brightness, timeout and trimming thresholds from the complete curve, not from the partial sample.
+- Tune brightness, timeout and trimming thresholds from the complete curve, not from the short sample.
 - Publish a result template: phone model, Android version, battery health, usage pattern, measured gain and variance.
 
 **Exit:** a completed measured ten-hour A/B result we can defend, with method attached. Not met yet.
@@ -108,7 +110,7 @@ Work:
 
 ## Stage 3 — Trust and privacy
 
-**Status (18 Dec 2026):** code built, final CI green (run `50352887100`, 101 checks + 36 Kotlin tests), phone-verified with the standaloneTest build; background crash guard and PromptGate screen-off/wake verified on build `50317441914`. Stability hardening (background crash visibility guard, synchronous crash commit, prompt dedup, guardrails around services) landed in the same day. Live cloud deletion is blocked with Stage 1's missing Supabase credentials.
+**Status (20 Dec 2026):** code built, final CI green (run `50569060969`, 105 checks + 42 Kotlin tests), phone-verified with the standaloneTest build; background crash guard and PromptGate screen-off/wake verified on build `50317441914`; final build phone verification: Setup 3/4 unbound → 4/4 bound, Calculator prompt logged `prompt_needed`/`prompt_shown`, on-battery clock counted `1m`, stayed `1m` through ~2m15 simulated charging, resumed to `2m` after unplug, End restored 59/auto/15000/stay_on 0 and Summary showed `2m` with “charging paused the clock”; crash guard left Calculator focused and recovery dialog showed COPY/OK. Stability hardening (background crash visibility guard, synchronous crash commit, prompt dedup, guardrails around services, charging-excluded session clock) landed 18–20 Dec. Live cloud deletion is blocked with Stage 1's missing Supabase credentials.
 
 Completed:
 - Crash reporter: local ring buffer of max 5 records (`crash_log`) with class/message/stack kept on the phone; uncaught-exception handler writes the record with a synchronous commit and opens `CrashActivity` only while a QuickRecharge activity is in front (never over another app); next open shows a recovery dialog with Copy. Crash upload events (`crash:<class>`) are recorded only when the user opts in (default OFF); stack traces never leave the phone.
@@ -161,7 +163,7 @@ Completed:
 - Allow / Keep optimised prompt now explains both choices in plain sentences, explains reopening after 30 minutes, and has TalkBack content descriptions on both buttons.
 - Ongoing notification has an **End** action with the same ≤30% suppression rule, restores settings, records `session_ended_notification` and refreshes the notification.
 - Diagnostics: plain-language event labels beside raw codes, Privacy / Keep alive shortcuts, crash-report opt-in, watcher restart.
-- Setup: watcher status/paused/stale banner plus links to Keep alive, Privacy, Diagnostics and Licence; session summary still shares duration/levels/counts.
+- Setup: watcher status/paused/stale banner plus links to Keep alive, Privacy, Diagnostics and Licence; session summary still shares duration/levels/counts, and 20 Dec copy states when charging paused the clock and labels on-battery runtime honestly.
 - Phone verification: prompt copy and Home dismissal, notification End restoring settings and session state, Setup/Active/Privacy/Keep alive/Diagnostics screens, crash toggle/recovery, Delete my data and Restart watcher exercised on the latest build.
 
 Still unmet: test with at least five new people completing setup unaided; no external participants were available. Large-text/contrast/TalkBack sweep is partial. Stage not closed.

@@ -449,7 +449,7 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
             "Unused app opens with no prompt; recent app is prompted; prompt loops or cannot be dismissed; Allow does not open the app; Blocked does not change; prompt re-appears on unlock for the same app; phone becomes unusable.",
             "Must pass",
             "Pass",
-            "Verified on Itel A673L / Android 15: Allow opens + records recent, reopening within 30 min opens freely; Keep optimised sends Home, increments Blocked; Home/screen-off/reconnect dismiss with no orphan overlay. PromptGate same-package dedup added 18 Dec with 5 JVM tests (final CI run 50317441914); phone-verified on build 50317441914: screen off dismissed the prompt, wake did not re-show it for the same app.",
+            "Verified on Itel A673L / Android 15: Allow opens + records recent, reopening within 30 min opens freely; Keep optimised sends Home, increments Blocked; Home/screen-off/reconnect dismiss with no orphan overlay. PromptGate same-package dedup added 18 Dec with 5 JVM tests; phone-verified on build 50317441914: screen off dismissed the prompt, wake did not re-show it for the same app.",
         ],
         124,
     ),
@@ -462,7 +462,7 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
             "A seventh app is refused; Recent stops at 6; the database still rejects 7; a whitelist or picker screen remains.",
             "Must pass",
             "Blocked",
-            "No picker/6-app cap in code, 83 checks and tests; live Supabase count bound (7 accepted, 501 rejected) and seven-app cloud count need migration 003 + real config; not yet applied (no credentials in workspace).",
+            "No picker/6-app cap in code; static checks and JVM tests cover it; live Supabase count bound (7 accepted, 501 rejected) and seven-app cloud count need migration 003 + real config; not yet applied (no credentials in workspace).",
         ],
         112,
     ),
@@ -509,12 +509,12 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
         [
             "T6",
             "Screen control and policy",
-            "1. Note your normal brightness and screen timeout. 2. Run a session as the battery falls through 45%, 20% and 8% (or use a test phone over a day). 3. Read the level, brightness and timeout on the active screen at each band. 4. Plug in the charger during the session, then unplug. 5. End the session.",
-            "Brightness is never brighter than the original and timeout never longer. Levels move FULL > BALANCED > CONSERVE > RESERVE with cut-offs at 45%, 20% and 8%; trimming starts below 20% and keeps recent/always-allowed apps. Charging pauses control and restores settings; unplugging resumes. End restores brightness and timeout exactly.",
-            "Screen gets brighter or timeout gets longer; settings are not restored after End or while charging; charging leaves the screen dim; policy reason is unreadable.",
+            "1. Note your normal brightness and screen timeout. 2. Run a session as the battery falls through 45%, 20% and 8% (or use a test phone over a day). 3. Read the level, brightness and timeout on the active screen at each band. 4. Plug in the charger during the session, wait a couple of minutes, then unplug. Check the Active clock pauses while charging and the session Summary excludes charging time. 5. End the session.",
+            "Brightness is never brighter than the original and timeout never longer. Levels move FULL > BALANCED > CONSERVE > RESERVE with cut-offs at 45%, 20% and 8%; trimming starts below 20% and keeps recent/always-allowed apps. Charging pauses control, restores settings and pauses the on-battery session clock; unplugging resumes. The Summary reports only on-battery runtime and marks when charging occurred. End restores brightness and timeout exactly.",
+            "Screen gets brighter or timeout gets longer; settings are not restored after End or while charging; charging leaves the screen dim; charging time inflates the session clock or Summary; policy reason is unreadable.",
             "Must pass",
             "Pass",
-            "Itel A673L: clamp truth verified (59/auto/15s -> mode 0, brightness 59, timeout 15s; UI 23%/15s, TRIMMING); CONSERVE applied and restored; End restores exactly; force-stop/reopen/End recovers baseline 200/auto/60s with no orphan overlay.",
+            "Itel A673L: clamp truth verified (59/auto/15s -> mode 0, brightness 59, timeout 15s; UI 23%/15s, TRIMMING); CONSERVE applied and restored; End restores exactly; force-stop/reopen/End recovers baseline 200/auto/60s with no orphan overlay. 20 Dec final build: unplugged session counted 1m, stayed 1m through ~2m15 simulated charging, resumed to 2m after unplug; End restored 59/auto/15000/stay_on 0; Summary showed 2m with 'charging paused the clock'.",
         ],
         112,
     ),
@@ -553,7 +553,7 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
             "One log is incomplete, the phone charged mid-run, usage was different, or only the best run is reported.",
             "Release gate",
             "Blocked",
-            "Stage 2 partial: 18 Dec 2026 on Itel A673L — 18.4 min Run A (Power Mode off, brightness 220) and a 3.1-min clean Run B window (Power Mode on, brightness clamped to 135; stopped when the phone was taken for another app; earlier attempts also disturbed). At the same 3.1-min cut Run B drew more current, at a lower starting level/voltage; no full ten-hour A/B exists and no savings claim is made. Thresholds remain first guesses; raw logs kept and numbers below.",
+            "Stage 2 partial: 18 Dec 2026 on Itel A673L — clean 18.4-min Run A (Power Mode off, brightness 220, 100→99%), 3.1-min partial Run B (brightness clamped to 135, 73→72%) and full 18.4-min Run B (brightness clamped to 135, 37→34%, 111 samples) all logged. Full Run B drew more current: mean −461.7 mA vs −391.3 mA in Run A (70.4 mA / 18.0% more), charge counter 155 mAh vs 45 mAh (3.4× rate), under unmatched battery level/voltage/temperature/time/wake-lock conditions. No savings are shown, no ten-hour A/B exists and thresholds remain first guesses; raw logs and numbers below.",
         ],
         124,
     ),
@@ -636,47 +636,63 @@ drain_rows.append(
     )
 )
 
-# Measured partial runs on 18 Dec 2026 (not a completed ten-hour test). These
+# Measured short runs on 18 Dec 2026 (not a completed ten-hour test). These
 # rows are filled from the raw CSV logs on the test phone.
+def _measured_rows():
+    return [
+        [
+            "A",
+            "12:23:11–12:41:32 (18.35 min, 108 samples). Power Mode OFF. Calculator foreground, screen kept awake by keypad taps, Wi-Fi on, brightness 220 manual, timeout 15000 ms, unplugged.",
+            "100% -> 99%",
+            "No",
+            "Off (baseline)",
+            "220",
+            "Yes",
+            "Calculator keypad taps every 10 s",
+            "sysfs current_now mean -391.3 mA (min -842, max -281); charge counter 4,990,000 -> 4,945,000 (45 mAh, 147.1 mA endpoint). Counter and instantaneous current disagree (~3x); 18 min is too short for a runtime claim.",
+            "",
+        ],
+        [
+            "B partial",
+            "15:16:11–15:19:18 (3.1 min clean, 18 samples). Power Mode ON (manual Start at 73%). Calculator foreground, keypad taps, Wi-Fi on, timeout 15000 ms; brightness clamped to 135 manual, unplugged. Stopped when the phone was taken for another app.",
+            "73% -> 72%",
+            "No",
+            "Auto power control applied",
+            "135",
+            "Yes",
+            "Calculator keypad taps every 10 s",
+            "18 samples; current_now mean -468.8 mA (min -924, max -313); charge counter 3,630,000 -> 3,610,000 (20 mAh, 385.0 mA endpoint). Earlier 13:02–13:36 attempts were disturbed.",
+            "",
+        ],
+        [
+            "B full",
+            "21:40:53–21:59:15 (18.37 min, 111 samples). Power Mode ON (manual Start at 37%) on the standaloneTest build; Calculator foreground, timeout 15000 ms, brightness clamped to 135 manual, unplugged, Wi-Fi on. Screen held awake by the armed in-app drain logger; no overlay.",
+            "37% -> 34%",
+            "No",
+            "Auto power control applied",
+            "135",
+            "Yes",
+            "Calculator foreground; drain logger wake lock (Run A used keypad taps)",
+            "111 samples; current_now mean -461.7 mA (min -1029, max -161); charge counter 1,840,000 -> 1,685,000 (155 mAh, 506.4 mA endpoint). Over ~18.4 min this is 70.4 mA (18.0%) more mean current and 3.4x the charge-counter rate of Run A. Conditions unmatched (37%/3.80 V vs 100%/4.21 V, warmer, evening, continuous wake lock), so no causal savings/loss claim either way; it shows no savings.",
+            "",
+        ],
+        [
+            "Result",
+            "Short-window comparison only, not a ten-hour proof. Full clean Run B (18.4 min, 37→34%, brightness 135) drew more current than Run A (18.4 min, 100→99%, brightness 220): −461.7 vs −391.3 mA and 155 vs 45 mAh. Conditions were unmatched, so this does not prove Power Mode caused the extra draw; it shows no savings. A full ten-hour matched A/B at the same start level remains Stage 2 work and thresholds stay first guesses.",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ],
+    ]
+
+
 drain_rows.append(title_row("MEASURED SHORT RUNS — ITEL A673L / ANDROID 15 — 18 DEC 2026", 10, 28))
-for row in [
-    [
-        "A",
-        "12:23:12–12:41:32 (18.4 min, 108 samples). Power Mode OFF. Calculator foreground, screen kept awake by keypad taps, Wi-Fi on, brightness 220 manual, timeout 15000 ms, unplugged.",
-        "100% -> 99%",
-        "No",
-        "Off (baseline)",
-        "220",
-        "Yes",
-        "Calculator keypad taps every 10 s",
-        "sysfs current_now mean -391.3 mA (min -842, max -281); charge counter 4,990,000 -> 4,945,000 (45 mAh, 147.1 mA endpoint). Counter and instantaneous current disagree (~2.6x); 18 min is too short for a runtime claim.",
-        "",
-    ],
-    [
-        "B",
-        "15:16:11–15:19:18 (3.1 min clean, 18 samples). Power Mode ON (manual Start at 73%). Same calculator foreground, keypad taps, Wi-Fi on, timeout 15000 ms; brightness clamped to 135 manual, unplugged. Stopped when the phone was taken for another app.",
-        "73% -> 72%",
-        "No",
-        "Auto power control applied",
-        "135",
-        "Yes",
-        "Calculator keypad taps every 10 s",
-        "18 samples; current_now mean -468.8 mA (min -924, max -313); charge counter 3,630,000 -> 3,610,000 (20 mAh, 385.0 mA endpoint). Same 3.1-min cut of Run A was -364.8 mA; levels/voltage/temperature differ, so this is no savings claim either way. Earlier 13:02–13:36 attempts were disturbed.",
-        "",
-    ],
-    [
-        "Result",
-        "Partial comparison only, not a ten-hour proof. Run A was 18.4 min at 100→99% (brightness 220) and the only clean Run B window was 3.1 min at 73→72% (brightness 135, cut short by phone use); at the same 3.1-min cut B drew more current. Full ten-hour A/B at the same start level remains Stage 2 work.",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-    ],
-]:
+for row in _measured_rows():
     drain_rows.append(body_row(row, 78))
 
 # ---------------------------------------------------------------------------
