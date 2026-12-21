@@ -39,30 +39,45 @@ class PowerService : Service() {
     private var receiverRegistered = false
 
     // Test-only unplugged drain logger (standaloneTest build only; disabled in
-    // debug and release by R.bool.license_test_bypass=false).
+    // debug and release by R.bool.license_test_bypass=false). It can log both
+    // Run A (Power Mode off, no session) and Run B (Power Mode on) with the
+    // same wake lock, CSV columns and timing. Armed by drain_arm in external
+    // files; optional second token in the file sets duration seconds.
+    private data class DrainArm(
+        val label: String,
+        val durationSec: Long,
+        val key: String,
+    )
+
     private var drainTestEnabled = false
     private var drainLoopRunning = false
     private var drainStartedAtSec = 0L
     private var drainFinished = false
-    private var drainSessionStart = 0L
+    private var drainToken = ""
+    private var drainLabel = ""
+    private var drainDurationSec = DEFAULT_DRAIN_SECONDS
     private var drainFile: File? = null
     private var drainWakeLock: PowerManager.WakeLock? = null
 
     private val drainRunnable = object : Runnable {
         override fun run() {
+            var keep = false
             try {
-                drainLogTick()
+                if (prepareDrainState()) {
+                    drainLogTick()
+                }
+                keep = drainTestEnabled && !drainFinished && drainArmed()
             } catch (_: Throwable) {
                 Diag.record(this@PowerService, "drain_log_failed")
+                keep = try {
+                    drainTestEnabled && !drainFinished && drainArmed()
+                } catch (_: Throwable) {
+                    false
+                }
             }
-            val active = try {
-                Store.isActive(this@PowerService)
-            } catch (_: Throwable) {
-                false
-            }
-            if (drainTestEnabled && active && !drainFinished && drainArmed()) {
+            if (keep) {
                 try {
-                    handler.postDelayed(this, 10_000L)
+                    handler.postDelayed(this, DRAIN_INTERVAL_MS)
                 } catch (_: Throwable) {
                     drainLoopRunning = false
                 }
@@ -80,6 +95,21 @@ class PowerService : Service() {
             }
             handler.removeCallbacks(tick)
             handler.post(tick)
+            if (drainTestEnabled) {
+                // React to unplug promptly so the logger takes its screen wake
+                // lock before the user's timeout can turn the display off.
+                handler.post {
+                    try {
+                        ensureDrainLoop()
+                        if (drainLoopRunning && drainStartedAtSec == 0L) {
+                            handler.removeCallbacks(drainRunnable)
+                            handler.post(drainRunnable)
+                        }
+                    } catch (_: Throwable) {
+                        Diag.record(this@PowerService, "drain_log_failed")
+                    }
+                }
+            }
         }
     }
 
@@ -193,9 +223,7 @@ class PowerService : Service() {
                     )
                 }
             }
-            if (Store.isActive(this)) {
-                ensureDrainLoop()
-            }
+            ensureDrainLoop()
             handler.removeCallbacks(tick)
             handler.post(tick)
             START_STICKY
@@ -241,81 +269,175 @@ class PowerService : Service() {
         }
     }
 
+    private fun readDrainArm(): DrainArm? {
+        return try {
+            val dir = getExternalFilesDir(null) ?: filesDir
+            val file = File(dir, "drain_arm")
+            if (!file.exists()) {
+                return null
+            }
+            val text = file.readText().trim()
+            val parts = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
+            val label = (parts.getOrNull(0) ?: "A")
+                .uppercase()
+                .replace(Regex("[^A-Z0-9_]"), "")
+                .take(8)
+                .ifEmpty { "A" }
+            val duration = parts.getOrNull(1)?.toLongOrNull()
+                ?.coerceIn(MIN_DRAIN_SECONDS, MAX_DRAIN_SECONDS)
+                ?: DEFAULT_DRAIN_SECONDS
+            val key = "$label:$duration:${file.lastModified()}:${file.length()}"
+            DrainArm(label, duration, key)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun prepareDrainState(): Boolean {
+        if (!drainTestEnabled) {
+            return false
+        }
+        val arm = readDrainArm()
+        if (arm == null) {
+            if (drainStartedAtSec > 0L && !drainFinished) {
+                finishDrain("disarmed")
+            } else {
+                drainLoopRunning = false
+                releaseDrainWakeLock()
+            }
+            return false
+        }
+        if (drainToken != arm.key) {
+            resetDrainRun(arm)
+        }
+        if (drainFinished) {
+            releaseDrainWakeLock()
+            return false
+        }
+        return true
+    }
+
+    private fun resetDrainRun(arm: DrainArm) {
+        drainToken = arm.key
+        drainLabel = arm.label
+        drainDurationSec = arm.durationSec
+        drainStartedAtSec = 0L
+        drainFile = null
+        drainFinished = false
+        releaseDrainWakeLock()
+        val dir = getExternalFilesDir(null) ?: filesDir
+        val csv = File(dir, "drain_${arm.label}_sys.csv")
+        val done = File(dir, "drain_${arm.label}_done")
+        val meta = File(dir, "drain_${arm.label}_meta")
+        val sameRun = try {
+            meta.exists() && meta.readText().trim() == arm.key
+        } catch (_: Throwable) {
+            false
+        }
+        if (sameRun) {
+            if (done.exists()) {
+                drainFinished = true
+                return
+            }
+            val first = firstDrainTimestamp(csv)
+            if (first != null) {
+                // Process/service restarted mid-run: keep the existing CSV and
+                // continue the same clock instead of overwriting evidence.
+                drainStartedAtSec = first
+                drainFile = csv
+                return
+            }
+        }
+        try {
+            done.delete()
+            csv.delete()
+            meta.writeText(arm.key)
+        } catch (_: Throwable) {
+            Diag.record(this, "drain_write_failed")
+        }
+    }
+
+    private fun firstDrainTimestamp(file: File): Long? {
+        return try {
+            if (!file.exists()) {
+                return null
+            }
+            var found: Long? = null
+            val reader = file.bufferedReader()
+            try {
+                while (found == null) {
+                    val line = reader.readLine() ?: break
+                    val first = line.substringBefore(',').trim().toLongOrNull()
+                    if (first != null && first > 1_000_000_000L) {
+                        found = first
+                    }
+                }
+            } finally {
+                reader.close()
+            }
+            found
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     private fun ensureDrainLoop() {
         if (!drainTestEnabled) {
             return
         }
-        // Never hold the screen on or log unless a measurement run has been
-        // explicitly armed by creating drain_arm in the app's external files.
-        if (!drainArmed()) {
-            releaseDrainWakeLock()
+        if (!prepareDrainState()) {
             return
         }
-        val session = Store.session(this) ?: return
-        if (session.startedAt != drainSessionStart) {
-            drainSessionStart = session.startedAt
-            drainStartedAtSec = 0L
-            drainFinished = false
-            drainFile = null
-        }
-        if (drainFinished || drainLoopRunning) {
-            return
-        }
-        // Hold the screen on from session start so the phone does not sleep
-        // or lock before the USB cable is pulled for the unplugged run.
-        acquireDrainWakeLock()
-        drainLoopRunning = true
-        try {
-            handler.postDelayed(drainRunnable, 10_000L)
-        } catch (_: Throwable) {
-            drainLoopRunning = false
+        if (!drainLoopRunning) {
+            drainLoopRunning = true
+            try {
+                handler.postDelayed(drainRunnable, DRAIN_INTERVAL_MS)
+            } catch (_: Throwable) {
+                drainLoopRunning = false
+            }
         }
     }
 
     private fun drainLogTick() {
-        if (!drainTestEnabled || !drainArmed()) {
-            return
-        }
-        val session = Store.session(this) ?: return
-        if (session.startedAt != drainSessionStart) {
+        if (!drainTestEnabled || drainFinished) {
             return
         }
         val reading = BatteryReader.read(this) ?: return
-        if (reading.second) {
+        val level = reading.first
+        val charging = reading.second
+        if (charging) {
+            if (drainStartedAtSec > 0L && !drainFinished) {
+                finishDrain("charging")
+            }
             return
         }
-        val brightness = try {
-            Settings.System.getInt(
-                contentResolver,
-                Settings.System.SCREEN_BRIGHTNESS,
-                0,
-            )
-        } catch (_: Throwable) {
-            0
-        }
-        // Wait until Power Mode has applied its clamped brightness.
-        if (brightness > 200) {
+        if (drainToken.isEmpty() || drainLabel.isEmpty()) {
             return
         }
         val now = System.currentTimeMillis() / 1000L
+        val dir = getExternalFilesDir(null) ?: filesDir
         if (drainStartedAtSec == 0L) {
-            drainStartedAtSec = now
-            acquireDrainWakeLock()
-            val dir = getExternalFilesDir(null) ?: filesDir
-            val file = File(dir, "drain_B_sys.csv")
-            drainFile = file
+            val csv = File(dir, "drain_${drainLabel}_sys.csv")
+            drainFile = csv
             try {
-                file.writeText("")
-                File(dir, "drain_B_done").delete()
+                csv.writeText(DRAIN_HEADER + "\n")
             } catch (_: Throwable) {
                 Diag.record(this, "drain_write_failed")
             }
+            File(dir, "drain_${drainLabel}_done").delete()
+            drainStartedAtSec = now
+            acquireDrainWakeLock()
         }
-        if (now - drainStartedAtSec > 1_110L) {
-            finishDrain()
-            return
+        if (drainWakeLock?.isHeld != true) {
+            acquireDrainWakeLock()
         }
         appendDrainRow(now)
+        val elapsed = now - drainStartedAtSec
+        if (level <= DRAIN_STOP_LEVEL) {
+            finishDrain("low_battery")
+        } else if (elapsed >= drainDurationSec) {
+            finishDrain("duration")
+        }
     }
 
     private fun appendDrainRow(nowSec: Long) {
@@ -349,7 +471,58 @@ class PowerService : Service() {
             BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Not charging"
             else -> "Unknown"
         }
-        val line = "$nowSec,$cap,$charge,$current,$voltage,$temp,$status\n"
+        val brightness = try {
+            Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, 0)
+        } catch (_: Throwable) {
+            0
+        }
+        val brightnessMode = try {
+            Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, 0)
+        } catch (_: Throwable) {
+            0
+        }
+        val timeout = try {
+            Settings.System.getInt(contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, 0)
+        } catch (_: Throwable) {
+            0
+        }
+        val interactive = try {
+            val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+            pm?.isInteractive ?: false
+        } catch (_: Throwable) {
+            false
+        }
+        val session = try {
+            Store.session(this)
+        } catch (_: Throwable) {
+            null
+        }
+        val active = session != null
+        val policy = if (session == null) {
+            "off"
+        } else {
+            try {
+                val elapsed = Store.elapsedMinutes(this)
+                PowerPolicy.decide(
+                    PolicyInput(
+                        batteryLevel = cap,
+                        startLevel = session.startLevel,
+                        elapsedMinutes = elapsed,
+                        targetMinutes = session.targetMinutes,
+                        charging = false,
+                    ),
+                ).level.name.lowercase()
+            } catch (_: Throwable) {
+                "unknown"
+            }
+        }
+        val recent = try {
+            Store.recentPackages(this).size
+        } catch (_: Throwable) {
+            0
+        }
+        val line = "$nowSec,$cap,$charge,$current,$voltage,$temp,$status," +
+            "$brightness,$brightnessMode,$timeout,$interactive,$policy,$active,false,$recent\n"
         try {
             file.appendText(line)
         } catch (_: Throwable) {
@@ -371,13 +544,18 @@ class PowerService : Service() {
         }
     }
 
-    private fun finishDrain() {
+    private fun finishDrain(reason: String) {
+        if (drainFinished) {
+            return
+        }
         drainFinished = true
         releaseDrainWakeLock()
         try {
             val dir = getExternalFilesDir(null) ?: filesDir
-            File(dir, "drain_B_done").writeText("done\n")
+            val label = drainLabel.ifEmpty { "A" }
+            File(dir, "drain_${label}_done").writeText("done $reason\n")
         } catch (_: Throwable) {
+            Diag.record(this, "drain_write_failed")
         }
     }
 
@@ -408,12 +586,28 @@ class PowerService : Service() {
         drainWakeLock = null
     }
 
+    companion object {
+        private const val DRAIN_INTERVAL_MS = 10_000L
+        private const val DEFAULT_DRAIN_SECONDS = 36_000L
+        private const val MIN_DRAIN_SECONDS = 30L
+        private const val MAX_DRAIN_SECONDS = 43_200L
+        private const val DRAIN_STOP_LEVEL = 5
+        private const val DRAIN_HEADER =
+            "unix_time,cap,charge_counter,current_now,voltage,temp,status," +
+                "brightness,brightness_mode,timeout,interactive,policy,active,charging,recent_count"
+    }
+
     private fun doTick() {
         if (!AutoStartController.shouldRun(this)) {
             stopSelf()
             return
         }
         Store.noteWatcherTick(this)
+        try {
+            ensureDrainLoop()
+        } catch (_: Throwable) {
+            Diag.record(this, "drain_log_failed")
+        }
         val reading = readBattery()
         if (reading == null) {
             notify(

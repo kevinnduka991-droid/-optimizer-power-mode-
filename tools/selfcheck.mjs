@@ -482,6 +482,22 @@ check('Release builds stay licence-locked until a provider is connected', () => 
   return {ok, detail: 'release locked; standalone test bypass isolated to test variant'};
 });
 
+check('Standalone drain logger can run matched 10-hour A/B tests', () => {
+  const service = read(`${JAVA}/power/PowerService.kt`);
+  const ok =
+    service.includes('DEFAULT_DRAIN_SECONDS = 36_000L') &&
+    service.includes('DRAIN_STOP_LEVEL = 5') &&
+    service.includes('drain_${arm.label}_sys.csv') &&
+    service.includes('drain_${drainLabel}_done') &&
+    service.includes('drain_arm') &&
+    service.includes('prepareDrainState()') &&
+    service.includes('resetDrainRun(arm)') &&
+    service.includes('Store.session(this)') &&
+    !service.includes('1_110L') &&
+    !service.includes('drain_B_sys.csv');
+  return {ok, detail: 'A or B label, 10 h default, 5% floor, fixed 10 s CSV, resume-safe'};
+});
+
 check('Kotlin unit tests cover the 30% rule, recent window and settings caps', () => {
   const policyTests = read(`${TEST}/power/PowerPolicyTest.kt`);
   const autoTests = read(`${TEST}/power/AutoStartPolicyTest.kt`);
