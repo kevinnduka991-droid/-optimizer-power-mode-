@@ -586,17 +586,6 @@ class PowerService : Service() {
         drainWakeLock = null
     }
 
-    companion object {
-        private const val DRAIN_INTERVAL_MS = 10_000L
-        private const val DEFAULT_DRAIN_SECONDS = 36_000L
-        private const val MIN_DRAIN_SECONDS = 30L
-        private const val MAX_DRAIN_SECONDS = 43_200L
-        private const val DRAIN_STOP_LEVEL = 5
-        private const val DRAIN_HEADER =
-            "unix_time,cap,charge_counter,current_now,voltage,temp,status," +
-                "brightness,brightness_mode,timeout,interactive,policy,active,charging,recent_count"
-    }
-
     private fun doTick() {
         if (!AutoStartController.shouldRun(this)) {
             stopSelf()
@@ -891,6 +880,16 @@ class PowerService : Service() {
         private const val CHANNEL_ID = "optimizer_power_mode"
         private const val NOTIFICATION_ID = 7701
         const val ACTION_END_SESSION = "com.optimizer.action.END_SESSION"
+
+        // Test-only drain logger tuning (see drainLogTick).
+        private const val DRAIN_INTERVAL_MS = 10_000L
+        private const val DEFAULT_DRAIN_SECONDS = 36_000L
+        private const val MIN_DRAIN_SECONDS = 30L
+        private const val MAX_DRAIN_SECONDS = 43_200L
+        private const val DRAIN_STOP_LEVEL = 5
+        private const val DRAIN_HEADER =
+            "unix_time,cap,charge_counter,current_now,voltage,temp,status," +
+                "brightness,brightness_mode,timeout,interactive,policy,active,charging,recent_count"
 
         @Volatile
         var isRunning: Boolean = false
