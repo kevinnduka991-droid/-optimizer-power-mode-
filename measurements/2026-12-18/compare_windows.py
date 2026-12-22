@@ -32,8 +32,22 @@ def load(path, limit_min=None):
                 "temp": int(p[5]),
                 "status": p[6],
             }
-            # Optional Run B columns.
-            if len(p) >= 17:
+            # 15-column PowerService drain harness layout.
+            if len(p) == 15:
+                row.update(
+                    {
+                        "brightness": int(p[7]),
+                        "brightness_mode": int(p[8]),
+                        "timeout": int(p[9]),
+                        "interactive": p[10].strip().lower() == "true",
+                        "policy": p[11].strip(),
+                        "active": p[12].strip().lower() == "true",
+                        "charging": p[13].strip().lower() == "true",
+                        "recent": int(p[14]),
+                    }
+                )
+            # Legacy 18 Dec Run B extra columns.
+            elif len(p) >= 17:
                 row.update(
                     {
                         "level": int(p[7]),
@@ -85,14 +99,29 @@ def summary(label, rows):
         f"over {dur_min:.2f} min => {cc_ma:.1f} mA endpoint"
     )
     print(f"  charge_counter regression slope={slope:.3f} mAh/min => {-slope*60:.1f} mA")
-    print(f"  projected from current_now @5000mAh: {5000/mean:.2f} h")
+    print(f"  projected from current_now @5000mAh: {5000/abs(mean):.2f} h")
     if cc_ma > 0:
         print(f"  projected from charge_counter endpoint: {5000/cc_ma:.2f} h")
     print(
         f"  voltage mV: {rows[0]['v']/1000:.0f}->{rows[-1]['v']/1000:.0f}, "
         f"temp raw: {rows[0]['temp']}->{rows[-1]['temp']}"
     )
-    if "br" in rows[0]:
+    if "brightness" in rows[0]:
+        brs = sorted({r["brightness"] for r in rows})
+        modes = sorted({r["brightness_mode"] for r in rows})
+        tos = sorted({r["timeout"] for r in rows})
+        policies = sorted({r["policy"] for r in rows})
+        active_rows = sum(1 for r in rows if r["active"])
+        charging_rows = sum(1 for r in rows if r["charging"])
+        recent = [r["recent"] for r in rows]
+        print(
+            f"  settings brightness values={brs} mode={modes} timeout={tos} "
+            f"policies={policies} active_rows={active_rows}/{len(rows)} "
+            f"charging_rows={charging_rows} recent_count={min(recent)}..{max(recent)}"
+        )
+        if charging_rows or any(r["status"] in ("Charging", "Full") for r in rows):
+            print("  WARNING: charging rows present; exclude this window")
+    elif "br" in rows[0]:
         brs = sorted({r["br"] for r in rows})
         tos = sorted({r["to"] for r in rows})
         fx = sum(r["fx"] for r in rows)

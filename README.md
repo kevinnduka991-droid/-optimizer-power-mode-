@@ -1,7 +1,7 @@
 # QuickRecharge / Power Mode — README
 
 **An Android app that makes your battery last longer.** Version **v8.0 (code 12)**,
-built and tested on **18–20 Dec 2026** on an **Itel A673L / Android 15**.
+built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 
 > **The honest promise:** the target is **ten hours**, and **no app can guarantee
 > ten hours**. QuickRecharge's job is to make the battery last measurably longer and
@@ -13,41 +13,36 @@ built and tested on **18–20 Dec 2026** on an **Itel A673L / Android 15**.
 > listing. See **[`WEBSITE.md`](WEBSITE.md)** for the public website blueprint,
 > marketing copy, store-listing copy and Play Store launch checklist.
 
-> **Current checkpoint — 20 Dec 2026.** The v8 code, CI and real-phone checks
-> are complete and the test phone is clean. The only open Stage 1 item is the
-> live Supabase work, and this machine currently has **no Supabase access at
-> all**: no project URL, publishable/anon key, service-role key, personal access
-> token, CLI login, MCP tool or logged-in dashboard session, and the GitHub
-> repository has no Actions secrets. This was checked across the workspace,
-> environment, shell/session history, app configs, browser storage and repo
-> settings. Earlier v5/v7 snapshots and migrations 001/002 were done when
-> credentials were available in that session; they are not persisted here.
-> To unblock everything, create
-> `~/.config/quickrecharge/supabase.env` (`chmod 600`) with either
-> `SUPABASE_ACCESS_TOKEN=sbp_...` or `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
-> `SUPABASE_SERVICE_ROLE_KEY` plus a database connection string. Do not paste
-> secrets into chat.
+> **Current checkpoint — 22 Dec 2026.** Stage 1 exit is met: Supabase
+> migrations 001–003 are applied live, the **16-check** security script passed
+> **16/16**, T2 and T8 passed live on the Itel A673L, and the `v8` source
+> snapshot is stored and SHA-256 verified. The latest pushed code is commit
+> `0b35090c` with green CI run `50942665065` (109 static checks, 42 Kotlin
+> tests). Remaining open work is Stage 2's matched 10-hour A/B drain, Stage 5
+> payments, and multi-brand/beta/Play launch. Credentials live only in
+> `~/.config/quickrecharge/supabase.env` (`chmod 600`); never paste the
+> service-role key into chat or the repo.
 
 ---
 
-## 1. Status at a glance (20 Dec 2026)
+## 1. Status at a glance (22 Dec 2026)
 
 | Item | State |
 |---|---|
 | App | **QuickRecharge** (formerly Optimizer), v8.0 / code 12, React Native + Kotlin, Android 8.0+ (API 24+) |
 | Internal id | `com.optimizer` / `OptimizerModule` kept for now as the package/component placeholder; replace before Play submission |
-| Latest pushed code | `a7d8de2a86bedd9d8af7167fa99f2bcdb988ca28` (code: charging-excluded session clock + truthful accessibility status; docs follow-up) |
-| Latest green CI | Code run **`50569060969`** (commit `a7d8de2`) — TypeScript, **105 static checks**, **42 Kotlin unit tests** (14 policy + 12 auto-start + 5 charging + 6 session clock + 5 prompt gate), debug APK, standalone release APK and standalone test APK |
+| Latest pushed code | `0b35090c0a56ac83ea044f4d707a0def75a1a493` (outbox ordering fix so sessions are uploaded before their battery samples; docs follow-up) |
+| Latest green CI | Code run **`50942665065`** (commit `0b35090c`) — TypeScript, **109 static checks**, **42 Kotlin unit tests** (14 policy + 12 auto-start + 5 charging + 6 session clock + 5 prompt gate), debug APK, standalone release APK and standalone test APK |
 | Virtual device smoke | Run **`50352885803`** green: AOSP emulators **API 24, 30 and 35** installed, launched, bound the accessibility service and passed the background-crash guard |
-| Stability (18–20 Dec 2026) | Background-service crashes no longer open a crash screen over another app; crash record committed synchronously; recovery dialog with **Copy**; `PromptGate` ignores repeated same-package window events; service callbacks guarded; lazy single `ReactHost`. **20 Dec:** app blocker status now follows Android's global accessibility switch (a stale service string can no longer show ON while the blocker is off), and session runtime now counts only on-battery minutes (charging pauses the clock and is never reported as achieved runtime on the Active screen or Summary card). Phone verification in §5 |
+| Stability (18–22 Dec 2026) | Background-service crashes no longer open a crash screen over another app; crash record committed synchronously; recovery dialog with **Copy**; `PromptGate` ignores repeated same-package window events; service callbacks guarded; lazy single `ReactHost`. **20 Dec:** app blocker status follows Android's global accessibility switch, and session runtime counts only on-battery minutes (charging pauses the clock and is never reported as achieved runtime). **22 Dec:** outbox priority ordering + `materialisePending()` before sample queue fix the live `sync_rejected` race. Phone verification in §5 |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
 | Core loop | Verified: 4/4 setup, prompt Allow/Keep/Home/screen-off, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data |
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
 | Ten-hour measurement | **Not complete and no savings shown.** Clean 18.4-min Run A (Power Mode OFF), clean 3.1-min partial Run B and clean 18.4-min full Run B exist (see §3). The full Run B drew **more** current than Run A under unmatched conditions; a controlled ten-hour A/B comparison is still Stage 2 work |
-| Cloud/Supabase | Built and unit/static checked, **not verified live and not currently reachable from this machine**. A full access check on 20 Dec found no project URL, anon/service-role key, personal access token, CLI login, MCP tool, browser session or GitHub Actions secret. Migration 003, the 15-check security script, T2/T8 cloud checks and the `v8` source snapshot remain blocked until credentials are placed in `~/.config/quickrecharge/supabase.env` |
+| Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified. Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
 | Payments | Paywall + `LicenseProvider` interface built; **no provider connected**; release builds are locked, debug/standaloneTest bypass for testing only. Nothing can be bought or restored yet |
 | Launch | **Not ready to publish on Play Store today** as a usable paid app: payment provider, real release keystore/AAB, unique application id, Play Console listing and declarations are still required. Apple App Store is not possible (Android only) |
-| Phone after tests | See §8 — restored to original settings and cleaned |
+| Phone after tests | See §8 — clean baseline restored after the 22 Dec live tests |
 
 ---
 
@@ -177,9 +172,9 @@ claim.
 | Stage | Focus | Current status |
 |---|---|---|
 | 0 | Baseline truth: v8 compiled, release lock, core flows | **Done on Itel A673L / Android 15** |
-| 1 | Core loop hardening: 30% auto-start, suppression, boot, prompt lifecycle, UI truth | **Core loop verified on phone; exit still blocked only on live Supabase steps** (migration 003, 15-check security script, T2/T8 cloud checks, `v8` source snapshot) |
+| 1 | Core loop hardening: 30% auto-start, suppression, boot, prompt lifecycle, UI truth, live Supabase | **Exit met 22 Dec 2026** — live migrations 001–003, 16/16 security checks, T2/T8 passed live, `v8` source snapshot uploaded/verified |
 | 2 | Measure and tune: 10-hour A/B drain, thresholds from data | **Started — clean 18 Dec Run A (18.4 min), partial Run B (3.1 min) and full Run B (18.4 min) logged; full Run B drew 18% more current under unmatched conditions, so no savings shown; full ten-hour A/B not complete; thresholds unchanged** |
-| 3 | Trust and privacy: crash reporting, privacy policy, Delete my data | **Built, CI green, phone-verified on standalone test builds; cloud delete blocked with Stage 1** |
+| 3 | Trust and privacy: crash reporting, privacy policy, Delete my data | **Built, CI green, phone-verified on standalone test builds; live cloud upload/offline queue/retry verified 22 Dec; live in-app cloud device-row delete not yet exercised** |
 | 4 | OEM resilience: watcher health, per-brand guide, restart path | **Built, CI green, Itel watcher health/restart verified; multi-brand survival unverified/unavailable** |
 | 5 | Payments: real provider, restore, reinstall/re-download | **Not started — no provider connected; release stays locked** |
 | 6 | Onboarding / UX polish: setup clarity, prompt copy, accessibility labels, notification End action | **Built, CI green, prompt copy + notification End + screens verified on phone** |
@@ -262,12 +257,34 @@ claim.
 
 ## 5. Verified on the real phone — and what is still not verified
 
-### Verified on Itel A673L / Android 15 (18–20 Dec 2026)
+### Verified on Itel A673L / Android 15 (18–22 Dec 2026)
 
-- **CI/build:** final code CI run `50569060969` green: TypeScript, 105 static
-  checks, 42 Kotlin unit tests, debug APK, standalone release APK and standalone
-  test APK. Earlier runs: `50352887100` (101 checks / 36 tests),
-  `50380236409` (gated drain logger) and `50317441914` (stability phone build).
+- **Live Supabase / Stage 1 exit (22 Dec 2026):** database rebuilt live from
+  migrations `001`–`003`; **16/16** security checks passed and throwaway data
+  was cleaned up. First-signin fix verified live: exactly **1 user, 1 device,
+  1 profile**. **T2 live (build `945bebf9`):** opened 7 apps before start,
+  Active showed `7 RECENT APPS`, cloud session `d24d2704…` had
+  `allowed_app_count: 7`; reopening all 7 prompted none; unused VLC got Allow
+  (`prompt_allowed`), unused Shazam got Keep optimised (Home, `blocked`) and
+  relaunching Shazam prompted again; session completed with 7
+  `battery_samples` and 71 diagnostics. **T8 live (builds `945bebf9` and
+  `0b35090c`):** diagnostic payload keys were only `at,count,event,schema` (no
+  package/app/screen strings); airplane-mode **SEND LOG** queued 1 item
+  (38 rows, `sync_offline`); restoring network and retrying/auto-flushing
+  uploaded the queue (`sync_flushed`), cloud `diagnostic_logs` went **24 → 38**
+  unique rows with no duplicates. The first live run exposed a sample-before-
+  session RLS race (`sync_rejected`); fixed in commit `0b35090c` (outbox
+  priority + `materialisePending()` before sample enqueue). New-build fresh
+  regression: 7 apps, active session `b8898218…` with `allowed_app_count: 7`,
+  7 battery samples and 24 diagnostics uploaded with **no `sync_rejected`**,
+  then session completed with `start_level`/`end_level` 47. All live test
+  rows were cleaned before the new-build run; the final `v8` source snapshot is
+  stored and fingerprint-verified.
+- **CI/build:** latest code CI run `50942665065` green: TypeScript, **109
+  static checks**, 42 Kotlin unit tests, debug APK, standalone release APK and
+  standalone test APK. Earlier runs: `50569060969` (105 checks / 42 tests),
+  `50352887100` (101 checks / 36 tests), `50380236409` (gated drain logger) and
+  `50317441914` (stability phone build).
 - **Final code phone verification (run `50569060969` standaloneTest APK, 20 Dec
   2026):** Setup showed **3/4 ON** when the blocker was not bound and **4/4 ON**
   once it was bound; with an active unplugged session at simulated 50%, opening
@@ -313,38 +330,34 @@ claim.
 
 ### Not verified / blocked — treat as unknown until tested
 
-1. **Live Supabase steps:** migration `003_v8_unlimited_apps.sql` has not been
-   applied to a real project; the 15-check `supabase/tests/security-checks.mjs`
-   has not run live; T2's database/seven-app count and T8's phone-to-cloud
-   upload/offline queue/retry have not run end-to-end; the `v8` source snapshot
-   has not been uploaded. On 20 Dec the whole machine was checked again and has
-   **no usable Supabase credentials**: no `SUPABASE_*` environment variables, no
-   `.env`, no `~/.supabase` or CLI login, no MCP/Supabase tool, no project URL or
-   keys in the workspace/session history, no logged-in dashboard cookies, and no
-   GitHub Actions secrets. `src/config.ts` still holds placeholders. Earlier
-   migrations 001/002 and v5/v7 snapshots were done when credentials were
-   available in that session, but those credentials are not stored here now.
-2. **Full ten-hour A/B drain:** only ~18-minute runs exist (see §3); the full
+1. **Full ten-hour A/B drain:** only ~18-minute runs exist (see §3); the full
    clean Run B drew more current than Run A under unmatched conditions, so no
    savings are shown; thresholds are still first guesses.
-3. **Boot/update watcher restart on the latest build:** verified earlier on
-   build `50201843523`; not re-run on the newest build because the phone has a
-   PIN lock (do not reboot without Kevin present). `BootReceiver` code is
-   unchanged.
-4. **Other brands / OEM battery managers:** Xiaomi, Oppo, Vivo, Samsung, Huawei,
+2. **Boot/update watcher restart on the latest build:** verified earlier on
+   build `50201843523`; not re-run on the newest cloud build `0b35090c` because
+   the phone has a PIN lock (do not reboot without Kevin present).
+   `BootReceiver` code is unchanged.
+3. **Background crash guard on `0b35090c`:** verified on builds `50317441914`
+   and `50569060969`; the latest build changed only sync/selfcheck code. Not
+   re-run on the newest build.
+4. **Live in-app cloud device-row delete (Delete my data):** not exercised
+   end-to-end on the phone; the app path exists and throwaway test data was
+   cleaned with the service-role helper instead. Local Delete my data was
+   verified earlier on build `50286786755`.
+5. **Other brands / OEM battery managers:** Xiaomi, Oppo, Vivo, Samsung, Huawei,
    Tecno/Infinix (beyond this one Itel) are untested; per-brand steps are guides
    only.
-5. **Live payments / true reinstall-proof entitlement:** no provider is wired;
+6. **Live payments / true reinstall-proof entitlement:** no provider is wired;
    release stays locked; nothing can be bought or restored. No client-only
    licence check is reinstall-proof.
-6. **5-user unaided setup test and 20–50 user beta:** not run (no participants
+7. **5-user unaided setup test and 20–50 user beta:** not run (no participants
    or distribution).
-7. **Play Store release readiness:** no upload keystore/AAB, no Play Console
+8. **Play Store release readiness:** no upload keystore/AAB, no Play Console
    listing/declarations, application id placeholder, no payment provider.
    **Apple App Store:** impossible — Android-only by platform design.
-8. **Earlier v7.4/historical items:** v7.4 was verified on Itel A100; Supabase
+9. **Earlier v7.4/historical items:** v7.4 was verified on Itel A100; Supabase
    migrations 001/002 and the 12-check security script were tested earlier
-   against a project, but cannot be re-run here without credentials.
+   against a project.
 
 ---
 
@@ -377,7 +390,7 @@ cd .. && npm start
 ### Artifacts from GitHub Actions
 
 Workflow: `.github/workflows/android-build.yml`. Latest green code run
-`50569060969` produced:
+`50942665065` produces:
 
 - **`optimizer-release-apk-standalone`** — embedded JS, debug-signed release
   APK, **locked on the paywall** because no payment provider is connected. Not
@@ -421,26 +434,23 @@ Apply migrations in order in the Supabase SQL editor:
 
 Then enable **Authentication → Providers → Anonymous sign-ins**.
 
-Verify live (needs a real project; not done here):
+Verify live (passed **16/16** on project `anslpcqpsiuzpgyghfxc` on 22 Dec 2026):
 
 ```bash
-SUPABASE_URL=https://YOUR-REF.supabase.co \
-SUPABASE_ANON_KEY=YOUR-PUBLISHABLE-KEY \
-SUPABASE_SERVICE_ROLE_KEY=YOUR-LOCAL-SERVICE-KEY \
+set -a; . ~/.config/quickrecharge/supabase.env; set +a
 node supabase/tests/security-checks.mjs
 ```
 
-The script creates two throwaway anonymous users and runs **15 live checks**
+The script creates two throwaway anonymous users and runs **16 live checks**
 (RLS isolation, 0–500 count bound accepting 7 and rejecting 501, session state
 rules, private backups, payload smuggling, idempotent retry) and cleans up with
 the service role key. Keep the service_role key off the app and out of the
 repository; the app ships only the publishable/anon key.
 
-Back up source (needs service-role key):
+Back up source (needs service-role key; **`v8` stored and verified 22 Dec 2026**):
 
 ```bash
-SUPABASE_URL=https://YOUR-REF.supabase.co \
-SUPABASE_SERVICE_ROLE_KEY=YOUR-LOCAL-SERVICE-KEY \
+set -a; . ~/.config/quickrecharge/supabase.env; set +a
 node tools/backup-source.mjs --label v8
 node tools/backup-source.mjs --verify v8
 ```
@@ -455,26 +465,20 @@ needed. Full details: [`PRIVACY.md`](PRIVACY.md).
 
 ## 8. Phone cleanup after the tests
 
-Final state after 20 Dec 2026 testing — **CLEAN** (verified over adb after
-cleanup).
+Final state after the 22 Dec 2026 live tests — **CLEAN** (verified over adb at
+17:26 WAT on 22 Dec 2026).
 
 Original baseline restored: brightness **59**, mode **auto** (1), screen timeout
 **15000 ms**, `stay_on_while_plugged_in=0`, accessibility **off**
 (`accessibility_enabled=0`, `enabled_accessibility_services=null`, no bound or
-enabled services). Test package `com.optimizer` uninstalled, no optimizer
-notifications remain, `/sdcard/ui.xml` removed, and battery simulation reset
-(`dumpsys battery reset`). The real battery state after reset was **94%, USB
-powered, status charging (2)**. Run A/B temporarily used brightness 220 manual;
-the 20 Dec charging-clock test used simulated charging (USB + status 2) while
-the phone stayed on USB, then unplugged for the resume check.
-
-At the last clean check (20 Dec 2026, 10:54 WAT): `com.optimizer` was **not
-installed**, accessibility was **off**, brightness **59 / auto / 15000 ms /
-stay_on 0**, and the real battery was **98%, USB powered, status charging (2)**.
-The phone stays in normal use after that check, so its battery level and the
-auto-brightness value can change; those are not leftovers from the app. The
-important clean state is: package uninstalled, accessibility off and
-`stay_on_while_plugged_in=0`.
+enabled services). The CI `50942665065` standalone test build `com.optimizer`
+was uninstalled, no optimizer services or notifications remain, and battery
+simulation was reset (`dumpsys battery reset`). The real battery state after
+reset was **45%, USB powered, status charging (2)**. Airplane mode is off
+(`airplane_mode_on=0`), and `/sdcard/window.xml` / `/sdcard/ui.xml` were
+removed. The live-test phase used `svc power stayon usb`
+(`stay_on_while_plugged_in=2`) and airplane-mode toggling for T8; both were
+undone.
 
 ---
 
@@ -539,7 +543,7 @@ See **[`WEBSITE.md`](WEBSITE.md)** for:
 
 ```bash
 npm run typecheck      # TypeScript, no emit
-npm run check          # 105 static consistency checks (selfcheck.mjs)
+npm run check          # 109 static consistency checks (selfcheck.mjs)
 npm run test-plan      # rebuild optimizer-test-plan.xlsx (Python stdlib only)
 npm run preview        # interactive v8 preview at http://localhost:8080
 
@@ -575,19 +579,19 @@ transitions, clock rollback) + 5 `PromptGateTest` (new foreground accepted,
 same-package repeat ignored, blank/whitespace ignored) = 42.
 
 `optimizer-test-plan.xlsx` has six sheets (Read me, Setup, Test plan with nine
-on-phone tests, Drain log, Troubleshooting, Cloud + security with 15 live
+on-phone tests, Drain log, Troubleshooting, Cloud + security with 16 live
 checks). Test results on the Itel A673L:
 
 | Test | Result | Evidence / why blocked |
 |---|---|---|
-| T1 Recent window and unused prompt | **Pass** | Allow opens + records recent; reopening within 30 min opens freely; Keep sends Home and increments Blocked; Home/screen-off/reconnect dismiss; prompt copy + accessibility labels verified on build `50286786755`. `PromptGate` same-package dedup added 18 Dec with 5 JVM tests in CI `50317441914`; phone-verified on build `50317441914` (screen off dismissed the prompt; wake did not re-show it for the same app) |
-| T2 No six-app cap | **Blocked** | No picker/cap in code/checks; live Supabase 0–500 bound (7 accepted, 501 rejected) and cloud count need migration 003 + real config |
+| T1 Recent window and unused prompt | **Pass** | Allow opens + records recent; reopening within 30 min opens freely; Keep sends Home and increments Blocked; Home/screen-off/reconnect dismiss; prompt copy + accessibility labels verified on build `50286786755`. `PromptGate` same-package dedup added 18 Dec with 5 JVM tests in CI `50317441914`; phone-verified on build `50317441914`; live re-verified on build `0b35090c` (VLC Allow, Shazam Keep → Home, relaunch prompted) |
+| T2 No six-app cap | **Pass** | Live 22 Dec: 7 apps opened before start, Active showed `7 RECENT APPS`, cloud session had `allowed_app_count: 7`, reopening all 7 prompted none; unused VLC Allow and Shazam Keep verified; database accepts 0–500, rejects 501 (16/16 security checks) |
 | T3 Calls, messages and essentials | **Pass** | Settings/Home/system prompts stay usable; essentials list unchanged |
 | T4 Auto-start at 30% | **Pass** | Full matrix incl. boot on build `50201843523`; exact-30, tag, charging wait re-verified on `50272935406`; watcher callbacks guarded in final build `50317441914` |
 | T5 Manual End below 30% | **Pass** | Suppression, no restart, re-arm above 30, manual Start while suppressed verified |
 | T6 Screen control and policy | **Pass** | Clamped live values, restore, force-stop recovery verified; notification End action verified on build `50286786755` |
 | T7 Licence gate | **Pass** | Debug shows DEV/bypass; release locked paywall verified on run `50170570704`; paywall code unchanged since; latest release built by CI |
-| T8 Diagnostics, cloud and privacy | **Blocked** (device-side privacy passed) | Counts-only log and on-device screens/Delete my data/crash opt-in verified on build `50286786755`; background crash guard phone-verified on build `50317441914` (Calculator stayed foreground, no CrashActivity; reopening showed the recovery dialog with Copy and OK); cloud upload/offline queue/retry/delete blocked on missing live credential/migration 003 |
+| T8 Diagnostics, cloud and privacy | **Pass** (cloud delete not separately exercised) | Live 22 Dec: diagnostics payload keys only `at,count,event,schema` (no package/app/screen strings); 7 battery samples and diagnostics uploaded; offline SEND LOG queued 1 item (38 rows, `sync_offline`) and drained after going online (`sync_flushed`, cloud logs 24 → 38 unique rows, no duplicates); new build `0b35090c` uploaded session + 7 samples + 24 diagnostics with no `sync_rejected`; background crash guard verified on builds `50317441914`/`50569060969`; on-device Delete my data path verified earlier on `50286786755`; live in-app cloud device-row delete not exercised |
 | T9 Ten-hour drain comparison | **Blocked** | Clean 18 Dec short runs exist (Run A 18.4 min, partial Run B 3.1 min, full Run B 18.4 min); full Run B drew 18% more current under unmatched conditions, so no savings shown; full ten-hour A/B not complete (§3) |
 
 ---
@@ -603,7 +607,7 @@ src/                      React Native app
   sync/                   Supabase anonymous auth, offline queue, idempotent uploads
   useOptimizer.ts         Shared state/actions for every screen
   health.ts               Event labels and watcher staleness helpers
-  config.ts               Supabase placeholders, 30% / 30m / 600m constants
+  config.ts               Live Supabase URL + publishable key, 30% / 30m / 600m constants
 android/                  Kotlin + Gradle project (com.optimizer)
   .../OptimizerModule.kt  Native module: status, sessions, licence, diagnostics,
                           crashes, deleteMyData, restartWatcher, settings intents
@@ -618,10 +622,10 @@ android/                  Kotlin + Gradle project (com.optimizer)
 supabase/
   migrations/             001_schema.sql, 002_security_hardening.sql,
                           003_v8_unlimited_apps.sql
-  tests/security-checks.mjs   15 live cloud/security checks
+  tests/security-checks.mjs   16 live cloud/security checks
 test-plan/                xlsx builder (Python stdlib)
 preview/                  Offline interactive v8 UI preview
-tools/                    selfcheck.mjs (105 checks), backup-source.mjs, emulator-smoke.sh
+tools/                    selfcheck.mjs (109 checks), backup-source.mjs, emulator-smoke.sh
 .github/workflows/        android-build.yml, android-emulator-smoke.yml
 measurements/2026-12-18/  Raw drain logs and analysis scripts from this session
 screenshots/              Real app screenshots captured on Itel A673L
@@ -635,21 +639,17 @@ setup.js                  One-command project + phone setup
 
 ## 13. Next actions (in order)
 
-1. **Supabase live exit — currently blocked on access, not code:** create
-   `~/.config/quickrecharge/supabase.env` (`chmod 600`) containing either a
-   Supabase personal access token (`SUPABASE_ACCESS_TOKEN=sbp_...`) or the
-   project `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and a
-   database connection string (`SUPABASE_DB_URL`). With that file present, apply
-   migration 003, run the 15-check `security-checks.mjs`, configure
-   `src/config.ts`, build/install the cloud-enabled test APK, complete T2 (seven
-   recent apps, database count 0–500) and T8 (upload, offline queue, retry, no
-   duplicates, Delete my data cloud row), upload/verify the `v8` source
-   snapshot, then close Stage 1. Never paste the service-role key or access
-   token into chat.
+1. **Stage 1 is closed (22 Dec 2026):** live Supabase migrations 001–003,
+   16/16 security checks, T2/T8 live passed, and `v8` source snapshot stored
+   and fingerprint-verified. Remaining trust gap: exercise the in-app Delete
+   my data cloud row live when convenient. Never paste the service-role key or
+   access token into chat.
 2. **Complete the ten-hour A/B drain comparison** with full runs from the same
    starting level, matched voltage/temperature/apps/screen-on method and
    multiple pairs; the only clean ~18-min full Run B drew more current than Run
    A, so tune thresholds only from matched data; publish only measured results.
+   The updated 15-column harness analysis scripts passed a synthetic smoke
+   test on 22 Dec; run them on the real matched logs.
 3. **Stage 5 payments:** pick Google Play Billing or direct-APK backend checkout,
    implement `LicenseProvider`, test purchase/restore/reinstall/refund, then
    remove the permanently locked release state.

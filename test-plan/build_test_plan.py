@@ -263,7 +263,7 @@ readme_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "Cloud + security",
-            "How to apply database migrations 001, 002 and 003, run the 15 live security checks, and verify the data by hand.",
+            "How to apply database migrations 001, 002 and 003, run the 16 live security checks (16/16 passed live on 22 Dec 2026), and verify the data by hand.",
             "Before the first sync test, and before any beta.",
             "",
             "",
@@ -461,8 +461,8 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
             "No picker and no six-app cap exist. Seven or more recent apps open freely, the Recent counter shows the real count, the database accepts 0-500 and rejects 501.",
             "A seventh app is refused; Recent stops at 6; the database still rejects 7; a whitelist or picker screen remains.",
             "Must pass",
-            "Blocked",
-            "No picker/6-app cap in code; static checks and JVM tests cover it; live Supabase count bound (7 accepted, 501 rejected) and seven-app cloud count need migration 003 + real config; not yet applied (no credentials in workspace).",
+            "Pass",
+            "Live 22 Dec 2026 on Itel A673L / Android 15 (build 945bebf9, live Supabase): opened 7 apps before start; Active showed 7 RECENT APPS; cloud session d24d2704-2f92-46d4-9d45-fc5066ee1989 had allowed_app_count: 7; reopening all 7 prompted none; unused VLC got Allow (opened, prompt_allowed); unused Shazam got Keep optimised (Home, blocked) and relaunching prompted again. Migration 003 live; 16/16 security checks confirmed 7 accepted / 501 rejected. New build 0b35090c fresh run also recorded allowed_app_count: 7.",
         ],
         112,
     ),
@@ -539,8 +539,8 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
             "Log shows event names and counts only, never app names, package names, text or screen content. A background crash is recorded locally and dies quietly: the other app stays in front and no crash screen opens. Next open shows the recovery dialog with Copy. Offline logs queue and upload later. Cloud has one completed session row with end_level set, battery samples, and no second active row. Re-sending is idempotent and creates no duplicates.",
             "Log contains app/package names or screen content; a background crash opens a full-screen QuickRecharge/CrashActivity over another app; crash record is lost; queue never drains; duplicate rows; two active sessions; end_level is null; session rows missing.",
             "Must pass",
-            "Blocked",
-            "On-device Diagnostics event names/counts only and prompt/blocked/auto_started events verified. Background crash visibility guard + synchronous crash commit + quiet background branch added 18 Dec; phone-verified on build 50317441914 (Calculator stayed foreground + am crash opened no CrashActivity; reopening showed recovery dialog with Copy and OK). PromptGate screen-off/wake also verified on the phone. Cloud upload, offline queue, retry and session rows BLOCKED: src/config.ts placeholders and migration 003 not applied live.",
+            "Pass",
+            "Live 22 Dec 2026 (Itel A673L / Android 15, live Supabase): session d24d2704... completed with start/end level 25, 7 battery_samples and 71 diagnostic_logs; diagnostic payload keys were only at,count,event,schema (no package/app/screen strings). Offline SEND LOG (airplane mode) queued 1 item / 38 rows (sync_offline); after going online and retrying/auto-flushing it uploaded (sync_flushed), cloud diagnostic_logs went 24 -> 38 unique rows (no duplicates). First run exposed a sample-before-session RLS race (sync_rejected); fixed in commit 0b35090c (CI 50942665065, 109 checks). New-build fresh regression: session b8898218... active then completed at level 47 with allowed_app_count 7, 7 battery_samples, 24 diagnostics, no sync_rejected, exactly 1 user/device/profile. Background crash guard verified on builds 50317441914 and 50569060969 (Calculator stayed foreground, no CrashActivity; recovery dialog Copy/OK); not re-run on 0b35090c (sync-only change). On-device Delete my data verified on build 50286786755; live in-app cloud device-row delete not separately exercised.",
         ],
         112,
     ),
@@ -1075,7 +1075,7 @@ cloud_rows: list[tuple[float | None, list[Cell]]] = [
         [
             "Run the script",
             "SUPABASE_URL=... SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... node supabase/tests/security-checks.mjs",
-            "Prints PASS for all 15 checks and exits 0.",
+            "Prints PASS for all 16 checks and exits 0. Passed 16/16 live on 22 Dec 2026 (project anslpcqpsiuzpgyghfxc).",
             "The service role key is only used locally for cleanup; it is never in the app.",
             "",
         ],
@@ -1105,7 +1105,7 @@ cloud_rows: list[tuple[float | None, list[Cell]]] = [
         [
             "Source backup",
             "SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node tools/backup-source.mjs --label v8",
-            "Snapshot and files stored; fingerprints verified on --verify.",
+            "Snapshot and files stored; fingerprints verified on --verify. v8 uploaded and verified 22 Dec 2026.",
             "Recovery if the laptop is lost.",
             "",
         ],
