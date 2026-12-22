@@ -214,16 +214,20 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
     @ReactMethod
     fun beginPurchase(promise: Promise) {
         try {
-            val state = LicenseManager.purchase(reactContext)
-            if (state.unlocked) {
+            LicenseManager.purchase(reactContext) { state ->
                 try {
-                    AutoStartController.sync(reactContext)
-                } catch (_: Throwable) {
-                    // The next foreground status refresh retries.
+                    try {
+                        AutoStartController.sync(reactContext)
+                    } catch (_: Throwable) {
+                        // The next foreground status refresh retries.
+                    }
+                    Diag.record(reactContext, "purchase_attempt")
+                    promise.resolve(licenseMap(state))
+                } catch (t: Throwable) {
+                    Diag.record(reactContext, "purchase_failed")
+                    promise.reject("purchase_failed", t.message, t)
                 }
             }
-            Diag.record(reactContext, "purchase_attempt")
-            promise.resolve(licenseMap(state))
         } catch (t: Throwable) {
             Diag.record(reactContext, "purchase_failed")
             promise.reject("purchase_failed", t.message, t)
@@ -233,16 +237,20 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
     @ReactMethod
     fun restorePurchase(promise: Promise) {
         try {
-            val state = LicenseManager.restore(reactContext)
-            if (state.unlocked) {
+            LicenseManager.restore(reactContext) { state ->
                 try {
-                    AutoStartController.sync(reactContext)
-                } catch (_: Throwable) {
-                    // The next foreground status refresh retries.
+                    try {
+                        AutoStartController.sync(reactContext)
+                    } catch (_: Throwable) {
+                        // The next foreground status refresh retries.
+                    }
+                    Diag.record(reactContext, "restore_attempt")
+                    promise.resolve(licenseMap(state))
+                } catch (t: Throwable) {
+                    Diag.record(reactContext, "restore_failed")
+                    promise.reject("restore_failed", t.message, t)
                 }
             }
-            Diag.record(reactContext, "restore_attempt")
-            promise.resolve(licenseMap(state))
         } catch (t: Throwable) {
             Diag.record(reactContext, "restore_failed")
             promise.reject("restore_failed", t.message, t)

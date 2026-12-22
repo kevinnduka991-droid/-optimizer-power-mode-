@@ -103,6 +103,13 @@ heading('Project files');
   ['Auto-start policy', `${JAVA}/power/AutoStartPolicy.kt`],
   ['Battery charging reader', `${JAVA}/power/BatteryCharging.kt`],
   ['License manager', `${JAVA}/license/LicenseManager.kt`],
+  ['License crypto', `${JAVA}/license/LicenseCrypto.kt`],
+  ['Direct-APK license provider', `${JAVA}/license/DirectApkLicenseProvider.kt`],
+  ['License crypto tests', `${TEST}/license/LicenseCryptoTest.kt`],
+  ['License backend', 'backend/licensing.mjs'],
+  ['License backend server', 'backend/server.mjs'],
+  ['License backend tests', 'backend/test/licensing.test.mjs'],
+  ['License orders migration', 'supabase/migrations/004_license_orders.sql'],
   ['Boot receiver', `${JAVA}/BootReceiver.kt`],
   ['State store', `${JAVA}/Store.kt`],
   ['Power policy', `${JAVA}/power/PowerPolicy.kt`],
@@ -127,7 +134,7 @@ heading('Project files');
 heading('Package and config');
 check('package.json parses and has scripts', () => {
   const pkg = JSON.parse(read('package.json'));
-  const missing = ['start', 'typecheck', 'check', 'test-plan', 'security-checks'].filter(
+  const missing = ['start', 'typecheck', 'check', 'test-plan', 'security-checks', 'test:license'].filter(
     key => !pkg.scripts?.[key],
   );
   if (missing.length) {
@@ -541,6 +548,83 @@ check('Release builds stay licence-locked until a provider is connected', () => 
     workflow.includes('assembleStandaloneTest') &&
     workflow.includes('optimizer-standalone-test-apk');
   return {ok, detail: 'release locked; standalone test bypass isolated to test variant'};
+});
+
+check('Direct-APK licence provider verifies device-bound backend tokens', () => {
+  const crypto = read(`${JAVA}/license/LicenseCrypto.kt`);
+  const provider = read(`${JAVA}/license/DirectApkLicenseProvider.kt`);
+  const manager = read(`${JAVA}/license/LicenseManager.kt`);
+  const tests = read(`${TEST}/license/LicenseCryptoTest.kt`);
+  const gradle = read('android/app/build.gradle');
+  const ok =
+    crypto.includes('SHA256withECDSA') &&
+    crypto.includes('fingerprintHex') &&
+    crypto.includes('expectedFingerprint') &&
+    provider.includes('AndroidKeyStore') &&
+    provider.includes('secp256r1') &&
+    provider.includes('/v1/checkout') &&
+    provider.includes('/v1/challenge') &&
+    provider.includes('/v1/claim') &&
+    provider.includes('LicenseCrypto.verifyToken') &&
+    provider.includes('BuildConfig.DEBUG') &&
+    provider.includes('host == "localhost"') &&
+    manager.includes('DirectApkLicenseProvider.fromBuildConfig()') &&
+    manager.includes('UnavailableLicenseProvider') &&
+    manager.includes('entitlementToken') &&
+    manager.includes('Store.clearLicenseEntitlement') &&
+    gradle.includes('"LICENSE_BACKEND_URL"') &&
+    gradle.includes('"LICENSE_PUBLIC_KEY"') &&
+    gradle.includes('quickrechargeLicenseBackendUrl') &&
+    gradle.includes('quickrechargeLicensePublicKey') &&
+    (tests.match(/@Test/g) || []).length >= 5;
+  return {
+    ok,
+    detail: 'Keystore key + offline token check; backend URL/key required at build time',
+  };
+});
+
+check('Direct-APK licence backend and service-role order table are covered', () => {
+  const backend = read('backend/licensing.mjs');
+  const migration = read('supabase/migrations/004_license_orders.sql');
+  const migrationSql = migration.replace(/--.*$/gm, '');
+  const workflow = read('.github/workflows/android-build.yml');
+  const pkg = JSON.parse(read('package.json'));
+  const paywall = read('src/screens/PaywallScreen.tsx');
+  const tests = read('backend/test/licensing.test.mjs');
+  const tableStart = migrationSql.indexOf('create table');
+  const tableEnd = migrationSql.indexOf(');', tableStart);
+  const tableDef =
+    tableStart >= 0 && tableEnd > tableStart
+      ? migrationSql.slice(tableStart, tableEnd + 2)
+      : '';
+  const ok =
+    backend.includes('x-paystack-signature') &&
+    backend.includes("createHmac('sha512'") &&
+    backend.includes('timingSafeEqual') &&
+    backend.includes('challenge_expired') &&
+    backend.includes('device_signature_invalid') &&
+    backend.includes('verifyDeviceSignature') &&
+    backend.includes('amount !== order.amount') &&
+    backend.includes('class SupabaseLicenseStore') &&
+    backend.includes('status=eq.pending') &&
+    backend.includes('status=in.(pending,paid)') &&
+    tests.includes('/v1/webhook/paystack') &&
+    migrationSql.includes('create table if not exists public.license_orders') &&
+    migrationSql.includes('enable row level security') &&
+    migrationSql.includes(
+      'revoke all on table public.license_orders from public, anon, authenticated',
+    ) &&
+    tableDef.length > 0 &&
+    !/email/i.test(tableDef) &&
+    Boolean(pkg.scripts?.['test:license']) &&
+    workflow.includes('npm run test:license') &&
+    paywall.includes('Direct checkout (device-bound)') &&
+    paywall.includes('Refresh licence') &&
+    paywall.includes("license?.provider === 'direct_apk'");
+  return {
+    ok,
+    detail: 'signed webhook, device proof, service-role-only table, honest paywall copy',
+  };
 });
 
 check('Standalone drain logger can run matched 10-hour A/B tests', () => {

@@ -42,6 +42,14 @@ export function PaywallScreen({
   const buyLabel = connected
     ? `Buy once${price ? ` · ${price}` : ''}`
     : 'Purchase provider not connected';
+  const providerLabel =
+    license?.provider === 'direct_apk'
+      ? 'Direct checkout (device-bound)'
+      : connected
+        ? license?.provider ?? 'Connected'
+        : 'Not connected';
+  const canRefreshLicence =
+    unlocked && license?.provider === 'direct_apk' && connected;
 
   return (
     <ScrollView
@@ -66,9 +74,10 @@ export function PaywallScreen({
           <Text style={{color: colors.lime}}>Keep it.</Text>
         </Text>
         <Text style={styles.lead}>
-          No subscription. No ads. No app account. Once a payment provider is
-          connected, one licence unlocks Power Mode and restores when you
-          reinstall on the same store account or device.
+          No subscription. No ads. No app account. Once checkout is connected,
+          one payment unlocks Power Mode on this install. The licence is bound
+          to this phone's secure device key, so reinstalling or downloading the
+          APK again stays locked and needs its own licence.
         </Text>
       </View>
 
@@ -105,7 +114,9 @@ export function PaywallScreen({
         ) : (
           <View style={[styles.noticeBox, styles.noticeBoxWarn]}>
             <Text style={[styles.noticeTitle, {color: colors.orangeSoft}]}>
-              Payments are not connected yet
+              {connected
+                ? 'Licence not active on this install'
+                : 'Payments are not connected yet'}
             </Text>
             <Text style={styles.noticeBody}>{message}</Text>
           </View>
@@ -114,14 +125,13 @@ export function PaywallScreen({
         <View style={styles.metaRow}>
           <Text style={styles.metaLabel}>PRICE</Text>
           <Text style={styles.metaValue}>
-            {price ?? (connected ? 'Set by provider' : 'Not set')}
+            {price ??
+              (connected ? 'Shown in secure checkout' : 'Not set')}
           </Text>
         </View>
         <View style={styles.metaRow}>
           <Text style={styles.metaLabel}>PROVIDER</Text>
-          <Text style={styles.metaValue}>
-            {connected ? license?.provider ?? 'Connected' : 'Not connected'}
-          </Text>
+          <Text style={styles.metaValue}>{providerLabel}</Text>
         </View>
 
         <View style={styles.actions}>
@@ -132,34 +142,45 @@ export function PaywallScreen({
             loading={busy}
           />
           <PrimaryButton
-            label={unlocked ? 'Licence active' : 'Restore purchase'}
+            label={
+              unlocked
+                ? canRefreshLicence
+                  ? 'Refresh licence'
+                  : 'Licence active'
+                : 'Restore purchase'
+            }
             variant="dark"
             small
             onPress={onRestore}
-            disabled={busy || unlocked}
+            disabled={busy || (unlocked && !canRefreshLicence)}
             style={{marginTop: 9}}
           />
         </View>
       </Panel>
 
-      <Panel title="How licensing will work" right="HONEST LIMIT">
+      <Panel title="How licensing works" right="HONEST LIMIT">
         <Text style={styles.honestBody}>
-          Release builds will verify a one-time entitlement through a real
-          provider: either Google Play Billing or a device-bound web checkout.
-          Reinstalling restores the same entitlement without creating an app
-          account. No provider is wired in this build, so nothing is charged
-          and release builds cannot be unlocked yet.
+          The direct-APK route uses a web checkout and a licence backend. After
+          the payment provider confirms payment by signed webhook, the server
+          signs a one-time licence token bound to this install's Android
+          Keystore key. The app verifies that signature offline before
+          unlocking. Reinstalling removes the device key, so a fresh download
+          needs its own licence — no app account is created. If this build has
+          no licence backend and signing key configured, nothing is charged
+          and release builds stay locked.
         </Text>
         <Text style={styles.honestSmall}>
-          Client-side storage alone can be tampered with on a rooted phone.
-          Real protection comes from the provider verifying the purchase before
-          the app unlocks.
+          Client-side checks can be tampered with on a rooted phone. Real
+          protection comes from the backend issuing tokens only to the device
+          key that paid. Refunds and revocations are checked on Restore
+          purchase; an offline token does not expire by itself.
         </Text>
       </Panel>
 
       <Text style={styles.footer}>
-        QuickRecharge never records app names in diagnostics or cloud sync. Licence
-        checks will carry only purchase status, never app usage.
+        QuickRecharge never records app names in diagnostics or cloud sync.
+        Licence checks carry only the device public key and purchase status,
+        never app usage.
       </Text>
     </ScrollView>
   );

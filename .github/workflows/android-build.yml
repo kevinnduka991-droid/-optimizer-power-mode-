@@ -38,6 +38,9 @@ jobs:
       - name: Project self-check
         run: npm run check
 
+      - name: Licence backend tests
+        run: npm run test:license
+
   android:
     name: Android APK
     runs-on: ubuntu-latest

@@ -12,6 +12,7 @@
     "test-plan": "python3 test-plan/build_test_plan.py",
     "preview": "python3 -m http.server 8080 --directory preview",
     "security-checks": "node supabase/tests/security-checks.mjs",
+    "test:license": "node --test backend/test/*.test.mjs",
     "backup-source": "node tools/backup-source.mjs"
   },
   "dependencies": {

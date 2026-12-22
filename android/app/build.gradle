@@ -13,6 +13,16 @@ react {
 def enableProguardInReleaseBuilds = false
 def jscFlavor = 'org.webkit:android-jsc:+'
 
+// Direct-APK licence checkout is off unless a build supplies both the
+// backend URL and its EC P-256 signing public key. CI and release builds
+// without these properties stay locked on the paywall.
+def licenseBackendUrl = (project.findProperty("quickrechargeLicenseBackendUrl") ?: System.getenv("QUICKRECHARGE_LICENSE_BACKEND_URL") ?: "").toString().trim()
+def licensePublicKey = (project.findProperty("quickrechargeLicensePublicKey") ?: System.getenv("QUICKRECHARGE_LICENSE_PUBLIC_KEY") ?: "").toString().trim()
+def licensePriceLabel = (project.findProperty("quickrechargePriceLabel") ?: System.getenv("QUICKRECHARGE_PRICE_LABEL") ?: "").toString().trim()
+def buildConfigString = { String value ->
+    '"' + value.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n').replace('\r', '') + '"'
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -25,6 +35,9 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 12
         versionName "8.0"
+        buildConfigField "String", "LICENSE_BACKEND_URL", buildConfigString(licenseBackendUrl)
+        buildConfigField "String", "LICENSE_PUBLIC_KEY", buildConfigString(licensePublicKey)
+        buildConfigField "String", "LICENSE_PRICE_LABEL", buildConfigString(licensePriceLabel)
     }
 
     buildTypes {
@@ -50,7 +63,8 @@ android {
 
     buildFeatures {
         // LicenseManager reads BuildConfig.DEBUG to bypass the licence gate
-        // only in debug builds while no payment provider is connected.
+        // only in debug builds. Direct-APK checkout is enabled only when both
+        // a backend URL and signing key are supplied at build time.
         buildConfig true
     }
 
