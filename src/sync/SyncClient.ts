@@ -300,6 +300,11 @@ class SyncClient {
     if (!(await this.ensureReady())) {
       return;
     }
+    // Queue the session row before its samples: the samples INSERT is bound
+    // by an RLS policy that requires the session to exist already. Without
+    // this, a sample captured at session start could reach the server first
+    // and be rejected permanently (403) instead of waiting for its session.
+    await this.materialisePending();
     const rows = samples.slice(-500);
     await outbox.enqueue({
       key: `samples:${sessionId}:${rows[0]?.id ?? 'none'}:${rows[rows.length - 1]?.id ?? 'none'}`,
@@ -396,7 +401,27 @@ class SyncClient {
     let refreshed = false;
     let networkDown = false;
 
-    for (const item of outbox.list()) {
+    // Sessions must exist before rows that reference them, regardless of
+    // which JS callback happened to enqueue first.
+    const priority = (key: string): number => {
+      if (key.startsWith('stale:')) {
+        return 0;
+      }
+      if (key.startsWith('session:')) {
+        return 1;
+      }
+      if (key.startsWith('samples:')) {
+        return 2;
+      }
+      if (key.startsWith('session-end:')) {
+        return 3;
+      }
+      return 4;
+    };
+    const ordered = outbox
+      .list()
+      .sort((a, b) => priority(a.key) - priority(b.key) || a.createdAt - b.createdAt);
+    for (const item of ordered) {
       if (Date.now() < item.nextAt) {
         continue;
       }
@@ -437,7 +462,11 @@ class SyncClient {
           continue;
         }
 
-        if (error instanceof ApiError && error.status === 409) {
+        if (
+          error instanceof ApiError &&
+          (error.status === 409 ||
+            (error.status === 403 && item.key.startsWith('samples:')))
+        ) {
           const recovered = await this.recoverConflict(item.key);
           await this.defer(item, recovered ? 'sync_conflict_retry' : 'sync_conflict');
           continue;

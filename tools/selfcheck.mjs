@@ -303,6 +303,28 @@ check('Device registration pins one session and retries even with an empty queue
   };
 });
 
+check('Battery samples are queued after their session row', () => {
+  const sync = read('src/sync/SyncClient.ts');
+  const start = sync.indexOf('async sendBatterySamples');
+  const end = sync.indexOf('async sendDiagnostics', start);
+  const body = sync.slice(start, end);
+  const materialiseAt = body.indexOf('await this.materialisePending()');
+  const enqueueAt = body.indexOf('await outbox.enqueue(');
+  const flushStart = sync.indexOf('private async runFlush()');
+  const flushEnd = sync.indexOf('private async ensureReady()', flushStart);
+  const flush = sync.slice(flushStart, flushEnd);
+  return {
+    ok:
+      materialiseAt >= 0 &&
+      enqueueAt > materialiseAt &&
+      flush.includes("if (key.startsWith('session:'))") &&
+      flush.includes("if (key.startsWith('samples:'))") &&
+      flush.includes('priority(a.key) - priority(b.key)') &&
+      flush.includes("error.status === 403 && item.key.startsWith('samples:')"),
+    detail: 'session INSERT runs before samples INSERT even under a start race',
+  };
+});
+
 check('First anonymous sign-in is saved before any REST call', () => {
   const wire = read('src/sync/supabase.ts');
   const start = wire.indexOf('export async function ensureAuth');
