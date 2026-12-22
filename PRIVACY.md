@@ -1,6 +1,6 @@
 # QuickRecharge / Power Mode — Privacy & data
 
-Last updated: 18 Dec 2026. Applies to **v8.0 (code 12)**.
+Last updated: 22 Dec 2026. Applies to **v8.0 (code 12)**.
 
 In plain words: QuickRecharge needs to know **when apps came to the front**, **the
 battery level** and **whether a session is running**. It never stores app names
@@ -20,7 +20,7 @@ AsyncStorage) unless you send a log or enable cloud sync.
 | Diagnostics | Event names and counts (for example `prompt_allowed`, `settings_restored`, `auto_started`). | Capped at 200 events. |
 | Crash records | Exception class, message and stack trace for the last 5 crashes, kept so you can copy or share them. The crash screen only opens while QuickRecharge itself is in front; a background-service crash does not open over another app, and the next time you open QuickRecharge a recovery dialog offers **Copy** for the full stack. | Capped at 5; cleared by Delete my data. |
 | Sync queue | Anonymous auth token, installation id, pending session/sample/diagnostic rows and retry outbox. | Cleared by Delete my data. |
-| Purchase entitlement | Proof that this install was unlocked. | Kept on Delete my data: it is proof of payment, not personal data, so deleting data does not remove a licence you paid for. |
+| Purchase entitlement | Proof that this install was unlocked. For direct-APK checkout this is a backend-signed token bound to this install's Android Keystore public key. | Kept on Delete my data: it is proof of payment, not personal data, so deleting data does not remove a licence you paid for. |
 
 **Not stored:** screen content, keystrokes, clipboard, contacts, location,
 photos, call logs, SMS content, or the list of apps you open.
@@ -48,6 +48,33 @@ removes them. The anonymous sign-in entry contains no personal details; the
 app's delete call removes the device row and cascades to its sessions, battery
 samples and diagnostic logs. The anonymous auth entry itself (a random UUID)
 is not removed by the app's publishable key.
+
+## Licence checkout (only when direct-APK checkout is configured)
+
+Payments are **not connected** in current release builds, so nothing below
+happens today. If a future build supplies a licence backend URL and signing
+key, the one-time purchase works without an app account:
+
+- Tapping **Buy** sends this install's public device key (EC P-256), its
+  SHA-256 fingerprint and the product id to the licence backend. The private
+  key is generated in Android Keystore and never leaves the phone. No app
+  usage, screen content or recent-app data is sent.
+- The hosted checkout page asks for an email address **for the payment
+  receipt only**. The backend passes it to the payment provider (Paystack) to
+  start the transaction; QuickRecharge's own `license_orders` table stores the
+  order id, payment provider reference, product id, public device key,
+  fingerprint, status, amount, currency and timestamps — **no email and no
+  card data**.
+- After the payment provider confirms payment by signed webhook, the app
+  proves possession of its device key by signing a short-lived server
+  challenge and receives a signed entitlement token. The token is stored in
+  the app's private storage as the purchase entitlement and verified offline.
+- Refunds or chargebacks mark the order revoked on the licence backend; the
+  next **Refresh licence** / **Restore purchase** check clears the local token.
+- Licence orders stay on the licence backend as proof of purchase and refund
+  accounting. They are not removed by **Delete my data** and contain no app
+  usage or email data. Uninstalling removes the Android Keystore key, so a
+  fresh download cannot reuse the old licence.
 
 ## Delete my data
 
@@ -82,7 +109,8 @@ off in Android Settings.
 - **Battery optimisation exemption / foreground notification:** keeps the
   30% watcher and session clock alive. The ongoing notification shows battery
   level, time/counts and never app names.
-- **Internet:** only for the optional Supabase sync described above.
+- **Internet:** only for the optional Supabase sync and, when configured, the
+  licence checkout/verification described above.
 
 ## Contact and changes
 

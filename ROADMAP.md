@@ -24,7 +24,7 @@ This is the plan for turning the current prototype into a product that is honest
 | 2 | Measure and tune: real 10-hour A/B drain test, thresholds from data | **In progress — clean 18 Dec Run A (18.4 min), partial Run B (3.1 min) and full Run B (18.4 min) logged; full Run B drew 18% more current under unmatched conditions, so no savings shown; full ten-hour matched run not complete; thresholds unchanged** |
 | 3 | Trust and privacy: crash reporting, privacy policy, delete my data | **Code built + CI green (latest run `50942665065`, 109 checks, 42 tests); phone-verified on standalone test builds; live cloud upload/offline queue/retry verified 22 Dec; background crash guard verified on `50317441914`/`50569060969`; live in-app cloud device-row delete not yet exercised** |
 | 4 | OEM resilience: watcher health, per-brand battery-manager guide, restart path | **Code built + CI green; watcher health/restart/OEM guide verified on Itel A673L; multi-brand survival blocked/unverified** |
-| 5 | Payments: real provider, restore, reinstall/re-download entitlement | **Not started — no provider connected; release stays locked** |
+| 5 | Payments: real provider, restore, reinstall/re-download entitlement | **In progress — direct-APK provider + backend + migration 004 + tests built (not deployed, migration 004 not live, no provider connected); release stays locked** |
 | 6 | Onboarding and UX polish: setup clarity, prompt copy, accessibility, notification End action | **Code built + CI green; prompt copy/accessibility labels/notification End/screens verified on phone; five-user test not run** |
 | 7 | Beta and launch: real users, store policy, support, measured claims | **Not started — website/launch blueprint written (`WEBSITE.md`); Play upload requires payment provider, signing/AAB, listing/declarations; Apple App Store is not possible (Android only)** |
 
@@ -137,18 +137,23 @@ Virtual testing added and passed 18 Dec: `android-emulator-smoke.yml` + `tools/e
 
 ## Stage 5 — Payments and entitlement
 
-**Status:** not started. No payment provider is connected; release builds stay locked on the paywall. Nothing can be charged, purchased or restored.
+**Status (22 Dec 2026):** route chosen — **direct-APK backend checkout** (web checkout plus a backend-verified, device-bound entitlement token). The provider, backend, migration file and automated tests are built; **not deployed**, **no payment provider is connected**, and **migration 004 is not applied live**. Release builds stay locked on the paywall, so nothing can be charged, purchased or restored live.
 
 **Goal:** charge once, unlock reliably, survive delete/reinstall/re-download.
 
-Work:
-- Choose the route: Google Play Billing one-time non-consumable, or direct-APK checkout plus a backend-verified device-bound entitlement.
-- Implement the chosen `LicenseProvider`; keep the provider interface so the other route can be added later.
-- Test purchase, restore, reinstall, re-download, offline grace and refund/revocation.
-- Release builds must unlock only after a real entitlement; no client-only claim of “reinstall-proof”.
-- Store/listing copy and checklist are drafted in `WEBSITE.md`; they must not go live until this stage passes.
+Built (code + automated tests only):
+- `DirectApkLicenseProvider` + `LicenseCrypto`: EC P-256 key pair in `AndroidKeyStore` (private key never leaves the phone), checkout URL from the backend, short-lived server challenge signed by the device, offline verification of the backend's signed entitlement token against the embedded public key + current install's SHA-256 key fingerprint. Build-gated: the provider is used only when both `LICENSE_BACKEND_URL` and `LICENSE_PUBLIC_KEY` are supplied at build time; otherwise `UnavailableLicenseProvider` keeps release locked. 6 JVM `LicenseCryptoTest` tests.
+- `LicenseManager` is now asynchronous through the `LicenseProvider` callback; `OptimizerModule` bridges purchase/restore promises and syncs the watcher after the result. Paywall has honest direct-APK copy and a **Refresh licence** action so a revoked token can be cleared.
+- Backend (`backend/`): `node:http` handler, Paystack hosted checkout adapter, HMAC-SHA512 webhook verification over the raw body, amount/currency checks, idempotent paid marking, challenge TTL, device signature verification, admin revoke and refund handling, Supabase service-role order store. 13 `node:test` tests cover the flow.
+- `supabase/migrations/004_license_orders.sql`: service-role-only `license_orders` table with RLS, no client grants and no email/card columns. **File added; not applied live yet.**
+- `PRIVACY.md` and in-app privacy copy describe the licence data flow; `backend/README.md` lists deployment and environment steps.
 
-**Exit:** a sandbox purchase unlocks the app, reinstall restores it, and the release paywall is no longer permanently locked.
+Still required for exit:
+- Apply migration 004 live, deploy the backend over HTTPS, configure Paystack test/live keys and a signing key pair, and build a release with the backend URL + public signing key.
+- Sandbox end-to-end on a phone: purchase unlocks, Refresh/Restore verifies, reinstall/new download requires a new licence, refund/revocation clears the local token, and failures/offline states are honest.
+- Release paywall must then work for real; until that deployment + phone test, the built-in lock stays on.
+
+**Exit:** a sandbox purchase unlocks the app, a new download requires payment, restore works for the same install, and the release paywall is no longer permanently locked.
 
 ---
 

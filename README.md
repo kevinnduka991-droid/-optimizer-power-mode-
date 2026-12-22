@@ -16,10 +16,13 @@ built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 > **Current checkpoint — 22 Dec 2026.** Stage 1 exit is met: Supabase
 > migrations 001–003 are applied live, the **16-check** security script passed
 > **16/16**, T2 and T8 passed live on the Itel A673L, and the `v8` source
-> snapshot is stored and SHA-256 verified. The latest pushed code is commit
-> `0b35090c` with green CI run `50942665065` (109 static checks, 42 Kotlin
-> tests). Remaining open work is Stage 2's matched 10-hour A/B drain, Stage 5
-> payments, and multi-brand/beta/Play launch. Credentials live only in
+> snapshot is stored and SHA-256 verified. **Stage 5 direct-APK licence code is
+> built and tested in commit `ae6abba9` (green CI run `51177126927`: 118
+> static checks, 48 Kotlin tests, 13 backend licence tests), but it is not
+> deployed:** migration 004 is not applied live, no backend is hosted, no
+> payment provider is connected, and release builds remain locked. Remaining
+> open work is Stage 2's matched 10-hour A/B drain, Stage 5 deployment + live
+> purchase test, and multi-brand/beta/Play launch. Credentials live only in
 > `~/.config/quickrecharge/supabase.env` (`chmod 600`); never paste the
 > service-role key into chat or the repo.
 
@@ -31,8 +34,8 @@ built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 |---|---|
 | App | **QuickRecharge** (formerly Optimizer), v8.0 / code 12, React Native + Kotlin, Android 8.0+ (API 24+) |
 | Internal id | `com.optimizer` / `OptimizerModule` kept for now as the package/component placeholder; replace before Play submission |
-| Latest pushed code | `0b35090c0a56ac83ea044f4d707a0def75a1a493` (outbox ordering fix so sessions are uploaded before their battery samples; docs follow-up) |
-| Latest green CI | Code run **`50942665065`** (commit `0b35090c`) — TypeScript, **109 static checks**, **42 Kotlin unit tests** (14 policy + 12 auto-start + 5 charging + 6 session clock + 5 prompt gate), debug APK, standalone release APK and standalone test APK |
+| Latest pushed code | `ae6abba945f28f2073b7b4ac7a19fee2f4d65a45` (Stage 5 direct-APK licence provider, backend, migration 004 file, tests and selfcheck; followed by docs updates) |
+| Latest green CI | Run **`51177126927`** (commit `ae6abba9`) — TypeScript, **118 static checks**, **48 Kotlin unit tests** (14 policy + 12 auto-start + 5 charging + 6 session clock + 5 prompt gate + 6 licence crypto), **13 backend licence tests**, debug APK, standalone release APK and standalone test APK; earlier code run `50942665065` had 109 checks / 42 tests |
 | Virtual device smoke | Run **`50352885803`** green: AOSP emulators **API 24, 30 and 35** installed, launched, bound the accessibility service and passed the background-crash guard |
 | Stability (18–22 Dec 2026) | Background-service crashes no longer open a crash screen over another app; crash record committed synchronously; recovery dialog with **Copy**; `PromptGate` ignores repeated same-package window events; service callbacks guarded; lazy single `ReactHost`. **20 Dec:** app blocker status follows Android's global accessibility switch, and session runtime counts only on-battery minutes (charging pauses the clock and is never reported as achieved runtime). **22 Dec:** outbox priority ordering + `materialisePending()` before sample queue fix the live `sync_rejected` race. Phone verification in §5 |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
@@ -40,7 +43,7 @@ built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
 | Ten-hour measurement | **Not complete and no savings shown.** Clean 18.4-min Run A (Power Mode OFF), clean 3.1-min partial Run B and clean 18.4-min full Run B exist (see §3). The full Run B drew **more** current than Run A under unmatched conditions; a controlled ten-hour A/B comparison is still Stage 2 work |
 | Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified. Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
-| Payments | Paywall + `LicenseProvider` interface built; **no provider connected**; release builds are locked, debug/standaloneTest bypass for testing only. Nothing can be bought or restored yet |
+| Payments | **Direct-APK backend checkout code built + tested; not deployed.** `DirectApkLicenseProvider` (Android Keystore device key + backend-signed token), `LicenseManager` async bridge, backend (`backend/`, 13 tests) and migration `004_license_orders.sql` exist. **No payment provider is connected, migration 004 is not applied live, and the backend is not hosted**; release builds stay locked, debug/standaloneTest bypass for testing only. Nothing can be bought or restored live yet |
 | Launch | **Not ready to publish on Play Store today** as a usable paid app: payment provider, real release keystore/AAB, unique application id, Play Console listing and declarations are still required. Apple App Store is not possible (Android only) |
 | Phone after tests | See §8 — clean baseline restored after the 22 Dec live tests |
 
@@ -59,7 +62,7 @@ and no six-app cap**.
 | Auto power control | FULL → BALANCED → CONSERVE → RESERVE based on projected runtime and hard cut-offs at 45%, 20% and 8%. Lowers brightness (never brighter than the user's own setting), shortens screen timeout, trims cached background processes when the projected runtime falls short / in reserve. Restores the user's exact brightness mode, brightness and timeout on End, when charging, and via the notification **End** action. |
 | Truthful UI | Active screen shows the values actually applied on the phone (clamped via `PowerPolicy.effectiveBrightness` / `effectiveTimeoutMs` and `PowerController.currentSettings`), the real level name and `TRIMMING` / `NORMAL` for background state. Ending immediately refreshes the 30% notification. |
 | Always allowed | Dialer, SMS, keyboard/IME, Settings, launcher, System UI, permission dialogs and system overlays are never blocked or prompted. |
-| Licence gate | One-time-purchase paywall and entitlement storage. No provider is connected: release stays locked with “Payments are not connected yet”; debug and standaloneTest show DEV/bypass for testing. No accounts, ads or subscriptions. |
+| Licence gate | One-time-purchase paywall and entitlement storage. Direct-APK provider/backend code is built but **not deployed or connected**: release builds with no backend URL + signing key use `UnavailableLicenseProvider` and stay locked with “Payments are not connected yet”; debug and standaloneTest show DEV/bypass for testing. No accounts, ads or subscriptions. |
 | Session clock | 30-dot matrix, one dot per 20 minutes at the 10-hour target. Counts only **on-battery** minutes while Power Mode is active: charging pauses power control and the clock, and the session summary marks when charging occurred (so charging time is never shown as runtime achieved). The session keeps running after the target is reached. |
 | Diagnostics | Local log of event names and counts, readable labels + raw codes, capped at 200 events. Never stores app/package names, screen content, keystrokes or locations. “Send log” shares/queues counts only. |
 | Privacy & data screen | Plain-language list of what is stored on the phone and what can leave it, cloud status (`Local only` when unconfigured), crash-report opt-in, and **Delete my data**. |
@@ -176,7 +179,7 @@ claim.
 | 2 | Measure and tune: 10-hour A/B drain, thresholds from data | **Started — clean 18 Dec Run A (18.4 min), partial Run B (3.1 min) and full Run B (18.4 min) logged; full Run B drew 18% more current under unmatched conditions, so no savings shown; full ten-hour A/B not complete; thresholds unchanged** |
 | 3 | Trust and privacy: crash reporting, privacy policy, Delete my data | **Built, CI green, phone-verified on standalone test builds; live cloud upload/offline queue/retry verified 22 Dec; live in-app cloud device-row delete not yet exercised** |
 | 4 | OEM resilience: watcher health, per-brand guide, restart path | **Built, CI green, Itel watcher health/restart verified; multi-brand survival unverified/unavailable** |
-| 5 | Payments: real provider, restore, reinstall/re-download | **Not started — no provider connected; release stays locked** |
+| 5 | Payments: real provider, restore, reinstall/re-download | **In progress — direct-APK provider + backend + migration 004 + automated tests built; backend not deployed, migration 004 not live, no provider connected, release stays locked** |
 | 6 | Onboarding / UX polish: setup clarity, prompt copy, accessibility labels, notification End action | **Built, CI green, prompt copy + notification End + screens verified on phone** |
 | 7 | Beta and launch: real users, store policy, support, measured claims | **Not started — needs Play Console/account, signing, payment provider, beta testers; Apple App Store not possible** |
 
@@ -280,9 +283,11 @@ claim.
   then session completed with `start_level`/`end_level` 47. All live test
   rows were cleaned before the new-build run; the final `v8` source snapshot is
   stored and fingerprint-verified.
-- **CI/build:** latest code CI run `50942665065` green: TypeScript, **109
-  static checks**, 42 Kotlin unit tests, debug APK, standalone release APK and
-  standalone test APK. Earlier runs: `50569060969` (105 checks / 42 tests),
+- **CI/build:** latest code CI run `51177126927` (commit `ae6abba9`) green:
+  TypeScript, **118 static checks**, 48 Kotlin unit tests, 13 backend licence
+  tests, debug APK, standalone release APK and standalone test APK (`51177126927`
+  includes the Stage 5 direct-APK code; earlier code run `50942665065` had 109
+  checks / 42 tests). Earlier runs: `50569060969` (105 checks / 42 tests),
   `50352887100` (101 checks / 36 tests), `50380236409` (gated drain logger) and
   `50317441914` (stability phone build).
 - **Final code phone verification (run `50569060969` standaloneTest APK, 20 Dec
@@ -347,9 +352,12 @@ claim.
 5. **Other brands / OEM battery managers:** Xiaomi, Oppo, Vivo, Samsung, Huawei,
    Tecno/Infinix (beyond this one Itel) are untested; per-brand steps are guides
    only.
-6. **Live payments / true reinstall-proof entitlement:** no provider is wired;
-   release stays locked; nothing can be bought or restored. No client-only
-   licence check is reinstall-proof.
+6. **Live payments / true reinstall-proof entitlement:** the direct-APK
+   provider, backend and migration 004 are built and tested, but the backend is
+   not deployed, migration 004 is not applied live and no payment provider
+   credentials are configured. Release builds use `UnavailableLicenseProvider`
+   and stay locked; nothing can be bought or restored live. No client-only
+   licence check is uncrackable on a rooted phone.
 7. **5-user unaided setup test and 20–50 user beta:** not run (no participants
    or distribution).
 8. **Play Store release readiness:** no upload keystore/AAB, no Play Console
@@ -390,7 +398,7 @@ cd .. && npm start
 ### Artifacts from GitHub Actions
 
 Workflow: `.github/workflows/android-build.yml`. Latest green code run
-`50942665065` produces:
+`51177126927` (commit `ae6abba9`) produces:
 
 - **`optimizer-release-apk-standalone`** — embedded JS, debug-signed release
   APK, **locked on the paywall** because no payment provider is connected. Not
@@ -419,9 +427,12 @@ names, package names, screen content, keystrokes or locations in client
 payloads or the database. The recent-use map exists only in on-device
 `SharedPreferences`.
 
-Supabase tables: `profiles`, `devices`, `sessions`, `battery_samples`,
-`diagnostic_logs`, private `source_snapshots`, private `source_files`. Row level
-security is on all seven. `sessions.allowed_app_count` is constrained to
+Supabase tables: telemetry uses `profiles`, `devices`, `sessions`,
+`battery_samples`, `diagnostic_logs`, plus private `source_snapshots` and
+`source_files` (seven tables, RLS on all). Migration 004 adds
+`license_orders` for the direct-APK licence backend only (service-role access,
+RLS, no client grants, no email/card columns); it is **not applied live yet**
+and the app never reads it. `sessions.allowed_app_count` is constrained to
 **0–500** by migration 003; one active session per device; closed sessions
 immutable; completed sessions need `end_level`; diagnostic payloads with
 package fields rejected; `rls_auto_enable` revoked from the public API.
@@ -431,6 +442,9 @@ Apply migrations in order in the Supabase SQL editor:
 1. `supabase/migrations/001_schema.sql`
 2. `supabase/migrations/002_security_hardening.sql`
 3. `supabase/migrations/003_v8_unlimited_apps.sql`
+4. `supabase/migrations/004_license_orders.sql` — **file exists, not applied
+   live yet.** It adds the service-role-only `license_orders` table for the
+   direct-APK licence backend; the app never reads it directly.
 
 Then enable **Authentication → Providers → Anonymous sign-ins**.
 
@@ -485,28 +499,61 @@ undone.
 ## 9. Payment model and why the release is locked
 
 Direction: **one-time paid app, no user accounts**, where deleting and
-re-downloading must still require payment.
+re-downloading must still require payment. Route chosen: **direct-APK backend
+checkout** — web checkout plus a backend-verified, device-bound entitlement
+token.
 
-Built:
+Built (code + automated tests; **not deployed or connected**):
 
-- `PaywallScreen.tsx` gated by `LicenseManager.isUnlocked`.
-- `LicenseProvider` interface + `UnavailableLicenseProvider` (`not_connected`)
-  that cannot charge and always returns locked.
-- Entitlement storage in private `SharedPreferences`, kept across Delete my data.
-- Debug (`BuildConfig.DEBUG`) and standaloneTest bypass for testing only;
-  release builds stay locked.
+- `PaywallScreen.tsx` gated by `LicenseManager.isUnlocked`; copy explains the
+  direct-APK model and offers **Refresh licence** once unlocked so a revoked
+  token can be cleared.
+- `LicenseManager` with async `LicenseProvider` callbacks and
+  `UnavailableLicenseProvider` (`not_connected`) as the default when a build
+  has no licence backend configured.
+- `DirectApkLicenseProvider` + `LicenseCrypto`: an EC P-256 key pair in
+  `AndroidKeyStore` (private key never leaves the phone), checkout URL from the
+  backend, a short-lived signed challenge to prove the device key, and offline
+  verification of the backend's EC P-256 entitlement token against the
+  embedded signing public key and the current install's key fingerprint.
+  Reinstalling destroys the Keystore key, so an old token no longer matches and
+  a fresh download needs its own licence; keeping app data intact allows
+  **Restore purchase** for the same install.
+- Build gate: the provider activates only when both
+  `LICENSE_BACKEND_URL` and `LICENSE_PUBLIC_KEY` are supplied (Gradle
+  properties `quickrechargeLicenseBackendUrl` /
+  `quickrechargeLicensePublicKey` or env `QUICKRECHARGE_LICENSE_BACKEND_URL` /
+  `QUICKRECHARGE_LICENSE_PUBLIC_KEY`, optional `QUICKRECHARGE_PRICE_LABEL`).
+  CI and release builds without them stay locked.
+- Backend (`backend/`): `node:http` server, Paystack hosted checkout adapter,
+  HMAC-SHA512 webhook verification over the raw body, amount/currency match,
+  idempotent paid marking, challenge TTL, device signature verification,
+  admin/refund revocation and a service-role Supabase order store. 13
+  `node:test` tests pass locally (`npm run test:license`).
+- `supabase/migrations/004_license_orders.sql`: service-role-only
+  `license_orders` table (RLS, no client grants, no email/card columns). File
+  added; **not applied live yet**.
+- Entitlement token stored in private `SharedPreferences`, kept across Delete
+  my data. Debug (`BuildConfig.DEBUG`) and standaloneTest bypass for testing
+  only.
 
-Still required before selling (choose one route):
+Still required before selling:
 
-- **Google Play Billing:** one-time non-consumable in-app product, verify with
-  `queryPurchasesAsync` so restoring works from the buyer's Google account;
-  requires Play Console product setup, real release signing and Play
-  distribution. Test purchase, restore, reinstall and refund/revocation.
-- **Direct APK + web checkout:** backend verifies payment and issues a
-  device-bound entitlement token; re-download without entitlement stays locked.
+- Apply migration 004 live; deploy `backend/server.mjs` over HTTPS with
+  `PUBLIC_BASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+  `LICENSE_SIGNING_PRIVATE_KEY`, price settings, `PAYMENT_PROVIDER=paystack`,
+  `PAYSTACK_SECRET_KEY` and `ADMIN_TOKEN`; generate the signing key pair with
+  `node backend/generate-keys.mjs` and put only the public half in the release
+  build. See [`backend/README.md`](backend/README.md).
+- Test the full flow on a phone with sandbox keys: purchase unlocks, Refresh
+  licence verifies, reinstall/new download stays locked, same-install restore
+  works, refund/revocation clears the token, and offline/errors are honest.
+- Never put the service-role key, Paystack secret key, signing private key or
+  admin token in the app, repo or chat.
 
-Do not claim reinstall-proof licensing is active until one route is wired and
-tested on a real device.
+Do not claim reinstall-proof licensing is active until this deployment and
+phone test are done. A rooted phone can still patch its own client checks; the
+backend only issues tokens to the device key that paid.
 
 ---
 
@@ -543,11 +590,12 @@ See **[`WEBSITE.md`](WEBSITE.md)** for:
 
 ```bash
 npm run typecheck      # TypeScript, no emit
-npm run check          # 109 static consistency checks (selfcheck.mjs)
+npm run check          # 118 static consistency checks (selfcheck.mjs)
+npm run test:license   # 13 direct-APK licence backend tests (node:test)
 npm run test-plan      # rebuild optimizer-test-plan.xlsx (Python stdlib only)
 npm run preview        # interactive v8 preview at http://localhost:8080
 
-cd android && ./gradlew testDebugUnitTest   # 42 Kotlin JVM tests (JDK 17)
+cd android && ./gradlew testDebugUnitTest   # 48 Kotlin JVM tests (JDK 17)
 ```
 
 ### Virtual-device compatibility test
@@ -576,7 +624,9 @@ Kotlin tests: 14 `PowerPolicyTest` (levels, clamps, effective brightness/timeout
 recent window) + 5 `BatteryChargingTest` (sticky charger/status semantics) + 6
 `SessionClockTest` (unplugged time accrues, charging intervals skipped,
 transitions, clock rollback) + 5 `PromptGateTest` (new foreground accepted,
-same-package repeat ignored, blank/whitespace ignored) = 42.
+same-package repeat ignored, blank/whitespace ignored) + 6 `LicenseCryptoTest`
+(signed token verifies, device fingerprint/product/server-key mismatch rejected,
+tampering rejected, base64 padding/URL-safe, SHA-256 fingerprint) = 48.
 
 `optimizer-test-plan.xlsx` has six sheets (Read me, Setup, Test plan with nine
 on-phone tests, Drain log, Troubleshooting, Cloud + security with 16 live
@@ -590,7 +640,7 @@ checks). Test results on the Itel A673L:
 | T4 Auto-start at 30% | **Pass** | Full matrix incl. boot on build `50201843523`; exact-30, tag, charging wait re-verified on `50272935406`; watcher callbacks guarded in final build `50317441914` |
 | T5 Manual End below 30% | **Pass** | Suppression, no restart, re-arm above 30, manual Start while suppressed verified |
 | T6 Screen control and policy | **Pass** | Clamped live values, restore, force-stop recovery verified; notification End action verified on build `50286786755` |
-| T7 Licence gate | **Pass** | Debug shows DEV/bypass; release locked paywall verified on run `50170570704`; paywall code unchanged since; latest release built by CI |
+| T7 Licence gate | **Pass (earlier release), new build not phone-reverified** | Debug/standaloneTest bypass verified; release locked paywall verified on run `50170570704`. Paywall and provider changed for Stage 5, but unconfigured release builds still use `UnavailableLicenseProvider` (static checks + JVM tests in CI `51177126927`); the new locked release APK and direct-APK checkout still need a phone test once deployed |
 | T8 Diagnostics, cloud and privacy | **Pass** (cloud delete not separately exercised) | Live 22 Dec: diagnostics payload keys only `at,count,event,schema` (no package/app/screen strings); 7 battery samples and diagnostics uploaded; offline SEND LOG queued 1 item (38 rows, `sync_offline`) and drained after going online (`sync_flushed`, cloud logs 24 → 38 unique rows, no duplicates); new build `0b35090c` uploaded session + 7 samples + 24 diagnostics with no `sync_rejected`; background crash guard verified on builds `50317441914`/`50569060969`; on-device Delete my data path verified earlier on `50286786755`; live in-app cloud device-row delete not exercised |
 | T9 Ten-hour drain comparison | **Blocked** | Clean 18 Dec short runs exist (Run A 18.4 min, partial Run B 3.1 min, full Run B 18.4 min); full Run B drew 18% more current under unmatched conditions, so no savings shown; full ten-hour A/B not complete (§3) |
 
@@ -618,14 +668,17 @@ android/                  Kotlin + Gradle project (com.optimizer)
   .../power/              PowerPolicy, AutoStartPolicy, SessionClock, BatteryCharging,
                           BatteryReader, PowerController, PowerService, AutoStartController,
                           BootReceiver
-  .../license/            LicenseProvider interface + LicenseManager gate
+  .../license/            LicenseProvider, LicenseManager gate, LicenseCrypto,
+                          DirectApkLicenseProvider (Keystore-bound tokens)
+backend/                  Direct-APK licence backend (Paystack + Supabase store),
+                          key generator, 13 node:test tests, README
 supabase/
   migrations/             001_schema.sql, 002_security_hardening.sql,
-                          003_v8_unlimited_apps.sql
+                          003_v8_unlimited_apps.sql, 004_license_orders.sql
   tests/security-checks.mjs   16 live cloud/security checks
 test-plan/                xlsx builder (Python stdlib)
 preview/                  Offline interactive v8 UI preview
-tools/                    selfcheck.mjs (109 checks), backup-source.mjs, emulator-smoke.sh
+tools/                    selfcheck.mjs (118 checks), backup-source.mjs, emulator-smoke.sh
 .github/workflows/        android-build.yml, android-emulator-smoke.yml
 measurements/2026-12-18/  Raw drain logs and analysis scripts from this session
 screenshots/              Real app screenshots captured on Itel A673L
@@ -650,9 +703,11 @@ setup.js                  One-command project + phone setup
    A, so tune thresholds only from matched data; publish only measured results.
    The updated 15-column harness analysis scripts passed a synthetic smoke
    test on 22 Dec; run them on the real matched logs.
-3. **Stage 5 payments:** pick Google Play Billing or direct-APK backend checkout,
-   implement `LicenseProvider`, test purchase/restore/reinstall/refund, then
-   remove the permanently locked release state.
+3. **Stage 5 payments:** the direct-APK route is chosen and its provider,
+   backend and tests are built. Deploy migration 004 + the backend, connect
+   Paystack keys, build the release with the backend URL + public signing key,
+   then test purchase/restore/reinstall/refund on a phone before removing the
+   permanently locked release state.
 4. **Play Store preparation:** final app name + icon, unique application id,
    release keystore + AAB workflow, privacy policy URL, store listing assets,
    Accessibility declaration/demo video, Data safety and content rating; check

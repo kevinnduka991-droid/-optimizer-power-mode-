@@ -98,7 +98,7 @@ export function PrivacyScreen({
         <Fact
           label="Purchase entitlement"
           value="Kept on Delete my data"
-          body="Proof of payment, not personal data. It is kept so deleting data does not take away a licence you paid for."
+          body="Proof of payment, not personal data. It is kept so deleting data does not take away a licence you paid for. When direct checkout is configured, verifying it sends only this install's device public key and purchase status — never app usage."
           last
         />
       </Panel>
@@ -118,9 +118,11 @@ export function PrivacyScreen({
           </Text>
         ) : (
           <Text style={styles.bodyText}>
-            This build has no backend configured, so nothing is uploaded.
-            “Send log” opens your phone’s share sheet and you choose where it
-            goes. Crash records stay on the phone.
+            This build has no cloud-sync backend configured, so diagnostics and
+            crash records are not uploaded. “Send log” opens your phone’s share
+            sheet and you choose where it goes. If direct licence checkout is
+            configured, checking a licence sends only this install’s device
+            public key and purchase status — never app usage.
           </Text>
         )}
         <Text style={styles.footnote}>
