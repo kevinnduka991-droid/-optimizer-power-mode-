@@ -374,10 +374,13 @@ class SyncClient {
 
   private async runFlush(): Promise<void> {
     await outbox.load();
-    if (outbox.size() === 0) {
+    // Ensure registration first: the Diagnostics retry button calls flush(),
+    // and a pending registration must not be skipped just because the queue
+    // is empty.
+    if (!(await this.ensureReady())) {
       return;
     }
-    if (!(await this.ensureReady())) {
+    if (outbox.size() === 0) {
       return;
     }
 
@@ -467,10 +470,14 @@ class SyncClient {
     if (!isCloudConfigured()) {
       return false;
     }
+    if (this.deviceId) {
+      return true;
+    }
     if (this.readyPromise) {
       return this.readyPromise;
     }
     this.readyPromise = (async () => {
+      let phase = 'auth';
       try {
         const auth = await ensureAuth();
         const installationId = await this.getInstallationId();
@@ -478,6 +485,7 @@ class SyncClient {
         // Insert if this install is new. "ignore-duplicates" is deliberate:
         // this table grants UPDATE only on brand/model/os_version/last_seen,
         // so PostgREST's merge-duplicates upsert is refused with 42501.
+        phase = 'device_insert';
         const inserted = await apiRequest<Array<{id: string}>>({
           method: 'POST',
           path: '/rest/v1/devices?on_conflict=owner_id,installation_id&select=id',
@@ -491,11 +499,16 @@ class SyncClient {
             last_seen: new Date().toISOString(),
           },
           prefer: 'resolution=ignore-duplicates,return=representation',
+          // Pin the same session whose user_id is in the body. Re-resolving
+          // auth here could send a different anonymous token after a race,
+          // and RLS would reject the row with 403:42501.
+          session: auth,
         });
         let id = Array.isArray(inserted) ? inserted[0]?.id : null;
         if (!id) {
           // Already registered: refresh the allowed metadata columns and read
           // the existing row id. Never rewrite owner_id/installation_id.
+          phase = 'device_update';
           const updated = await apiRequest<Array<{id: string}>>({
             method: 'PATCH',
             path:
@@ -509,16 +522,19 @@ class SyncClient {
               last_seen: new Date().toISOString(),
             },
             prefer: 'return=representation',
+            session: auth,
           });
           id = Array.isArray(updated) ? updated[0]?.id : null;
         }
         if (!id) {
+          phase = 'device_lookup';
           const found = await apiRequest<Array<{id: string}>>({
             method: 'GET',
             path:
               `/rest/v1/devices?owner_id=eq.${auth.user_id}` +
               `&installation_id=eq.${encodeURIComponent(installationId)}` +
               '&select=id',
+            session: auth,
           });
           id = Array.isArray(found) ? found[0]?.id : null;
         }
@@ -527,12 +543,13 @@ class SyncClient {
         }
         this.deviceId = id;
         await AsyncStorage.setItem(DEVICE_KEY, id);
+        phase = 'device_ready';
         await this.loadLocalState();
         await this.materialisePending();
         await this.note('device_registered');
         return true;
       } catch (error) {
-        this.lastError = this.describe(error);
+        this.lastError = `${phase}:${this.describe(error)}`.slice(0, 160);
         await this.note('sync_unreachable');
         return false;
       } finally {
@@ -804,7 +821,8 @@ class SyncClient {
 
   private describe(error: unknown): string {
     if (error instanceof ApiError) {
-      return `${error.status}:${error.code}`.slice(0, 120);
+      const detail = error.message ? ` ${error.message}` : '';
+      return `${error.status}:${error.code}${detail}`.slice(0, 120);
     }
     if (error instanceof Error) {
       return error.message.slice(0, 120);

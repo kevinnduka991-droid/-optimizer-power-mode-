@@ -184,6 +184,8 @@ export interface RequestOptions {
   prefer?: string;
   /** Auth endpoints use the anon key only. */
   auth?: boolean;
+  /** Pin the exact session that owns the row being written. */
+  session?: AuthSession;
   timeoutMs?: number;
 }
 
@@ -193,7 +195,10 @@ export async function apiRequest<T = unknown>(
   if (!isCloudConfigured()) {
     throw new ApiError(0, 'not_configured', 'Cloud sync is not configured');
   }
-  const session = options.auth === false ? null : await ensureAuth();
+  const session =
+    options.auth === false
+      ? null
+      : options.session ?? (await ensureAuth());
   const headers: Record<string, string> = {
     apikey: SUPABASE_ANON_KEY,
     'Content-Type': 'application/json',

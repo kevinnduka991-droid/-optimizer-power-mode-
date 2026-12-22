@@ -278,6 +278,24 @@ check('Telemetry never carries app package names', () => {
   return {ok: !bad, detail: bad ? 'a package list appears in the sync client' : 'counts only'};
 });
 
+check('Device registration pins one session and retries even with an empty queue', () => {
+  const sync = read('src/sync/SyncClient.ts');
+  const wire = read('src/sync/supabase.ts');
+  const start = sync.indexOf('const inserted = await apiRequest');
+  const insert = sync.slice(start, sync.indexOf('let id = Array.isArray(inserted)', start));
+  return {
+    ok:
+      sync.includes('resolution=ignore-duplicates,return=representation') &&
+      !sync.includes('resolution=merge-duplicates') &&
+      wire.includes('options.session ?? (await ensureAuth())') &&
+      insert.includes('session: auth') &&
+      sync.indexOf('if (!(await this.ensureReady()))') <
+        sync.indexOf('if (outbox.size() === 0)') &&
+      sync.includes('lastError = `${phase}:'),
+    detail: 'token, owner_id and retry path stay in lockstep',
+  };
+});
+
 check('Recent-use timestamps stay on the device', () => {
   const store = read(`${JAVA}/Store.kt`);
   const sync = read('src/sync/SyncClient.ts');
