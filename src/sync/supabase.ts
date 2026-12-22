@@ -156,10 +156,15 @@ export async function ensureAuth(force = false): Promise<AuthSession> {
     if (stored && !force && stored.expires_at > Date.now()) {
       return stored;
     }
-    const next = stored
-      ? await refresh(stored)
-      : await signInAnonymously();
-    return next;
+    if (stored) {
+      return refresh(stored);
+    }
+    // Persist the very first anonymous session. Without this every API call
+    // signs up a brand-new user, so the token no longer matches the owner_id
+    // written moments earlier (RLS 42501) and the backend fills with orphans.
+    const fresh = await signInAnonymously();
+    await persist(fresh);
+    return fresh;
   })();
   try {
     return await inFlight;

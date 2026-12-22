@@ -296,6 +296,20 @@ check('Device registration pins one session and retries even with an empty queue
   };
 });
 
+check('First anonymous sign-in is saved before any REST call', () => {
+  const wire = read('src/sync/supabase.ts');
+  const start = wire.indexOf('export async function ensureAuth');
+  const end = wire.indexOf('export async function currentAuth', start);
+  const body = wire.slice(start, end);
+  return {
+    ok:
+      body.includes('const fresh = await signInAnonymously()') &&
+      body.includes('await persist(fresh)') &&
+      !/:\s*await signInAnonymously\(\);/.test(body),
+    detail: 'one stable anonymous user per install',
+  };
+});
+
 check('Recent-use timestamps stay on the device', () => {
   const store = read(`${JAVA}/Store.kt`);
   const sync = read('src/sync/SyncClient.ts');
