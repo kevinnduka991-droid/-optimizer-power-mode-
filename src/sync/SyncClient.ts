@@ -380,6 +380,10 @@ class SyncClient {
     if (!(await this.ensureReady())) {
       return;
     }
+    // Turn locally recorded sessions/samples into idempotent queue items.
+    // ensureReady early-returns once this install has a device id, so this
+    // must run on every flush before the empty-queue check.
+    await this.materialisePending();
     if (outbox.size() === 0) {
       return;
     }

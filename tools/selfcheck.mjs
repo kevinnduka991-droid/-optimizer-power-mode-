@@ -283,16 +283,23 @@ check('Device registration pins one session and retries even with an empty queue
   const wire = read('src/sync/supabase.ts');
   const start = sync.indexOf('const inserted = await apiRequest');
   const insert = sync.slice(start, sync.indexOf('let id = Array.isArray(inserted)', start));
+  const runStart = sync.indexOf('private async runFlush()');
+  const runEnd = sync.indexOf('private async ensureReady()', runStart);
+  const flush = sync.slice(runStart, runEnd);
+  const readyAt = flush.indexOf('if (!(await this.ensureReady()))');
+  const materialiseAt = flush.indexOf('await this.materialisePending()');
+  const emptyAt = flush.indexOf('if (outbox.size() === 0)');
   return {
     ok:
       sync.includes('resolution=ignore-duplicates,return=representation') &&
       !sync.includes('resolution=merge-duplicates') &&
       wire.includes('options.session ?? (await ensureAuth())') &&
       insert.includes('session: auth') &&
-      sync.indexOf('if (!(await this.ensureReady()))') <
-        sync.indexOf('if (outbox.size() === 0)') &&
+      readyAt >= 0 &&
+      readyAt < materialiseAt &&
+      materialiseAt < emptyAt &&
       sync.includes('lastError = `${phase}:'),
-    detail: 'token, owner_id and retry path stay in lockstep',
+    detail: 'token, owner_id and pending rows stay in lockstep',
   };
 });
 
