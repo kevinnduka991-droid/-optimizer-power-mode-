@@ -1,0 +1,3 @@
+/health /.netlify/functions/api 200
+/v1/* /.netlify/functions/api 200
+/checkout/* /.netlify/functions/api 200

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickRecharge — Licence service</title>
+<meta name="description" content="QuickRecharge direct-APK licence backend status and endpoints.">
+<style>
+  :root {
+    --bg: #080c0a;
+    --panel: #101713;
+    --panel-2: #0d130f;
+    --line: #233228;
+    --text: #eef7ef;
+    --muted: #9aad9f;
+    --lime: #b8ff5a;
+    --lime-dim: #7fd13d;
+    --orange: #ff9f43;
+    --red: #ff6b6b;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(circle at 12% -10%, rgba(184, 255, 90, 0.12), transparent 34rem),
+      radial-gradient(circle at 92% 8%, rgba(255, 159, 67, 0.08), transparent 28rem),
+      var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.55;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 26px 20px 56px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 42px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 0.12em; font-size: 13px; }
+  .mark { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--lime); color: #0b120d; font-size: 17px; font-weight: 900; }
+  .pill { border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; font-size: 11px; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 28px; align-items: end; margin-bottom: 26px; }
+  .kicker { color: var(--lime); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; }
+  h1 { margin: 10px 0 12px; font-size: clamp(34px, 6vw, 58px); line-height: 0.98; letter-spacing: -0.035em; }
+  h1 span { color: var(--lime); }
+  .lede { color: var(--muted); font-size: 16px; max-width: 56ch; margin: 0; }
+  .health-actions { display: flex; gap: 10px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+  button {
+    appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--text);
+    border-radius: 999px; padding: 10px 15px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  button:hover { border-color: var(--lime-dim); }
+  button.primary { background: var(--lime); border-color: var(--lime); color: #0b120d; }
+  a { color: var(--lime); }
+  .banner { border: 1px solid rgba(255, 159, 67, 0.35); background: rgba(255, 159, 67, 0.07); border-radius: 14px; padding: 13px 15px; color: #ffd2a4; font-size: 14px; margin: 0 0 18px; }
+  .banner.ready { border-color: rgba(184, 255, 90, 0.35); background: rgba(184, 255, 90, 0.07); color: #dcffb3; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0 32px; }
+  .card { background: linear-gradient(180deg, rgba(255,255,255,0.025), transparent), var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; min-height: 112px; }
+  .card .label { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .card .value { margin-top: 9px; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+  .card .sub { margin-top: 5px; color: var(--muted); font-size: 12px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: #5c6b61; vertical-align: 1px; }
+  .dot.ok { background: var(--lime); box-shadow: 0 0 12px rgba(184, 255, 90, 0.55); }
+  .dot.warn { background: var(--orange); }
+  .dot.bad { background: var(--red); }
+  .okText { color: var(--lime); }
+  .warnText { color: var(--orange); }
+  .badText { color: var(--red); }
+  section { margin-top: 34px; }
+  h2 { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
+  .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .step { border: 1px solid var(--line); border-radius: 14px; padding: 15px; background: var(--panel-2); }
+  .num { color: var(--lime); font-family: var(--mono); font-size: 12px; margin-bottom: 8px; }
+  .step strong { display: block; font-size: 14px; margin-bottom: 6px; }
+  .step p { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .endpoints { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--panel-2); }
+  .endpoint { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; padding: 12px 15px; border-bottom: 1px solid var(--line); font-size: 13px; align-items: baseline; }
+  .endpoint:last-child { border-bottom: 0; }
+  .method { font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--lime); }
+  .path { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+  .desc { grid-column: 2; color: var(--muted); margin-top: -6px; font-size: 12px; }
+  footer { margin-top: 38px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  code { font-family: var(--mono); font-size: 0.92em; color: #d8ebd9; }
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; }
+    .health-actions { justify-content: flex-start; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 470px) {
+    .grid, .steps { grid-template-columns: 1fr; }
+    .endpoint { grid-template-columns: 1fr; gap: 2px; }
+    .desc { grid-column: 1; margin-top: 2px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="mark">↯</span> QUICKRECHARGE</div>
+    <div class="pill">Direct-APK licence service</div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div>
+        <div class="kicker">Power Mode / one-time licence</div>
+        <h1>Licence backend <span>online.</span></h1>
+        <p class="lede">Hosted on Netlify. No app accounts, no ads. A payment is verified by a signed webhook and unlocks only the Android Keystore key that paid.</p>
+      </div>
+      <div class="health-actions">
+        <button class="primary" id="refresh" type="button">Refresh status</button>
+        <a href="/health" target="_blank" rel="noopener">View /health JSON</a>
+      </div>
+    </div>
+
+    <div class="banner" id="banner">Checking live service status…</div>
+
+    <div class="grid" aria-live="polite">
+      <div class="card">
+        <div class="label">API service</div>
+        <div class="value" id="api-status"><span class="dot"></span>Checking…</div>
+        <div class="sub" id="api-sub">Waiting for /health</div>
+      </div>
+      <div class="card">
+        <div class="label">Licence database</div>
+        <div class="value" id="db-status"><span class="dot"></span>Checking…</div>
+        <div class="sub" id="db-sub">Supabase table license_orders</div>
+      </div>
+      <div class="card">
+        <div class="label">Payments</div>
+        <div class="value" id="pay-status"><span class="dot"></span>Checking…</div>
+        <div class="sub" id="pay-sub">Paystack adapter</div>
+      </div>
+      <div class="card">
+        <div class="label">Signing key</div>
+        <div class="value" id="key-status"><span class="dot"></span>Checking…</div>
+        <div class="sub">EC P-256, server-side only</div>
+      </div>
+      <div class="card">
+        <div class="label">Price</div>
+        <div class="value" id="price-status">—</div>
+        <div class="sub">One-time licence (configurable)</div>
+      </div>
+      <div class="card">
+        <div class="label">Product</div>
+        <div class="value" style="font-family:var(--mono);font-size:15px" id="product-status">—</div>
+        <div class="sub">Device-bound entitlement</div>
+      </div>
+    </div>
+
+    <section>
+      <h2>What happens when a customer buys</h2>
+      <div class="steps">
+        <div class="step"><div class="num">01</div><strong>Device asks for checkout</strong><p>The app creates a Keystore key and posts its public key and fingerprint.</p></div>
+        <div class="step"><div class="num">02</div><strong>Paystack confirms payment</strong><p>The signed webhook marks the order paid only when amount and currency match.</p></div>
+        <div class="step"><div class="num">03</div><strong>Device proves its key</strong><p>The app signs a short-lived server challenge; no account or password is needed.</p></div>
+        <div class="step"><div class="num">04</div><strong>Offline token unlocks</strong><p>The signed token is bound to that install. A reinstall needs a new licence.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Endpoints</h2>
+      <div class="endpoints">
+        <div class="endpoint"><span class="method">GET</span><span class="path">/health</span><span class="desc">Live service, database and provider status (no secrets).</span></div>
+        <div class="endpoint"><span class="method">POST</span><span class="path">/v1/checkout</span><span class="desc">Create a pending order bound to a device public key.</span></div>
+        <div class="endpoint"><span class="method">GET</span><span class="path">/checkout/:orderId</span><span class="desc">Hosted checkout page for that order.</span></div>
+        <div class="endpoint"><span class="method">POST</span><span class="path">/v1/webhook/paystack</span><span class="desc">HMAC-SHA512 verified payment/refund webhook.</span></div>
+        <div class="endpoint"><span class="method">POST</span><span class="path">/v1/challenge</span><span class="desc">Issue a short-lived signed device challenge.</span></div>
+        <div class="endpoint"><span class="method">POST</span><span class="path">/v1/claim</span><span class="desc">Verify the device signature and issue the entitlement token.</span></div>
+        <div class="endpoint"><span class="method">POST</span><span class="path">/v1/admin/revoke</span><span class="desc">Bearer-protected refund/revocation endpoint.</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Live status comes from <code>/health</code>. No secrets or customer data are shown here.</span>
+    <span>QuickRecharge v8 · Stage 5</span>
+  </footer>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function setCard(id, subId, cls, text, sub) {
+    var el = $(id);
+    el.innerHTML = '<span class="dot ' + cls + '"></span>' + text;
+    if (subId && sub) { $(subId).textContent = sub; }
+  }
+  function load() {
+    var banner = $('banner');
+    banner.className = 'banner';
+    banner.textContent = 'Checking live service status…';
+    setCard('api-status', 'api-sub', '', 'Checking…', 'Waiting for /health');
+    fetch('/health', {cache: 'no-store'}).then(function (res) {
+      return res.json().then(function (data) { return {ok: res.ok, data: data}; });
+    }).then(function (result) {
+      var data = result.data || {};
+      if (result.ok && data.ok) {
+        var dbReady = data.storeReady === true;
+        var payReady = data.providerConfigured === true;
+        setCard('api-status', 'api-sub', 'ok', 'Online', 'Service: ' + (data.service || 'quickrecharge-license'));
+        setCard('db-status', 'db-sub', dbReady ? 'ok' : 'warn', dbReady ? 'Ready' : 'Migration pending', dbReady ? 'license_orders reachable' : 'Apply migration 004 to Supabase');
+        setCard('pay-status', 'pay-sub', payReady ? 'ok' : 'warn', payReady ? 'Connected' : 'Not connected yet', payReady ? (data.provider || 'paystack') : 'Release builds stay locked');
+        setCard('key-status', '', 'ok', 'Configured', '');
+        $('price-status').textContent = data.priceLabel || '—';
+        $('product-status').textContent = data.productId || '—';
+        if (dbReady && payReady) {
+          banner.className = 'banner ready';
+          banner.textContent = 'Checkout is ready: database table present and payment provider configured.';
+        } else {
+          var missing = [];
+          if (!dbReady) { missing.push('migration 004 (license_orders table)'); }
+          if (!payReady) { missing.push('Paystack credentials'); }
+          banner.textContent = 'Hosting and signing are live. Still needed before paid unlock: ' + missing.join(' + ') + '. Release builds remain honestly locked until then.';
+        }
+      } else {
+        var msg = data.message || 'The licence service is not configured yet.';
+        setCard('api-status', 'api-sub', 'bad', 'Config needed', msg);
+        setCard('db-status', '', '', 'Unknown', '');
+        setCard('pay-status', '', '', 'Unknown', '');
+        setCard('key-status', '', 'bad', 'Not ready', '');
+        $('price-status').textContent = '—';
+        $('product-status').textContent = '—';
+        banner.className = 'banner';
+        banner.textContent = 'Service responded: ' + msg;
+      }
+    }).catch(function () {
+      setCard('api-status', 'api-sub', 'bad', 'Offline', 'Could not reach /health');
+      setCard('db-status', '', 'bad', 'Unknown', '');
+      setCard('pay-status', '', 'bad', 'Unknown', '');
+      setCard('key-status', '', 'bad', 'Unknown', '');
+      banner.textContent = 'Could not reach the licence service. Check the deployment and try Refresh status.';
+    });
+  }
+  $('refresh').addEventListener('click', load);
+  load();
+})();
+</script>
+</body>
+</html>

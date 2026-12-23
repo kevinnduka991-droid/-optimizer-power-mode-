@@ -1,9 +1,12 @@
 # QuickRecharge direct-APK licence backend
 
 This is the Stage 5 server-side half of the chosen **direct-APK backend
-checkout** route. It is code + automated tests only until it is deployed with
-real credentials: release builds stay locked until a backend URL and signing
-key are supplied at build time **and** payments are actually connected.
+checkout** route. The backend is now **hosted on Netlify** at
+**https://quickrecharge-license.netlify.app** (status page at `/`, health at
+`/health`). Hosting and signing are live, but **Paystack is not connected** and
+**migration 004 is not applied live**, so `/health` currently reports
+`providerConfigured: false` and `storeReady: false`, checkout refuses with
+`503 provider_not_configured`, and release builds remain honestly locked.
 
 ## What it does
 
@@ -34,15 +37,23 @@ key are supplied at build time **and** payments are actually connected.
 ## Files
 
 - `backend/licensing.mjs` — HTTP handler, token/challenge signing, Paystack
-  adapter, Supabase REST store (service role, server-side only).
+  adapter, Supabase REST store (service role, server-side only), plus a
+  non-secret `/health` probe (`storeReady` checks the `license_orders` table).
 - `backend/server.mjs` — standalone `node:http` entry point.
 - `backend/generate-keys.mjs` — generates the EC P-256 signing key pair.
 - `backend/test/licensing.test.mjs` — 13 automated tests covering checkout,
   webhook signatures, amount/currency checks, challenge expiry, device-key
   binding, revoked licences, Paystack HMAC verification, Supabase store
   requests and env validation.
+- `backend/test/netlify.test.mjs` — 3 tests for the Netlify function adapter
+  (health, JSON/base64/webhook routing, fail-closed missing config). **16
+  backend tests total.**
+- `netlify/functions/api.js` + `netlify/functions/licensing.mjs` — Netlify
+  Functions adapter wrapping the same `createLicenseHandler`.
+- `netlify/public/` — dark status page (live fetch of `/health`), `_redirects`
+  for `/health`, `/v1/*` and `/checkout/*`, security headers and robots.
 - `supabase/migrations/004_license_orders.sql` — service-role-only
-  `license_orders` table with RLS and no client grants.
+  `license_orders` table with RLS and no client grants. **Not applied live yet.**
 
 ## Run tests
 
@@ -50,13 +61,27 @@ key are supplied at build time **and** payments are actually connected.
 npm run test:license
 ```
 
-## Deploy (not done yet)
+## Deploy (Netlify hosting done; payments + database migration still pending)
+
+**Current deployment (23 Dec 2026):** https://quickrecharge-license.netlify.app
+on Kevin's Netlify account (site `quickrecharge-license`, id
+`87e9aa6a-9560-497a-a793-f1c172a3efaa`). The status page is `/`; `/health`
+returns JSON. Local server-side credentials live only in
+`~/.config/quickrecharge/license-backend.env` (`chmod 600`), never in the repo.
+
+Remaining to make paid unlock live:
 
 1. Apply `supabase/migrations/004_license_orders.sql` to the Supabase project
-   (SQL editor or `supabase db push`). Create a Paystack account and get the
-   test/live secret key.
-2. Generate a signing key pair **once** and keep the private key only in the
-   backend secret environment:
+   (SQL editor or `supabase db push`). Until then `/health` shows
+   `storeReady: false` (the table is missing live). Create a Paystack account
+   and get the test/live secret key.
+2. Set Netlify environment variables `PAYMENT_PROVIDER=paystack` and
+   `PAYSTACK_SECRET_KEY=<test or live key>`, then confirm `/health` shows
+   `providerConfigured: true` and `storeReady: true`. The current price values
+   (`PRICE_AMOUNT=50000`, `PRICE_CURRENCY=NGN`, `PRICE_LABEL=₦500`) are a
+   placeholder pending Kevin's confirmed price.
+3. Generate a signing key pair **once** (already generated for the Netlify
+   deploy) and keep the private key only in the backend environment:
 
    ```bash
    node backend/generate-keys.mjs
@@ -66,10 +91,11 @@ npm run test:license
    `LICENSE_SIGNING_PUBLIC_KEY` to the app build as
    `QUICKRECHARGE_LICENSE_PUBLIC_KEY` (or
    `-PquickrechargeLicensePublicKey=...`), together with
-   `QUICKRECHARGE_LICENSE_BACKEND_URL=https://...` and optionally
-   `QUICKRECHARGE_PRICE_LABEL`.
+   `QUICKRECHARGE_LICENSE_BACKEND_URL=https://quickrecharge-license.netlify.app`
+   and optionally `QUICKRECHARGE_PRICE_LABEL=₦500`.
 
-3. Host `backend/server.mjs` on a Node 20+ HTTPS host with environment:
+4. For a self-hosted Node 20+ HTTPS alternative, run `backend/server.mjs` with
+   the environment below:
 
    | Variable | Purpose |
    |---|---|
@@ -85,10 +111,20 @@ npm run test:license
    | `ADMIN_TOKEN` | Random bearer token for `/v1/admin/revoke` |
    | `PORT` | Default `8787` |
 
-4. In the Paystack dashboard set the webhook URL to
-   `https://<backend>/v1/webhook/paystack`. The app build must be an HTTPS
-   release build with the public signing key; `http://` is accepted only in
-   debug builds for localhost.
+5. In the Paystack dashboard set the webhook URL to
+   `https://quickrecharge-license.netlify.app/v1/webhook/paystack`. The app
+   build must be an HTTPS release build with the public signing key; `http://`
+   is accepted only in debug builds for localhost.
+
+**Netlify deployment notes:** the function is a legacy Netlify Function zip
+containing `api.js` (CommonJS adapter) plus the real `backend/licensing.mjs` as
+`licensing.mjs`; `_redirects` rewrites `/health`, `/v1/*` and `/checkout/*` to
+`/.netlify/functions/api`. This account's free plan blocks non-draft deploy
+creation with “Account credit usage exceeded”, so create a draft deploy, upload
+static files and the function zip, then publish with
+`POST /sites/{site_id}/deploys/{deploy_id}/restore`. On the free plan Netlify
+also does not allow granular env scopes or secret env vars; values are stored
+as site environment variables (server-side, never printed into logs or repo).
 
 Without `PAYMENT_PROVIDER`/`PAYSTACK_SECRET_KEY` the backend reports
 `providerConfigured: false` on `/health` and refuses checkout with

@@ -245,6 +245,10 @@ export class MemoryLicenseStore {
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     return matches.length ? this.copy(matches[0]) : null;
   }
+
+  async checkReady() {
+    return true;
+  }
 }
 
 function rowToOrder(row) {
@@ -386,6 +390,23 @@ export class SupabaseLicenseStore {
         '&order=created_at.desc&limit=1&select=*',
     );
     return Array.isArray(rows) && rows.length ? rowToOrder(rows[0]) : null;
+  }
+
+  /**
+   * Health probe used by the deployed landing page. Returns true only if the
+   * service-role key can query the license_orders table (migration 004).
+   * Never exposes rows or the key.
+   */
+  async checkReady() {
+    try {
+      const res = await this.fetchFn(`${this.base}?select=order_id&limit=1`, {
+        method: 'GET',
+        headers: this.headers(),
+      });
+      return Boolean(res && res.ok);
+    } catch {
+      return false;
+    }
   }
 }
 
@@ -918,11 +939,23 @@ export function createLicenseHandler({
       const method = (req.method || 'GET').toUpperCase();
 
       if (method === 'GET' && pathname === '/health') {
+        let storeReady = null;
+        if (typeof store.checkReady === 'function') {
+          try {
+            storeReady = Boolean(await store.checkReady());
+          } catch {
+            storeReady = false;
+          }
+        }
         sendJson(res, 200, {
           ok: true,
+          service: 'quickrecharge-license',
           provider: paymentProvider.id,
           providerConfigured: paymentProvider.isConfigured(),
           store: store.id || 'custom',
+          storeReady,
+          productId,
+          priceLabel: label,
         });
         return;
       }

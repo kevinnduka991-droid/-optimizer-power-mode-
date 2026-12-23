@@ -627,6 +627,32 @@ check('Direct-APK licence backend and service-role order table are covered', () 
   };
 });
 
+check('Direct-APK licence backend has a Netlify adapter and live status page', () => {
+  const adapter = read('netlify/functions/api.js');
+  const shim = read('netlify/functions/licensing.mjs');
+  const html = read('netlify/public/index.html');
+  const redirects = read('netlify/public/_redirects');
+  const tests = read('backend/test/netlify.test.mjs');
+  const ok =
+    adapter.includes('createNetlifyHandler') &&
+    adapter.includes('exports.handler = createNetlifyHandler()') &&
+    adapter.includes("import('./licensing.mjs')") &&
+    shim.includes('../../backend/licensing.mjs') &&
+    redirects.includes('/health /.netlify/functions/api 200') &&
+    redirects.includes('/v1/* /.netlify/functions/api 200') &&
+    redirects.includes('/checkout/* /.netlify/functions/api 200') &&
+    html.includes("fetch('/health'") &&
+    html.includes('providerConfigured') &&
+    html.includes('storeReady') &&
+    html.includes('Release builds stay locked') &&
+    tests.includes('Netlify adapter maps /health') &&
+    tests.includes('Netlify adapter handles JSON, base64 bodies');
+  return {
+    ok,
+    detail: 'Netlify function adapter, rewrites and honest /health status page',
+  };
+});
+
 check('Standalone drain logger can run matched 10-hour A/B tests', () => {
   const service = read(`${JAVA}/power/PowerService.kt`);
   const ok =
