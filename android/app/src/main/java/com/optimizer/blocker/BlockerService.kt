@@ -23,6 +23,7 @@ import android.widget.TextView
 import com.optimizer.Diag
 import com.optimizer.EventBus
 import com.optimizer.Store
+import com.optimizer.power.AutoStartController
 import com.optimizer.power.UsagePolicy
 
 /**
