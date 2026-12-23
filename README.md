@@ -16,7 +16,9 @@ built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 > **Current checkpoint — 23 Dec 2026.** Stage 1 remains closed: Supabase
 > migrations 001–003 are live, the **16-check** security script passed
 > **16/16**, T2 and T8 passed live on the Itel A673L, and the `v8` source
-> snapshot is stored and SHA-256 verified. **Stage 2 pilot:** a 60-minute
+> snapshot is stored and SHA-256 verified. **Safe mode default + optional
+> strict blocking is now phone-verified** on the Itel A673L / Android 15
+> using CI run `51329904420` standaloneTest APK (§5). **Stage 2 pilot:** a 60-minute
 > matched-length comparison on 22–23 Dec (Run A first 60 min vs Run B 60 min,
 > same phone, same in-app drain logger): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). It is **not**
 > a ten-hour result; starting capacity and time of day differed, thresholds
@@ -48,13 +50,13 @@ built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 | Virtual device smoke | Run **`50352885803`** green: AOSP emulators **API 24, 30 and 35** installed, launched, bound the accessibility service and passed the background-crash guard |
 | Stability (18–22 Dec 2026) | Background-service crashes no longer open a crash screen over another app; crash record committed synchronously; recovery dialog with **Copy**; `PromptGate` ignores repeated same-package window events; service callbacks guarded; lazy single `ReactHost`. **20 Dec:** app blocker status follows Android's global accessibility switch, and session runtime counts only on-battery minutes (charging pauses the clock and is never reported as achieved runtime). **22 Dec:** outbox priority ordering + `materialisePending()` before sample queue fix the live `sync_rejected` race. Phone verification in §5 |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
-| Core loop | Verified on Itel A673L: earlier 4/4 mandatory-accessibility setup and prompt Allow/Keep/Home/screen-off flow, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data. **23 Dec safe-mode default / optional strict flow: CI green (55 JVM tests, 123 static checks, 16 backend tests, APKs built); phone verification pending next connected build** |
+| Core loop | Verified on Itel A673L: earlier 4/4 mandatory-accessibility setup and prompt Allow/Keep/Home/screen-off flow, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data. **23 Dec safe-mode default / optional strict flow phone-verified on CI `51329904420` standaloneTest APK** (accessibility-off 3/3 setup, exact-30 auto-start, safe launch, strict warning/opt-in, Allow/Keep, pause/resume via notification/tile/Setup/Active, tile silent-enable guard, Battery Saver settings launch, 220/0/15000 restore; details §5) |
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
 | Ten-hour measurement | **Not complete — no ten-hour result.** 18 Dec short runs exist (clean 18.4-min Run A, 3.1-min partial Run B, 18.4-min full Run B; full Run B drew more current under unmatched conditions). **22–23 Dec 60-minute matched-length pilot** (Run A first 60 min vs Run B 60 min): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Still only a 60-minute pilot with differing starting capacity/time of day; full matched ten-hour A/B remains Stage 2 work (§3) |
 | Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified. Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
 | Payments | **Direct-APK backend hosted on Netlify at https://quickrecharge-license.netlify.app (hosting + signing live); payments not connected.** `DirectApkLicenseProvider` (Android Keystore device key + backend-signed token), `LicenseManager` async bridge, backend (`backend/`, 16 tests) and migration `004_license_orders.sql` exist. `/health` currently reports `providerConfigured: false` and `storeReady: false`: **no payment provider is connected and migration 004 is not applied live**, so checkout refuses and release builds stay locked; debug/standaloneTest bypass for testing only. Nothing can be bought or restored live yet |
 | Launch | **Not ready to publish on Play Store today** as a usable paid app: payment provider, real release keystore/AAB, unique application id, Play Console listing and declarations are still required. Apple App Store is not possible (Android only) |
-| Phone after tests | See §8 — clean baseline restored after the 22 Dec live tests |
+| Phone after tests | See §8 — clean baseline restored after the 23 Dec safe-mode phone verification (Itel A673L, accessibility off, strict off, 45% USB charging) |
 
 ---
 
@@ -247,7 +249,7 @@ claim.
 | 3 | Trust and privacy: crash reporting, privacy policy, Delete my data | **Built, CI green, phone-verified on standalone test builds; live cloud upload/offline queue/retry verified 22 Dec; live in-app cloud device-row delete not yet exercised** |
 | 4 | OEM resilience: watcher health, per-brand guide, restart path | **Built, CI green, Itel watcher health/restart verified; multi-brand survival unverified/unavailable** |
 | 5 | Payments: real provider, restore, reinstall/re-download | **In progress — direct-APK provider + backend + Netlify hosting + migration 004 + 16 automated backend tests; backend and signing key hosted at https://quickrecharge-license.netlify.app, but migration 004 not live, Paystack not connected, release stays locked** |
-| 6 | Onboarding / UX polish: setup clarity, safe-mode default, optional strict blocking + prompt pause, Battery Saver guidance, notification End action | **23 Dec safe-mode change has green CI `51329904420` (TypeScript, 123 static checks, 55 JVM tests, 16 backend tests, APKs); earlier setup/prompt/End screens phone-verified; new safe/strict flow phone verification pending** |
+| 6 | Onboarding / UX polish: setup clarity, safe-mode default, optional strict blocking + prompt pause, Battery Saver guidance, notification End action | **23 Dec safe-mode change has green CI `51329904420` (TypeScript, 123 static checks, 55 JVM tests, 16 backend tests, APKs) and is now phone-verified on Itel A673L / Android 15** (accessibility-off 3/3 setup, exact-30 auto-start, strict warning/opt-in, Allow/Keep, pause/resume via notification/tile/Setup/Active, tile no-silent-enable, Battery Saver settings launch, exact restore; §5) |
 | 7 | Beta and launch: real users, store policy, support, measured claims | **Not started — needs Play Console/account, signing, payment provider, beta testers; Apple App Store not possible** |
 
 ### Stage 3 — Trust and privacy
@@ -403,6 +405,36 @@ claim.
   build `50201843523`; brightness/timeout apply and exact restore; clamped UI
   values (`23%` / `15 s` case, `TRIMMING`); force-stop recovery; prompt
   Allow/Keep/Home/screen-off/reconnect lifecycle.
+- **23 Dec safe-mode default + optional strict blocking phone verification
+  (CI run `51329904420` standaloneTest APK, v8.0/code 12, Itel A673L /
+  Android 15):** fresh install with accessibility off — Setup showed **3 / 3
+  ON**, "Safe mode is ready", **STRICT APP BLOCKING OFF · SAFE DEFAULT** and
+  SYSTEM BATTERY SAVER OFF; watcher notification present. Mock battery at 31%
+  unplugged did not start (brightness 220); at exactly **30%** it auto-started
+  within ~1 min with `10h 00m left` / `Battery 30% • SAVER`, brightness clamped
+  **220 → 135**, timeout 15000, `stay_on_while_plugged_in=0`, Active showed
+  **AUTO-STARTED AT 30%** and safe banner; unused Calculator opened freely with
+  no overlay; Battery Saver button opened Android's
+  `Settings$BatterySaverSettingsActivity` and Back returned. Tapping TURN ON
+  STRICT MODE… showed the warning dialog; TURN ON opened Android accessibility
+  settings (`accessibility_enabled=0` → bound BlockerService via adb); strict
+  then showed ACTIVE. With strict active and an active session: unused
+  Calculator prompt **Allow for 30 min** opened it and recorded Recent
+  (reopening free); unused Spotify prompt displayed; unused Notebook prompt
+  **Keep optimised** sent Home to launcher, cleared the overlay and Active
+  showed **1 BLOCKED / 5 RECENT**; manual Start at 44% unplugged showed
+  CONSERVE 53% / 15s clamped 135. Pause 30m / Resume prompts verified from the
+  notification action, Quick Settings tile (tile showed Prompts on / Prompts
+  paused), Setup and Active buttons; while paused unused VLC opened freely;
+  tapping the tile to pause while a Calendar prompt was open dismissed the
+  overlay immediately and left Calendar focused. After turning strict off,
+  Setup showed OFF · SAFE DEFAULT, QS tile showed **Strict off**, and tapping
+  it only opened QuickRecharge (strict remained off). Active End restored
+  brightness **220 / manual mode 0 / timeout 15000 / stay_on 0** exactly, and
+  Summary showed `3m`, 44→44%, 5 recent and 1 blocked. Phone left restored:
+  mock battery reset (real 45% USB charging), accessibility off/unbound,
+  strict mode off, test QS tile removed, `/sdcard/ui.xml` removed, watcher
+  `PowerService` running, no active session or overlay.
 - **Latest stability build phone verification (build `50317441914`, Itel
   A673L):** setup reached 4/4 via adb; manual Start showed the active session
   and notification; opening an unused app (Facebook Lite) showed the
@@ -416,13 +448,6 @@ claim.
 
 ### Not verified / blocked — treat as unknown until tested
 
-0. **23 Dec safe-mode default / optional strict changes:** TypeScript, 123
-   static checks, backend tests and new `StrictModePolicyTest` pass locally, but
-   no phone test has run on the safe-mode build yet: start/auto-start with
-   accessibility off, strict warning/opt-in, notification and Quick Settings
-   pause/resume, tile refusing to enable strict silently, Battery Saver
-   settings launch and Settings restore must be verified on the next connected
-   Itel A673L build. CI Kotlin/APK build verification also runs on push.
 1. **Full ten-hour A/B drain:** the 18 Dec full Run B (~18 min) drew more
    current than Run A, and the 22–23 Dec pilot is only 60 minutes with
    differing starting capacity/time of day (both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower).). No
@@ -571,20 +596,25 @@ needed. Full details: [`PRIVACY.md`](PRIVACY.md).
 
 ## 8. Phone cleanup after the tests
 
-Final state after the 22 Dec 2026 live tests — **CLEAN** (verified over adb at
-17:26 WAT on 22 Dec 2026).
+Final state after the 23 Dec 2026 safe-mode verification — **CLEAN**
+(verified over adb on 23 Dec 2026, Itel A673L / Android 15, CI
+`51329904420` standaloneTest build `v8.0` / code 12):
 
-Original baseline restored: brightness **59**, mode **auto** (1), screen timeout
-**15000 ms**, `stay_on_while_plugged_in=0`, accessibility **off**
-(`accessibility_enabled=0`, `enabled_accessibility_services=null`, no bound or
-enabled services). The CI `50942665065` standalone test build `com.optimizer`
-was uninstalled, no optimizer services or notifications remain, and battery
-simulation was reset (`dumpsys battery reset`). The real battery state after
-reset was **45%, USB powered, status charging (2)**. Airplane mode is off
-(`airplane_mode_on=0`), and `/sdcard/window.xml` / `/sdcard/ui.xml` were
-removed. The live-test phase used `svc power stayon usb`
-(`stay_on_while_plugged_in=2`) and airplane-mode toggling for T8; both were
-undone.
+Brightness **220** manual (mode **0**), screen timeout **15000 ms**,
+`stay_on_while_plugged_in=0`, DND off (`zen_mode=0`), airplane mode off;
+accessibility **off** (`accessibility_enabled=0`,
+`enabled_accessibility_services=null`, no bound/enabled services);
+**strict mode off (safe default)** and the test Quick Settings tile removed;
+battery simulation reset (`dumpsys battery reset`) with real battery
+**45%, USB powered, status charging (2)**; watcher `PowerService` running,
+no active session, no overlay/prompt, `/sdcard/ui.xml` removed. The
+`com.optimizer` v8.0/code 12 standaloneTest build remains installed.
+
+Earlier (22 Dec 2026 live tests) the CI `50942665065` build was uninstalled
+and baseline was brightness 59, auto mode (1), timeout 15000, accessibility
+off; the phone is now on the newer 23 Dec safe-mode build above. Phone
+battery/charger test settings (`svc power stayon usb`, airplane-mode toggling
+for T8) were undone.
 
 ---
 
@@ -744,7 +774,7 @@ checks). Test results on the Itel A673L:
 
 | Test | Result | Evidence / why blocked |
 |---|---|---|
-| T1 Safe default and optional strict prompt | **Pass (old mandatory strict flow); new safe-default flow awaits phone test** | Old flow: Allow opens + records recent; reopening within 30 min opens freely; Keep sends Home and increments Blocked; Home/screen-off/reconnect dismiss; `PromptGate` verified on build `50317441914`; live re-verified on build `0b35090c`. New flow: strict default OFF, warning confirmation, accessibility-optional start/watcher, 30-min pause via notification/tile/UI, turn strict off dismisses prompt; covered by `StrictModePolicyTest` + 123 static checks, phone verification pending next connected build |
+| T1 Safe default and optional strict prompt | **Pass (23 Dec safe-mode build phone-verified)** | 23 Dec 2026 on Itel A673L / Android 15, CI `51329904420` standaloneTest APK: with accessibility off Setup 3/3 ON + Safe mode is ready, strict OFF · SAFE DEFAULT, 31% no start, exact 30% auto-started (`AUTO-STARTED AT 30%`, brightness 220→135, timeout 15000), unused Calculator opened freely; strict warning dialog + TURN ON opened Android accessibility settings; bound BlockerService and launched unused Calculator → Allow opened + recorded recent (reopened free); unused Notebook → Keep optimised sent Home and Active showed 1 BLOCKED / 5 RECENT; pause/resume verified via notification, Quick Settings tile, Setup and Active (paused VLC opened freely; tile while Calendar prompt open dismissed overlay and left Calendar focused); after strict off tile showed Strict off and tapping only opened QuickRecharge; Battery Saver OFF state + settings launch verified; manual 44% session clamped 220→135 and End restored 220 / manual mode 0 / 15000 / stay_on 0 (Summary 3m, 44→44, 5 recent, 1 blocked). Tile/pause broadcast dismissal verified; strict-off while prompt open shares the same broadcast (Setup not reachable during active session). Earlier prompt Allow/Keep/Home/screen-off/reconnect lifecycle passed on builds `50317441914`/`0b35090c` |
 | T2 No six-app cap | **Pass** | Live 22 Dec: 7 apps opened before start, Active showed `7 RECENT APPS`, cloud session had `allowed_app_count: 7`, reopening all 7 prompted none; unused VLC Allow and Shazam Keep verified; database accepts 0–500, rejects 501 (16/16 security checks) |
 | T3 Calls, messages and essentials | **Pass** | Settings/Home/system prompts stay usable; essentials list unchanged |
 | T4 Auto-start at 30% | **Pass** | Full matrix incl. boot on build `50201843523`; exact-30, tag, charging wait re-verified on `50272935406`; watcher callbacks guarded in final build `50317441914` |
@@ -790,7 +820,7 @@ supabase/
   tests/security-checks.mjs   16 live cloud/security checks
 test-plan/                xlsx builder (Python stdlib)
 preview/                  Offline interactive v8 UI preview
-tools/                    selfcheck.mjs (119 checks), backup-source.mjs, emulator-smoke.sh
+tools/                    selfcheck.mjs (123 checks), backup-source.mjs, emulator-smoke.sh
 .github/workflows/        android-build.yml, android-emulator-smoke.yml
 measurements/2026-12-18/  Raw drain logs and analysis scripts from the 18 Dec short runs
 measurements/2026-12-22/  22–23 Dec 60-min matched-length pilot raw logs + README
@@ -805,12 +835,13 @@ setup.js                  One-command project + phone setup
 
 ## 13. Next actions (in order)
 
-0. **Verify the 23 Dec safe-mode build on a phone when reconnected:** with
-   accessibility off confirm 3/3 setup, Start/watcher and exact-30 auto-start
-   work; turn strict mode on through the warning, verify Allow/Keep, pause and
-   resume from notification/tile/Setup/Active, verify the tile cannot enable
-   strict silently, verify Battery Saver status/open-settings and exact setting
-   restore. Also run the updated T1 in `optimizer-test-plan.xlsx`.
+0. **23 Dec safe-mode build verified on Itel A673L / Android 15** (CI
+   `51329904420` standaloneTest APK): accessibility-off 3/3 setup, exact-30
+   auto-start, strict warning/opt-in, Allow/Keep, pause/resume from
+   notification/QSS tile/Setup/Active, tile no-silent-enable, Battery Saver
+   settings launch and exact 220/0/15000 restore all passed; T1 in
+   `optimizer-test-plan.xlsx` and §5/§8 updated. Phone is left clean and
+   charging at 45% — ready for the full matched ten-hour A/B run.
 1. **Stage 1 is closed (22 Dec 2026):** live Supabase migrations 001–003,
    16/16 security checks, T2/T8 live passed, and `v8` source snapshot stored
    and fingerprint-verified. Remaining trust gap: exercise the in-app Delete
