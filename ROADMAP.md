@@ -1,6 +1,6 @@
 # QuickRecharge / Power Mode — staged roadmap
 
-Owner: Kevin. Started: 18 Dec 2026. Updated: 22 Dec 2026. Current app version: **v8.0 (code 12)**.
+Owner: Kevin. Started: 18 Dec 2026. Updated: 23 Dec 2026. Current app version: **v8.0 (code 12)**.
 
 This is the plan for turning the current prototype into a product that is honest, reliable and sellable. We improve **one part at a time**. A stage is not finished until it passes on a real phone, CI is green and the docs say exactly what was and was not proven.
 
@@ -21,7 +21,7 @@ This is the plan for turning the current prototype into a product that is honest
 |---|---|---|
 | 0 | Baseline truth: v8 compiled, paywall lock and core flows proven | **Done** — CI green (run `50272935406`), release lock and core flows verified on Itel A673L / Android 15 |
 | 1 | Core loop hardening: 30% start, suppression, boot, prompt lifecycle, UI truth | **Exit met 22 Dec 2026 — core loop verified on Itel A673L; live Supabase migrations 001–003 applied, 16/16 security checks passed, live T2/T8 passed, v8 source snapshot uploaded/verified; CI green `50942665065`, 109 checks + 42 Kotlin tests** |
-| 2 | Measure and tune: real 10-hour A/B drain test, thresholds from data | **In progress — clean 18 Dec Run A (18.4 min), partial Run B (3.1 min) and full Run B (18.4 min) logged; full Run B drew 18% more current under unmatched conditions, so no savings shown; full ten-hour matched run not complete; thresholds unchanged** |
+| 2 | Measure and tune: real 10-hour A/B drain test, thresholds from data | **In progress — 18 Dec short runs plus 22–23 Dec 60-min matched-length pilot (Run A first 60 min vs Run B 60 min): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). full ten-hour matched run not complete; thresholds unchanged** |
 | 3 | Trust and privacy: crash reporting, privacy policy, delete my data | **Code built + CI green (latest run `50942665065`, 109 checks, 42 tests); phone-verified on standalone test builds; live cloud upload/offline queue/retry verified 22 Dec; background crash guard verified on `50317441914`/`50569060969`; live in-app cloud device-row delete not yet exercised** |
 | 4 | OEM resilience: watcher health, per-brand battery-manager guide, restart path | **Code built + CI green; watcher health/restart/OEM guide verified on Itel A673L; multi-brand survival blocked/unverified** |
 | 5 | Payments: real provider, restore, reinstall/re-download entitlement | **In progress — direct-APK provider + backend + migration 004 + tests built (not deployed, migration 004 not live, no provider connected); release stays locked** |
@@ -88,7 +88,7 @@ Closed on 22 Dec 2026 (live Supabase exit):
 
 ## Stage 2 — Measure and tune
 
-**Status (22 Dec 2026):** in progress. Short runs were collected on the Itel A673L on 18 Dec: clean Run A 18.4 min, clean partial Run B 3.1 min before the phone was taken for another app, and a clean full Run B 18.4 min with the gated in-app drain logger. Full Run B drew more current than Run A under unmatched conditions, so **no savings are shown**; **no full ten-hour result exists yet** and thresholds remain first guesses. Nothing is claimed as ten-hour proof. The 22 Dec live-cloud work closed Stage 1; the 15-column harness analysis scripts (`analyze_drain.py`, `compare_windows.py`) passed a synthetic smoke test on 22 Dec, and real matched logs still need to be collected and analysed.
+**Status (23 Dec 2026):** in progress. On 18 Dec the Itel A673L logged clean short runs (Run A 18.4 min, partial Run B 3.1 min, full Run B 18.4 min via the gated in-app drain logger); full Run B drew more current than Run A under unmatched conditions, showing no savings. On 22–23 Dec a **60-minute matched-length pilot** logged Run A's first 60 minutes (360 rows, 34%→24%, brightness 220, mean −454.1 mA, charge counter 485.0 mAh) against Run B's 60 minutes (360 rows, physical cap 14%→8%, brightness clamped 220→135, mean -290.4 mA, charge counter 295.0 mAh): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). **No full ten-hour result exists yet** and thresholds remain first guesses. Nothing is claimed as ten-hour proof. The 15-column analysis scripts (`analyze_drain.py`, `compare_windows.py`) have now been run on the real 22 Dec logs (`measurements/2026-12-22/`).
 
 **Goal:** replace guessed thresholds with measured behaviour.
 
@@ -96,12 +96,13 @@ Work:
 - Standalone test APK with embedded JS and test-only licence bypass, so the phone can run unplugged for drain measurements without Metro; release stays paywall-locked. **Done and verified on the Itel A673L.**
 - Repeatable short-run method used on 18 Dec 2026: same phone unplugged, Wi-Fi on, Calculator foreground, sysfs battery values logged every 10 s. Run A/partial B kept the screen awake with keypad taps every 10 s (brightness 220 manual for A; clamped to 135 for B). Full Run B used the gated standaloneTest build with the armed in-app drain logger holding a wake lock (brightness clamped to 135, timeout 15000 ms; stopped after ~18.5 min). Raw logs in `measurements/2026-12-18/` (A, B partial, B full).
 - Results so far (short windows, NOT a ten-hour claim): Run A 18.35 min, 108 samples, 100→99%, `current_now` mean −391.3 mA (min −842, max −281), charge counter −45 mAh (147.1 mA endpoint). Partial Run B: 3.1 min, 18 samples, 73→72%, brightness 135, mean −468.8 mA (min −924, max −313), charge counter −20 mAh (385.0 mA endpoint); disturbed when the phone was taken for another app. Full Run B: 18.37 min, 111 samples, 37→34%, brightness 135, mean −461.7 mA (min −1029, max −161), charge counter −155 mAh (506.4 mA endpoint). Over ~18.4 min full Run B drew 70.4 mA (18.0%) more mean current and 3.4× the charge-counter rate of Run A. Runs were unmatched (level/voltage, temperature, time of day, wake-lock method), so this does not prove Power Mode caused the extra draw; it gives no evidence of savings. Instantaneous current and charge counter disagree, so both are reported. Details in README §3 and the workbook.
+- 22–23 Dec 2026 matched-length pilot (short window, NOT a ten-hour claim): Run A first 60 min 59.9 min / 360 rows, cap 34%→24%, brightness 220 manual, timeout 15000 ms, mean `current_now` −454.1 mA (min −1138, max −239), charge counter 485.0 mAh (485.9 mA endpoint; 10.29 h counter projection). Run B 60 min 59.9 min / 360 rows, physical cap 14%→8%, brightness clamped 220→135 manual, timeout stayed 15000 ms, mock battery 20%, mean -290.4 mA (min -868.0, max -190.0), charge counter 295.0 mAh (295.7 mA endpoint; 16.91 h). both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Starting capacity and time of day differed; hardware charger was disabled via sysfs on USB in both runs; CSV policy column `critical` in 87 rows and `saver` in 273 rows, applied brightness stayed 135. Raw CSVs and full numbers in `measurements/2026-12-22/` and README §3.
 - A 20 Dec charging-session Summary bug (wall-clock runtime showed 29h 28m at 73%) was fixed by accruing only on-battery time (`SessionClock`, persisted elapsed, `chargedDuringSession` tag); see §4 issue 29.
 - Write/complete the full ten-hour protocol: same phone, same starting level, same apps/network/brightness/screen-on pattern, one run without Power Mode and one with it; at least two pairs.
 - Tune brightness, timeout and trimming thresholds from the complete curve, not from the short sample.
 - Publish a result template: phone model, Android version, battery health, usage pattern, measured gain and variance.
 
-**Exit:** a completed measured ten-hour A/B result we can defend, with method attached. Not met yet.
+**Exit:** a completed measured ten-hour A/B result we can defend, with method attached. Not met yet (the 60-minute pilot is directional only and starting capacity/time of day differed).
 
 ---
 
@@ -137,7 +138,7 @@ Virtual testing added and passed 18 Dec: `android-emulator-smoke.yml` + `tools/e
 
 ## Stage 5 — Payments and entitlement
 
-**Status (22 Dec 2026):** route chosen — **direct-APK backend checkout** (web checkout plus a backend-verified, device-bound entitlement token). The provider, backend, migration file and automated tests are built; **not deployed**, **no payment provider is connected**, and **migration 004 is not applied live**. Release builds stay locked on the paywall, so nothing can be charged, purchased or restored live.
+**Status (23 Dec 2026):** route chosen — **direct-APK backend checkout** (web checkout plus a backend-verified, device-bound entitlement token). The provider, backend, migration file and automated tests are built and CI is green (runs `51177126927` and `51178283278`: 118 static checks, 48 Kotlin tests, 13 backend licence tests); **not deployed**, **no payment provider is connected**, and **migration 004 is not applied live**. Release builds stay locked on the paywall, so nothing can be charged, purchased or restored live.
 
 **Goal:** charge once, unlock reliably, survive delete/reinstall/re-download.
 

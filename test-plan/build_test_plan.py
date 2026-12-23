@@ -553,7 +553,7 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
             "One log is incomplete, the phone charged mid-run, usage was different, or only the best run is reported.",
             "Release gate",
             "Blocked",
-            "Stage 2 partial: 18 Dec 2026 on Itel A673L — clean 18.4-min Run A (Power Mode off, brightness 220, 100→99%), 3.1-min partial Run B (brightness clamped to 135, 73→72%) and full 18.4-min Run B (brightness clamped to 135, 37→34%, 111 samples) all logged. Full Run B drew more current: mean −461.7 mA vs −391.3 mA in Run A (70.4 mA / 18.0% more), charge counter 155 mAh vs 45 mAh (3.4× rate), under unmatched battery level/voltage/temperature/time/wake-lock conditions. No savings are shown, no ten-hour A/B exists and thresholds remain first guesses; raw logs and numbers below.",
+            "Stage 2 partial: 18 Dec 2026 short runs on Itel A673L (Run A 18.4 min, partial B 3.1 min, full B 18.4 min; full B drew 70.4 mA / 18.0% more mean current under unmatched conditions, so no savings shown). 22–23 Dec 2026 60-min matched-length pilot (same phone, same gated in-app drain logger): Run A first 60 min (360 rows, 59.9 min, 34→24%, brightness 220, mean −454.1 mA, charge counter 485.0 mAh) vs Run B 60 min (360 rows, 59.9 min, physical cap 14→8%, brightness clamped 220→135, mock battery 20%, mean -290.4 mA, charge counter 295.0 mAh). Result: both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Starting capacity/time of day differed (B also had the blocker accessibility service bound, required by Setup 4/4); CSV policy column `critical` in 87 rows and `saver` in 273 rows, applied brightness stayed 135. No ten-hour A/B exists and thresholds remain first guesses; raw logs and numbers below.",
         ],
         124,
     ),
@@ -691,8 +691,55 @@ def _measured_rows():
     ]
 
 
+
+# Measured 60-minute matched-length pilot on 22-23 Dec 2026 (not a ten-hour test).
+def _pilot_rows():
+    return [
+        [
+            "A 60 min",
+            "22 Dec 2026 22:31:04–23:30:57 WAT (first 60 min of an 81.6-min run; 360 rows, 59.9 min). Power Mode OFF, brightness 220 manual, timeout 15000 ms, gated in-app drain logger wake lock, USB with hardware charger disabled via sysfs. Full 81.6-min log in measurements/2026-12-22/drain_A_sys.csv.",
+            "34% -> 24%",
+            "No",
+            "Off (baseline)",
+            "220",
+            "Yes",
+            "Active screen; drain logger wake lock",
+            "current_now mean -454.1 mA (median -389.0, min -1138, max -239); charge counter 1,700,000 -> 1,215,000 = 485.0 mAh (485.9 mA endpoint; 10.29 h counter projection). All 360 rows interactive=true, policy=off, active=false, charging=false, Discharging.",
+            "",
+        ],
+        [
+            "B 60 min",
+            f"23 Dec 2026 09:00:06–09:59:58 WAT (59.9 min, 360 rows). Power Mode ON manual Start; framework battery mock 20% unplugged; physical capacity 14% -> 8%; brightness clamped 220 -> 135 manual, timeout stayed 15000 ms; USB with hardware charger disabled via sysfs; drain logger wake lock.",
+            f"14% -> 8%",
+            "No",
+            "SAVER",
+            "135",
+            "Yes",
+            "Active screen; drain logger wake lock",
+            f"current_now mean -290.4 mA (median -239.5, min -868.0, max -190.0); charge counter 700,000 -> 405,000 = 295.0 mAh (295.7 mA endpoint; 16.91 h). All rows active=true, charging=false, interactive=true, Discharging; brightness 135 in every row; CSV policy column `critical` in 87 rows and `saver` in 273 rows. Raw: measurements/2026-12-22/drain_B_sys.csv.",
+            "",
+        ],
+        [
+            "Result",
+            f"60-minute matched-length pilot only, not ten-hour proof. both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Both logged drain measures moved in the same direction: lower mean current draw and a slower charge-counter fall in B, consistent with the brightness clamp (220 → 135) and SAVER policy trimming. That is evidence that the intervention reduced draw under these pilot conditions, but it is not a ten-hour result and not a promise of hours. Starting physical capacity (34% vs 14%) and time of day differed; B also had the App blocker accessibility service bound (Setup 4/4 gate), while A was a Power Mode OFF baseline; both runs used USB with the hardware charger disabled via sysfs and the same in-app logger. Full ten-hour A/B remains Stage 2 work and thresholds stay first guesses.",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ],
+    ]
+
+
 drain_rows.append(title_row("MEASURED SHORT RUNS — ITEL A673L / ANDROID 15 — 18 DEC 2026", 10, 28))
 for row in _measured_rows():
+    drain_rows.append(body_row(row, 78))
+
+drain_rows.append(title_row("MEASURED 60-MINUTE MATCHED-LENGTH PILOT — ITEL A673L / ANDROID 15 — 22–23 DEC 2026", 10, 28))
+for row in _pilot_rows():
     drain_rows.append(body_row(row, 78))
 
 # ---------------------------------------------------------------------------

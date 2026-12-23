@@ -13,35 +13,40 @@ built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 > listing. See **[`WEBSITE.md`](WEBSITE.md)** for the public website blueprint,
 > marketing copy, store-listing copy and Play Store launch checklist.
 
-> **Current checkpoint — 22 Dec 2026.** Stage 1 exit is met: Supabase
-> migrations 001–003 are applied live, the **16-check** security script passed
+> **Current checkpoint — 23 Dec 2026.** Stage 1 remains closed: Supabase
+> migrations 001–003 are live, the **16-check** security script passed
 > **16/16**, T2 and T8 passed live on the Itel A673L, and the `v8` source
-> snapshot is stored and SHA-256 verified. **Stage 5 direct-APK licence code is
-> built and tested in commit `ae6abba9` (green CI run `51177126927`: 118
-> static checks, 48 Kotlin tests, 13 backend licence tests), but it is not
-> deployed:** migration 004 is not applied live, no backend is hosted, no
-> payment provider is connected, and release builds remain locked. Remaining
-> open work is Stage 2's matched 10-hour A/B drain, Stage 5 deployment + live
-> purchase test, and multi-brand/beta/Play launch. Credentials live only in
-> `~/.config/quickrecharge/supabase.env` (`chmod 600`); never paste the
-> service-role key into chat or the repo.
+> snapshot is stored and SHA-256 verified. **Stage 2 pilot:** a 60-minute
+> matched-length comparison on 22–23 Dec (Run A first 60 min vs Run B 60 min,
+> same phone, same in-app drain logger): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). It is **not**
+> a ten-hour result; starting capacity and time of day differed, thresholds
+> remain first guesses, and the full ten-hour A/B is still open.
+> **Stage 5 direct-APK licence code** is built and tested in commit
+> `ae6abba9` (green CI `51177126927`), with privacy/docs updates green in CI
+> `51178283278` for `ac601904` (118 static checks, 48 Kotlin tests, 13 backend
+> licence tests), **but not deployed:** migration 004 is not applied live, no
+> backend is hosted, no payment provider is connected, and release builds
+> remain locked. Remaining open work is Stage 2's full ten-hour A/B and
+> tuning, Stage 5 deployment + live purchase test, and multi-brand/beta/Play
+> launch. Credentials live only in `~/.config/quickrecharge/supabase.env`
+> (`chmod 600`); never paste the service-role key into chat or the repo.
 
 ---
 
-## 1. Status at a glance (22 Dec 2026)
+## 1. Status at a glance (23 Dec 2026)
 
 | Item | State |
 |---|---|
 | App | **QuickRecharge** (formerly Optimizer), v8.0 / code 12, React Native + Kotlin, Android 8.0+ (API 24+) |
 | Internal id | `com.optimizer` / `OptimizerModule` kept for now as the package/component placeholder; replace before Play submission |
-| Latest pushed code | `ae6abba945f28f2073b7b4ac7a19fee2f4d65a45` (Stage 5 direct-APK licence provider, backend, migration 004 file, tests and selfcheck; followed by docs updates) |
-| Latest green CI | Run **`51177126927`** (commit `ae6abba9`) — TypeScript, **118 static checks**, **48 Kotlin unit tests** (14 policy + 12 auto-start + 5 charging + 6 session clock + 5 prompt gate + 6 licence crypto), **13 backend licence tests**, debug APK, standalone release APK and standalone test APK; earlier code run `50942665065` had 109 checks / 42 tests |
+| Latest pushed code | `ae6abba945f28f2073b7b4ac7a19fee2f4d65a45` (Stage 5 direct-APK licence provider, backend, migration 004 file, tests and selfcheck), followed by docs/privacy update `ac6019044693c120be2d293f163f24e6d00c5307` and the 23 Dec pilot measurements/docs commit |
+| Latest green CI | Run **`51178283278`** (commit `ac601904`, docs/privacy) and code run **`51177126927`** (commit `ae6abba9`) — TypeScript, **118 static checks**, **48 Kotlin unit tests** (14 policy + 12 auto-start + 5 charging + 6 session clock + 5 prompt gate + 6 licence crypto), **13 backend licence tests**, debug APK, standalone release APK and standalone test APK; earlier code run `50942665065` had 109 checks / 42 tests |
 | Virtual device smoke | Run **`50352885803`** green: AOSP emulators **API 24, 30 and 35** installed, launched, bound the accessibility service and passed the background-crash guard |
 | Stability (18–22 Dec 2026) | Background-service crashes no longer open a crash screen over another app; crash record committed synchronously; recovery dialog with **Copy**; `PromptGate` ignores repeated same-package window events; service callbacks guarded; lazy single `ReactHost`. **20 Dec:** app blocker status follows Android's global accessibility switch, and session runtime counts only on-battery minutes (charging pauses the clock and is never reported as achieved runtime). **22 Dec:** outbox priority ordering + `materialisePending()` before sample queue fix the live `sync_rejected` race. Phone verification in §5 |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
 | Core loop | Verified: 4/4 setup, prompt Allow/Keep/Home/screen-off, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data |
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
-| Ten-hour measurement | **Not complete and no savings shown.** Clean 18.4-min Run A (Power Mode OFF), clean 3.1-min partial Run B and clean 18.4-min full Run B exist (see §3). The full Run B drew **more** current than Run A under unmatched conditions; a controlled ten-hour A/B comparison is still Stage 2 work |
+| Ten-hour measurement | **Not complete — no ten-hour result.** 18 Dec short runs exist (clean 18.4-min Run A, 3.1-min partial Run B, 18.4-min full Run B; full Run B drew more current under unmatched conditions). **22–23 Dec 60-minute matched-length pilot** (Run A first 60 min vs Run B 60 min): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Still only a 60-minute pilot with differing starting capacity/time of day; full matched ten-hour A/B remains Stage 2 work (§3) |
 | Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified. Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
 | Payments | **Direct-APK backend checkout code built + tested; not deployed.** `DirectApkLicenseProvider` (Android Keystore device key + backend-signed token), `LicenseManager` async bridge, backend (`backend/`, 13 tests) and migration `004_license_orders.sql` exist. **No payment provider is connected, migration 004 is not applied live, and the backend is not hosted**; release builds stay locked, debug/standaloneTest bypass for testing only. Nothing can be bought or restored live yet |
 | Launch | **Not ready to publish on Play Store today** as a usable paid app: payment provider, real release keystore/AAB, unique application id, Play Console listing and declarations are still required. Apple App Store is not possible (Android only) |
@@ -81,9 +86,63 @@ a rooted phone.
 ## 3. Measurement: what the battery actually did
 
 The test phone is an **Itel A673L / Android 15** with a 5,000 mAh design battery.
-Raw logs are kept in [`measurements/2026-12-18/`](measurements/2026-12-18/).
+Raw logs are kept in [`measurements/2026-12-18/`](measurements/2026-12-18/) (18 Dec
+short runs) and [`measurements/2026-12-22/`](measurements/2026-12-22/) (22–23 Dec
+60-minute pilot).
 
-### Protocol actually used (short runs, not ten hours)
+### 22–23 Dec 2026 matched-length 60-minute pilot
+
+After the 18 Dec short runs, a longer pilot was logged on the same Itel A673L /
+Android 15 with the gated `standaloneTest` in-app drain logger (15-column CSV,
+10-second rows, screen held awake by the logger's wake lock):
+
+- **Run A (Power Mode OFF):** 22 Dec 22:31:04–23:52:38 WAT, 490 rows /
+  81.6 min; the comparison uses its **first 60 minutes** (360 rows,
+  22:31:04–23:30:57 WAT), capacity 34% → 24%, brightness 220 manual, timeout
+  15000 ms. The full log is kept; its later 21.6 minutes are not used.
+- **Run B (Power Mode ON):** 23 Dec 09:00:06–09:59:58 WAT, first 60 minutes
+  (360 rows / 59.9 min; raw file 361 rows / 60.0 min through 10:00:08 WAT),
+  physical capacity 14% → 8%. Framework battery mock at
+  20% unplugged held Power Mode in `SAVER`: brightness clamped 220 → 135
+  manual, timeout stayed 15000 ms; all rows `active=true`, `charging=false`,
+  `interactive=true`, status `Discharging`. The CSV `policy` column is derived
+  from the real capacity and reads `critical` in 87 rows and `saver` in 273 rows; the applied `brightness`
+  column stayed 135 in every row.
+- **Charging state / conditions:** both runs were on USB (for adb) with the
+  charger disabled in hardware via sysfs
+  (`/sys/devices/platform/charger-manager/tran_aichg_disable_charger=1`), so
+  the phone was discharging in both windows. Starting physical capacity (34%
+  vs 14%) and time of day differed, and Run B had the App blocker
+  accessibility service bound (Setup required 4/4 to start Power Mode) while
+  Run A was a Power Mode OFF baseline; the CSV `voltage` and `temp` columns
+  come from the sticky framework battery broadcast and are constant under the
+  mock (3764 mV / 372 raw in A), so they are not usable as condition evidence.
+- **Command:**
+  `python3 measurements/2026-12-18/compare_windows.py measurements/2026-12-22/drain_A_sys.csv measurements/2026-12-22/drain_B_sys.csv 60`
+  (raw logs and full output in [`measurements/2026-12-22/`](measurements/2026-12-22/)).
+
+| Metric | Run A first 60 min — Power Mode OFF | Run B 60 min — Power Mode ON |
+|---|---|---|
+| Duration / samples | 59.9 min / 360 | 59.9 min / 360 |
+| Clock (WAT) | 22:31:04–23:30:57 (22 Dec) | 09:00:06–09:59:58 (23 Dec) |
+| Capacity reading | 34% → 24% | 14% → 8% |
+| `current_now` mean (min…max) | **−454.1 mA** (−1138 … −239) | **-290.4 mA** (-868.0 … -190.0) |
+| `current_now` projected @5000 mAh | 11.01 h | 17.22 h |
+| `charge_counter` change | 1,700,000 → 1,215,000 µAh = **485.0 mAh** (485.9 mA endpoint) | 700,000 → 405,000 µAh = **295.0 mAh** (295.7 mA endpoint) |
+| Projection from charge counter | 10.29 h | 16.91 h |
+| Brightness applied | 220 manual | 135 manual (clamped) |
+| Timeout applied | 15000 ms | 15000 ms |
+
+**Pilot result (60 minutes, not ten hours):** both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower).
+
+Both logged drain measures moved in the same direction: lower mean current draw and a slower charge-counter fall in B, consistent with the brightness clamp (220 → 135) and SAVER policy trimming. That is evidence that the intervention reduced draw under these pilot conditions, but it is not a ten-hour result and not a promise of hours. Both windows used the same phone and the same 15-column
+in-app drain logger, but starting capacity differed (34% vs 14%), time
+of day differed, and the framework battery mock + sysfs charger disable are not
+a bare unplugged phone. It gives directional evidence only; thresholds remain
+first guesses, no guaranteed hours are claimed, and the full matched ten-hour
+A/B remains Stage 2 work.
+
+### 18 Dec 2026 short runs (not ten hours)
 
 - Phone unplugged, Wi-Fi on, Calculator foreground, screen kept awake by keypad
   taps every 10 s in Run A and the partial Run B.
@@ -176,7 +235,7 @@ claim.
 |---|---|---|
 | 0 | Baseline truth: v8 compiled, release lock, core flows | **Done on Itel A673L / Android 15** |
 | 1 | Core loop hardening: 30% auto-start, suppression, boot, prompt lifecycle, UI truth, live Supabase | **Exit met 22 Dec 2026** — live migrations 001–003, 16/16 security checks, T2/T8 passed live, `v8` source snapshot uploaded/verified |
-| 2 | Measure and tune: 10-hour A/B drain, thresholds from data | **Started — clean 18 Dec Run A (18.4 min), partial Run B (3.1 min) and full Run B (18.4 min) logged; full Run B drew 18% more current under unmatched conditions, so no savings shown; full ten-hour A/B not complete; thresholds unchanged** |
+| 2 | Measure and tune: 10-hour A/B drain, thresholds from data | **Started — 18 Dec short runs (Run A 18.4 min, partial B 3.1 min, full B 18.4 min; full B drew more current) plus 22–23 Dec 60-min matched-length pilot (Run A first 60 min vs Run B 60 min: both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower).); full ten-hour A/B not complete; thresholds unchanged** |
 | 3 | Trust and privacy: crash reporting, privacy policy, Delete my data | **Built, CI green, phone-verified on standalone test builds; live cloud upload/offline queue/retry verified 22 Dec; live in-app cloud device-row delete not yet exercised** |
 | 4 | OEM resilience: watcher health, per-brand guide, restart path | **Built, CI green, Itel watcher health/restart verified; multi-brand survival unverified/unavailable** |
 | 5 | Payments: real provider, restore, reinstall/re-download | **In progress — direct-APK provider + backend + migration 004 + automated tests built; backend not deployed, migration 004 not live, no provider connected, release stays locked** |
@@ -335,9 +394,10 @@ claim.
 
 ### Not verified / blocked — treat as unknown until tested
 
-1. **Full ten-hour A/B drain:** only ~18-minute runs exist (see §3); the full
-   clean Run B drew more current than Run A under unmatched conditions, so no
-   savings are shown; thresholds are still first guesses.
+1. **Full ten-hour A/B drain:** the 18 Dec full Run B (~18 min) drew more
+   current than Run A, and the 22–23 Dec pilot is only 60 minutes with
+   differing starting capacity/time of day (both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower).). No
+   ten-hour A/B exists; thresholds are still first guesses.
 2. **Boot/update watcher restart on the latest build:** verified earlier on
    build `50201843523`; not re-run on the newest cloud build `0b35090c` because
    the phone has a PIN lock (do not reboot without Kevin present).
@@ -642,7 +702,7 @@ checks). Test results on the Itel A673L:
 | T6 Screen control and policy | **Pass** | Clamped live values, restore, force-stop recovery verified; notification End action verified on build `50286786755` |
 | T7 Licence gate | **Pass (earlier release), new build not phone-reverified** | Debug/standaloneTest bypass verified; release locked paywall verified on run `50170570704`. Paywall and provider changed for Stage 5, but unconfigured release builds still use `UnavailableLicenseProvider` (static checks + JVM tests in CI `51177126927`); the new locked release APK and direct-APK checkout still need a phone test once deployed |
 | T8 Diagnostics, cloud and privacy | **Pass** (cloud delete not separately exercised) | Live 22 Dec: diagnostics payload keys only `at,count,event,schema` (no package/app/screen strings); 7 battery samples and diagnostics uploaded; offline SEND LOG queued 1 item (38 rows, `sync_offline`) and drained after going online (`sync_flushed`, cloud logs 24 → 38 unique rows, no duplicates); new build `0b35090c` uploaded session + 7 samples + 24 diagnostics with no `sync_rejected`; background crash guard verified on builds `50317441914`/`50569060969`; on-device Delete my data path verified earlier on `50286786755`; live in-app cloud device-row delete not exercised |
-| T9 Ten-hour drain comparison | **Blocked** | Clean 18 Dec short runs exist (Run A 18.4 min, partial Run B 3.1 min, full Run B 18.4 min); full Run B drew 18% more current under unmatched conditions, so no savings shown; full ten-hour A/B not complete (§3) |
+| T9 Ten-hour drain comparison | **Blocked** | 18 Dec short runs exist (full Run B drew more current under unmatched conditions); 22–23 Dec 60-min matched-length pilot (A first 60 min vs B 60 min): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Full ten-hour A/B not complete (§3) |
 
 ---
 
@@ -680,7 +740,8 @@ test-plan/                xlsx builder (Python stdlib)
 preview/                  Offline interactive v8 UI preview
 tools/                    selfcheck.mjs (118 checks), backup-source.mjs, emulator-smoke.sh
 .github/workflows/        android-build.yml, android-emulator-smoke.yml
-measurements/2026-12-18/  Raw drain logs and analysis scripts from this session
+measurements/2026-12-18/  Raw drain logs and analysis scripts from the 18 Dec short runs
+measurements/2026-12-22/  22–23 Dec 60-min matched-length pilot raw logs + README
 screenshots/              Real app screenshots captured on Itel A673L
 WEBSITE.md                Marketing website blueprint, copy deck, store listing
 PRIVACY.md                Privacy policy mirrored in-app
@@ -698,11 +759,11 @@ setup.js                  One-command project + phone setup
    my data cloud row live when convenient. Never paste the service-role key or
    access token into chat.
 2. **Complete the ten-hour A/B drain comparison** with full runs from the same
-   starting level, matched voltage/temperature/apps/screen-on method and
-   multiple pairs; the only clean ~18-min full Run B drew more current than Run
-   A, so tune thresholds only from matched data; publish only measured results.
-   The updated 15-column harness analysis scripts passed a synthetic smoke
-   test on 22 Dec; run them on the real matched logs.
+   starting level, matched conditions and multiple pairs. The 18 Dec full Run B
+   drew more current than A; the 22–23 Dec 60-minute pilot found: both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower).
+   Treat the pilot as directional only and tune thresholds only from matched
+   data; publish only measured results. The 15-column analysis scripts have now
+   been run on real 22 Dec logs (`measurements/2026-12-22/`).
 3. **Stage 5 payments:** the direct-APK route is chosen and its provider,
    backend and tests are built. Deploy migration 004 + the backend, connect
    Paystack keys, build the release with the backend URL + public signing key,
