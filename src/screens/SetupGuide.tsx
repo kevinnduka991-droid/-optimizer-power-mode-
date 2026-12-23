@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {
+  Alert,
   AppState,
   Pressable,
   ScrollView,
@@ -9,6 +10,11 @@ import {
 } from 'react-native';
 import {Header, Pill} from '../components/Header';
 import {PrimaryButton} from '../components/PrimaryButton';
+import {
+  AUTO_START_LEVEL,
+  BLOCKER_PAUSE_MINUTES,
+  RECENT_WINDOW_MINUTES,
+} from '../config';
 import {colors, mono, radius, type} from '../theme';
 import type {OptimizerStatus, PermissionKind} from '../types';
 
@@ -22,6 +28,8 @@ interface Props {
   onDiagnostics: () => void;
   onOpenPrivacy: () => void;
   onOpenResilience: () => void;
+  onSetStrictMode: (enabled: boolean) => void;
+  onOpenBatterySaver: () => void;
 }
 
 interface Step {
@@ -35,20 +43,6 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  {
-    key: 'accessibility',
-    field: 'accessibility',
-    label: 'Turn on App blocker',
-    short: 'Required to watch app launches and show the Allow prompt.',
-    detail:
-      'Android calls this an accessibility service. QuickRecharge only checks which app is coming to the front, shows the Allow / Keep optimised prompt for unused apps, and never reads screen content or keystrokes.',
-    instructions: [
-      'Tap “QuickRecharge app blocker” under Downloaded apps',
-      'Turn on “Use QuickRecharge app blocker”',
-      'Tap “Allow” on Android’s confirmation screen',
-    ],
-    action: 'Open accessibility settings',
-  },
   {
     key: 'writeSettings',
     field: 'writeSettings',
@@ -66,9 +60,9 @@ const STEPS: Step[] = [
     key: 'battery',
     field: 'batteryOptimizationIgnored',
     label: 'Keep the session alive',
-    short: 'Stops Android from killing Power Mode in the background.',
+    short: 'Stops Android from killing the 30% watcher in the background.',
     detail:
-      'Some phones aggressively close background apps when the screen is off. Unrestricted battery keeps the blocker and session clock running.',
+      'Some phones aggressively close background apps when the screen is off. Unrestricted battery keeps the 30% watcher, session clock and power control running in safe mode or strict mode.',
     instructions: [
       'Tap “Allow” when Android asks to let QuickRecharge run unrestricted',
     ],
@@ -106,11 +100,31 @@ export function SetupGuide({
   onDiagnostics,
   onOpenPrivacy,
   onOpenResilience,
+  onSetStrictMode,
+  onOpenBatterySaver,
 }: Props) {
   const doneCount = STEPS.filter(step => permissionOn(status, step.field)).length;
   const allDone = doneCount === STEPS.length;
   const currentIndex = STEPS.findIndex(step => !permissionOn(status, step.field));
   const accessibilityOn = permissionOn(status, 'accessibility');
+  const strictEnabled = Boolean(status?.strictModeEnabled);
+  const strictActive = Boolean(status?.strictBlockingActive);
+  const batterySaverOn = Boolean(status?.batterySaverOn);
+
+  const confirmStrictOn = () => {
+    Alert.alert(
+      'Turn on strict app blocking?',
+      'Strict mode uses Android accessibility to watch app launches. While Power Mode is on, apps not used in the last 30 minutes show an Allow / Keep optimised prompt, and Keep optimised sends the app Home. It never reads screen content or keystrokes, but prompts can interrupt app switching and some app stores restrict accessibility apps. You can pause prompts for 30 minutes or turn strict mode off anytime.',
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Turn on',
+          style: 'destructive',
+          onPress: () => onSetStrictMode(true),
+        },
+      ],
+    );
+  };
 
   const [attempted, setAttempted] = useState<PermissionKind | null>(null);
   const [returned, setReturned] = useState<PermissionKind | null>(null);
@@ -169,7 +183,13 @@ export function SetupGuide({
         title="Power Mode"
         right={
           <Pill
-            label={allDone ? 'Ready' : `${doneCount} / 4 ON`}
+            label={
+              allDone
+                ? strictActive
+                  ? 'Strict ON'
+                  : 'Safe mode'
+                : `${doneCount} / ${STEPS.length} ON`
+            }
             color={allDone ? colors.lime : colors.orange}
           />
         }
@@ -177,21 +197,29 @@ export function SetupGuide({
 
       <View style={styles.intro}>
         <Text style={[styles.kicker, allDone && {color: colors.lime}]}>
-          {allDone ? 'SETUP COMPLETE' : 'FINISH SETUP TO ACTIVATE POWER MODE'}
+          {allDone
+            ? strictActive
+              ? 'SAFE MODE + STRICT BLOCKING'
+              : 'SAFE MODE READY'
+            : 'FINISH THE CORE SETUP'}
         </Text>
         <Text style={styles.headline}>
           {allDone
-            ? 'Everything is in place.'
+            ? strictActive
+              ? 'Strict blocking is active.'
+              : 'Safe mode is ready.'
             : doneCount === 0
-              ? 'Four quick permissions.\nThen it actually works.'
+              ? 'Three quick permissions.\nSafe mode needs no accessibility.'
               : doneCount === STEPS.length - 1
                 ? 'One step left.\nAlmost ready.'
                 : 'Keep going.\nSetup takes a minute.'}
         </Text>
         <Text style={styles.lead}>
           {allDone
-            ? 'Power Mode now has the access it needs to govern every app, prompt for unused ones and start itself at 30%.'
-            : `Step ${Math.max(1, currentIndex + 1)} of ${STEPS.length}. Enable each item below so Power Mode can do its job. Android will show its own confirmation for each one.`}
+            ? strictActive
+              ? `Power Mode starts at ${AUTO_START_LEVEL}% and asks before unused apps open. Pause prompts for ${BLOCKER_PAUSE_MINUTES} minutes anytime from the session notification, Quick Settings tile or Active screen.`
+              : `Power Mode starts at ${AUTO_START_LEVEL}%, manages screen brightness/timeout and trims unused cached apps — no accessibility required. Strict app blocking is optional below.`
+            : `Step ${Math.max(1, currentIndex + 1)} of ${STEPS.length}. Enable each core item below so Power Mode can do its job in safe mode. Android will show its own confirmation for each one. Accessibility is not required.`}
         </Text>
       </View>
 
@@ -213,7 +241,9 @@ export function SetupGuide({
           })}
         </View>
         <Text style={styles.progressLabel}>
-          {allDone ? '4 OF 4 ENABLED' : `${doneCount} OF 4 ENABLED`}
+          {allDone
+            ? `${STEPS.length} OF ${STEPS.length} ENABLED`
+            : `${doneCount} OF ${STEPS.length} ENABLED`}
         </Text>
       </View>
 
@@ -233,32 +263,151 @@ export function SetupGuide({
               }
               onRun={() => runStep(step)}
               secondaryLabel={
-                step.key === 'accessibility'
-                  ? 'Switch greyed out? Open App info'
-                  : step.key === 'notifications'
-                    ? 'No prompt? Open notification settings'
-                    : undefined
+                step.key === 'notifications'
+                  ? 'No prompt? Open notification settings'
+                  : undefined
               }
               onSecondary={
-                step.key === 'accessibility'
-                  ? onOpenAppInfo
-                  : step.key === 'notifications'
-                    ? onOpenNotificationSettings
-                    : undefined
+                step.key === 'notifications'
+                  ? onOpenNotificationSettings
+                  : undefined
               }
             />
           );
         })}
       </View>
 
+      <View style={styles.advancedCard}>
+        <View style={styles.advancedTop}>
+          <View style={{flex: 1}}>
+            <Text style={styles.advancedEyebrow}>ADVANCED · OPTIONAL</Text>
+            <Text style={styles.advancedTitle}>Strict app blocking</Text>
+          </View>
+          <Text
+            style={[
+              styles.advancedState,
+              {color: strictActive ? colors.orange : colors.lime},
+            ]}>
+            {strictActive
+              ? 'ACTIVE'
+              : strictEnabled
+                ? 'NEEDS ACCESSIBILITY'
+                : 'OFF · SAFE DEFAULT'}
+          </Text>
+        </View>
+        <Text style={styles.advancedBody}>
+          Safe mode leaves app launches alone. Turn on strict mode only if you
+          want QuickRecharge to watch app launches through Android accessibility
+          and ask before opening apps unused for {RECENT_WINDOW_MINUTES} minutes.
+          It never reads screen content or keystrokes, but prompts can interrupt
+          app switching and app stores restrict accessibility use.
+        </Text>
+        {strictEnabled ? (
+          <View>
+            {!accessibilityOn ? (
+              <View style={styles.advancedWarn}>
+                <Text style={styles.advancedWarnText}>
+                  Strict mode is saved, but Android accessibility is off, so app
+                  launches are not prompted yet. Turn on the “QuickRecharge app blocker”
+                  below.
+                </Text>
+                <PrimaryButton
+                  label="Open accessibility settings"
+                  variant="orange"
+                  small
+                  onPress={() => onPermission('accessibility')}
+                  style={{marginTop: 12}}
+                />
+                <Pressable
+                  onPress={onOpenAppInfo}
+                  accessibilityRole="button"
+                  style={({pressed}) => [styles.secondaryButton, pressed && styles.pressed]}>
+                  <Text style={styles.secondaryButtonText}>Open App info →</Text>
+                </Pressable>
+                <Text style={styles.restrictedHint}>
+                  If Android shows “Restricted setting”, open App info, tap the
+                  three dots and choose “Allow restricted settings”, then come
+                  back.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.advancedOn}>
+                <Text style={styles.advancedOnText}>
+                  Strict blocking is active. Apps not used in the last{' '}
+                  {RECENT_WINDOW_MINUTES} minutes ask before opening. Pause
+                  prompts for {BLOCKER_PAUSE_MINUTES} minutes from the session
+                  notification, the Quick Settings tile or the Active screen.
+                </Text>
+                <Pressable
+                  onPress={() => onSetStrictMode(false)}
+                  accessibilityRole="button"
+                  style={({pressed}) => [styles.secondaryButton, pressed && styles.pressed]}>
+                  <Text style={[styles.secondaryButtonText, {color: colors.orange}]}>
+                    Turn off strict mode →
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
+        ) : (
+          <View>
+            <PrimaryButton
+              label="Turn on strict mode…"
+              variant="dark"
+              small
+              onPress={confirmStrictOn}
+              style={{marginTop: 14}}
+            />
+            <Text style={styles.advancedNote}>
+              {accessibilityOn
+                ? 'Android accessibility is already on for QuickRecharge. Enabling strict mode activates prompts immediately when Power Mode runs.'
+                : 'Not needed for safe mode. You can leave this off.'}
+            </Text>
+          </View>
+        )}
+      </View>
+
+      <View style={styles.advancedCard}>
+        <View style={styles.advancedTop}>
+          <View style={{flex: 1}}>
+            <Text style={styles.advancedEyebrow}>EXTRA SAVINGS · SYSTEM</Text>
+            <Text style={styles.advancedTitle}>Android Battery Saver</Text>
+          </View>
+          <Text
+            style={[
+              styles.advancedState,
+              {color: batterySaverOn ? colors.lime : colors.muted},
+            ]}>
+            {batterySaverOn ? 'ON' : 'OFF'}
+          </Text>
+        </View>
+        <Text style={styles.advancedBody}>
+          Android does not let a normal app switch system Battery Saver on or
+          off silently. If you want extra savings during a long outage, open the
+          system toggle and turn it on yourself; turn it off again when charging
+          is easy.
+        </Text>
+        <PrimaryButton
+          label="Open Battery Saver settings"
+          variant="dark"
+          small
+          onPress={onOpenBatterySaver}
+          style={{marginTop: 14}}
+        />
+      </View>
+
       {allDone ? (
         <View style={styles.readyCard}>
-          <Text style={styles.readyEyebrow}>READY</Text>
-          <Text style={styles.readyTitle}>Automatic protection is ready</Text>
+          <Text style={styles.readyEyebrow}>
+            {strictActive ? 'READY · STRICT' : 'READY · SAFE MODE'}
+          </Text>
+          <Text style={styles.readyTitle}>
+            {strictActive ? 'Strict blocking is ready' : 'Safe mode is ready'}
+          </Text>
           <Text style={styles.readyBody}>
-            Power Mode starts on its own at 30%. Apps opened or allowed in the
-            last 30 minutes open freely; anything else asks before it opens.
-            Calls, messages, keyboard, Settings and the home screen always work.
+            {strictActive
+              ? `Power Mode starts on its own at ${AUTO_START_LEVEL}% and manages screen and background apps. Apps opened or allowed in the last ${RECENT_WINDOW_MINUTES} minutes open freely; unused apps ask first. Calls, messages, keyboard, Settings and the home screen always work.`
+              : `Power Mode starts on its own at ${AUTO_START_LEVEL}%, lowers brightness and timeout when the battery needs it, and trims unused cached apps. Calls, messages, keyboard, Settings and the home screen always work. No accessibility service is required.`}
           </Text>
           <PrimaryButton
             label="Open Power Mode dashboard"
@@ -268,11 +417,11 @@ export function SetupGuide({
         </View>
       ) : null}
 
-      {!allDone && accessibilityOn ? (
+      {!allDone ? (
         <View style={styles.limitedBlock}>
           <Text style={styles.limitedNote}>
             Not now? You can finish the remaining steps later from the dashboard.
-            Power Mode will be limited until you do.
+            Power Mode runs in limited mode until you do.
           </Text>
           <Pressable
             onPress={onSkipLimited}
@@ -289,7 +438,8 @@ export function SetupGuide({
       <View style={styles.footer}>
         <Text style={styles.privacy}>
           QuickRecharge never reads screen content and never records app names in
-          diagnostics or cloud sync.
+          diagnostics or cloud sync. Accessibility is only used if you turn on
+          optional strict mode.
         </Text>
         <View style={styles.footerLinks}>
           <Pressable onPress={onDiagnostics} accessibilityRole="button">
@@ -366,9 +516,7 @@ function StepCard({
           </Text>
         </View>
         <View style={styles.currentTitleBlock}>
-          <Text style={styles.currentEyebrow}>
-            {index === 0 ? 'REQUIRED FIRST' : 'CURRENT STEP'}
-          </Text>
+          <Text style={styles.currentEyebrow}>CURRENT STEP</Text>
           <Text style={styles.currentTitle}>{step.label}</Text>
         </View>
       </View>
@@ -408,12 +556,6 @@ function StepCard({
           style={({pressed}) => [styles.secondaryButton, pressed && styles.pressed]}>
           <Text style={styles.secondaryButtonText}>{secondaryLabel} →</Text>
         </Pressable>
-      ) : null}
-      {step.key === 'accessibility' ? (
-        <Text style={styles.restrictedHint}>
-          If Android shows “Restricted setting”, open App info, tap the three dots
-          and choose “Allow restricted settings”, then come back.
-        </Text>
       ) : null}
     </View>
   );
@@ -676,6 +818,81 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 4,
     paddingHorizontal: 4,
+  },
+  advancedCard: {
+    marginHorizontal: 20,
+    marginTop: 6,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    padding: 16,
+  },
+  advancedTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginBottom: 8,
+  },
+  advancedEyebrow: {
+    ...type.micro,
+    fontSize: 8.5,
+    color: colors.faint,
+    marginBottom: 3,
+  },
+  advancedTitle: {
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '800',
+    color: colors.text,
+    letterSpacing: -0.2,
+  },
+  advancedState: {
+    fontFamily: mono,
+    fontSize: 8.5,
+    lineHeight: 12,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+    textAlign: 'right',
+    maxWidth: 116,
+  },
+  advancedBody: {
+    ...type.small,
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.textSoft,
+  },
+  advancedNote: {
+    ...type.small,
+    fontSize: 11,
+    lineHeight: 16,
+    color: colors.muted,
+    marginTop: 10,
+    textAlign: 'center',
+  },
+  advancedWarn: {
+    marginTop: 10,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: `${colors.orange}55`,
+    backgroundColor: `${colors.orange}12`,
+    padding: 12,
+  },
+  advancedWarnText: {
+    ...type.small,
+    fontSize: 11.5,
+    lineHeight: 17,
+    color: colors.orangeSoft,
+  },
+  advancedOn: {
+    marginTop: 8,
+  },
+  advancedOnText: {
+    ...type.small,
+    fontSize: 11.5,
+    lineHeight: 17,
+    color: colors.lime,
   },
   readyCard: {
     marginHorizontal: 20,

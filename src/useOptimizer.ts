@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {AppState, Share} from 'react-native';
 import {
+  BLOCKER_PAUSE_MINUTES,
   SAMPLE_SYNC_MS,
   STATUS_POLL_MS,
   TARGET_MINUTES,
@@ -32,11 +33,14 @@ function friendly(error: unknown): string {
   return 'Something went wrong. Open Diagnostics for details.';
 }
 
-function allPermissionsOn(status: OptimizerStatus | null): boolean {
+/**
+ * Safe mode needs three core permissions. Accessibility is optional and
+ * only powers strict app blocking, so it never blocks setup or starting.
+ */
+function corePermissionsOn(status: OptimizerStatus | null): boolean {
   const permissions = status?.permissions;
   return Boolean(
-    permissions?.accessibility &&
-      permissions?.writeSettings &&
+    permissions?.writeSettings &&
       permissions?.batteryOptimizationIgnored &&
       permissions?.notifications,
   );
@@ -74,6 +78,9 @@ export interface OptimizerApi {
   openResilience: () => void;
   closeResilience: () => void;
   restartWatcher: () => Promise<void>;
+  setStrictMode: (enabled: boolean) => Promise<void>;
+  pauseBlocker: (minutes: number) => Promise<void>;
+  openBatterySaver: () => Promise<void>;
   deleteMyData: () => Promise<void>;
   refreshCrashes: () => Promise<void>;
   clearCrashes: () => Promise<void>;
@@ -224,8 +231,7 @@ export function useOptimizer(): OptimizerApi {
         }
       } else if (screenRef.current === 'setup') {
         const needsGuide =
-          !allPermissionsOn(next) &&
-          (!next.permissions.accessibility || !guideDismissedRef.current);
+          !corePermissionsOn(next) && !guideDismissedRef.current;
         if (needsGuide) {
           setScreen('guide');
         }
@@ -276,8 +282,8 @@ export function useOptimizer(): OptimizerApi {
 
       const needsGuide =
         !nextStatus.active &&
-        !allPermissionsOn(nextStatus) &&
-        (!nextStatus.permissions.accessibility || !guideDismissedRef.current);
+        !corePermissionsOn(nextStatus) &&
+        !guideDismissedRef.current;
       setScreen(
         nextStatus.active ? 'active' : needsGuide ? 'guide' : 'setup',
       );
@@ -443,11 +449,7 @@ export function useOptimizer(): OptimizerApi {
         setScreen('paywall');
         return;
       }
-      if (!current.permissions.accessibility) {
-        setNotice('Turn on the QuickRecharge blocker in guided setup before starting.');
-        setScreen('guide');
-        return;
-      }
+      // Safe mode starts without accessibility; strict blocking is optional.
       if (current.active) {
         setStatus(current);
         setScreen('active');
@@ -603,6 +605,61 @@ export function useOptimizer(): OptimizerApi {
     }
   }, [refresh, refreshDiagnostics, restartingWatcher]);
 
+  const setStrictMode = useCallback(
+    async (enabled: boolean) => {
+      try {
+        const next = await Optimizer.setStrictMode(enabled);
+        if (!mountedRef.current) {
+          return;
+        }
+        setStatus(next);
+        if (enabled && !next.permissions.accessibility) {
+          setNotice(
+            'Strict mode saved. Turn on the QuickRecharge app blocker in Android settings to start prompts.',
+          );
+          await Optimizer.openAccessibilitySettings();
+        } else if (enabled) {
+          setNotice('Strict app blocking is on. Unused apps will ask before opening.');
+        } else {
+          setNotice('Strict app blocking is off. Safe mode is active.');
+        }
+        void refreshDiagnostics();
+      } catch (err) {
+        setError(friendly(err));
+      }
+    },
+    [refreshDiagnostics],
+  );
+
+  const pauseBlocker = useCallback(
+    async (minutes: number) => {
+      try {
+        const next = await Optimizer.pauseBlocker(minutes);
+        if (!mountedRef.current) {
+          return;
+        }
+        setStatus(next);
+        setNotice(
+          minutes > 0
+            ? `App prompts paused for ${BLOCKER_PAUSE_MINUTES} minutes.`
+            : 'App prompts resumed.',
+        );
+        void refreshDiagnostics();
+      } catch (err) {
+        setError(friendly(err));
+      }
+    },
+    [refreshDiagnostics],
+  );
+
+  const openBatterySaver = useCallback(async () => {
+    try {
+      await Optimizer.openBatterySaverSettings();
+    } catch (err) {
+      setError(friendly(err));
+    }
+  }, []);
+
   const clearCrashes = useCallback(async () => {
     try {
       await Optimizer.clearCrashes();
@@ -753,8 +810,8 @@ export function useOptimizer(): OptimizerApi {
 
   const finishSummary = useCallback(() => {
     setSummary(null);
-    setScreen(status?.permissions.accessibility ? 'setup' : 'guide');
-  }, [setScreen, status?.permissions.accessibility]);
+    setScreen('setup');
+  }, [setScreen]);
 
   const dismissNotice = useCallback(() => setNotice(null), []);
 
@@ -766,8 +823,8 @@ export function useOptimizer(): OptimizerApi {
     if (!licenseRef.current?.unlocked) {
       return;
     }
-    setScreen(status?.permissions.accessibility ? 'setup' : 'guide');
-  }, [setScreen, status?.permissions.accessibility]);
+    setScreen('setup');
+  }, [setScreen]);
 
   const runLicenseAction = useCallback(
     async (action: 'purchase' | 'restore') => {
@@ -849,6 +906,9 @@ export function useOptimizer(): OptimizerApi {
     openResilience,
     closeResilience,
     restartWatcher,
+    setStrictMode,
+    pauseBlocker,
+    openBatterySaver,
     deleteMyData,
     refreshCrashes,
     clearCrashes,

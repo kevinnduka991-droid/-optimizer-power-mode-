@@ -22,6 +22,9 @@ export const AUTO_START_LEVEL = 30;
 /** Apps opened or allowed within this window may open without a prompt. */
 export const RECENT_WINDOW_MINUTES = 30;
 
+/** Temporary pause for strict-mode unused-app prompts. */
+export const BLOCKER_PAUSE_MINUTES = 30;
+
 /** Upper bound for counts-only telemetry after the six-app cap was removed. */
 export const MAX_TELEMETRY_APP_COUNT = 500;
 

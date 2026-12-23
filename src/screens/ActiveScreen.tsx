@@ -6,6 +6,7 @@ import {DotMatrix} from '../components/DotMatrix';
 import {Header, Pill} from '../components/Header';
 import {Panel} from '../components/Panel';
 import {PrimaryButton} from '../components/PrimaryButton';
+import {BLOCKER_PAUSE_MINUTES, RECENT_WINDOW_MINUTES} from '../config';
 import {formatDuration} from '../format';
 import {colors, levelColor, levelLabel, mono, type} from '../theme';
 import type {BatterySample, OptimizerStatus} from '../types';
@@ -21,6 +22,8 @@ interface Props {
   onFixBlocker: () => void;
   onFixWriteSettings: () => void;
   onFixBattery: () => void;
+  onPauseBlocker: (minutes: number) => void;
+  onOpenBatterySaver: () => void;
 }
 
 export function ActiveScreen({
@@ -32,8 +35,14 @@ export function ActiveScreen({
   onFixBlocker,
   onFixWriteSettings,
   onFixBattery,
+  onPauseBlocker,
+  onOpenBatterySaver,
 }: Props) {
   const accent = levelColor(status.policy.level);
+  const strictEnabled = Boolean(status.strictModeEnabled);
+  const strictActive = Boolean(status.strictBlockingActive);
+  const blockerPaused = Boolean(status.blockerPaused);
+  const accessibilityOn = Boolean(status.permissions.accessibility);
   const overTarget = status.remainingMinutes <= 0;
   const progress = Math.min(
     1,
@@ -103,15 +112,30 @@ export function ActiveScreen({
         </View>
       ) : null}
 
-      {!status.permissions.accessibility ? (
+      {!strictEnabled ? (
+        <View style={styles.infoBanner}>
+          <Text style={styles.infoText}>
+            Safe mode is active. Apps open freely; screen control and background
+            trimming are working. Strict app prompting is optional in setup.
+          </Text>
+        </View>
+      ) : !accessibilityOn ? (
         <Pressable onPress={onFixBlocker} style={styles.warnBanner}>
           <View style={styles.warnDot} />
           <Text style={styles.warnText}>
-            App blocker is off. Unused apps will open without the Allow prompt
-            until you turn it back on.
+            Strict mode is on but Android accessibility is off, so unused apps
+            will not prompt. Turn on the QuickRecharge app blocker to finish
+            strict setup.
           </Text>
           <Text style={styles.warnAction}>FIX</Text>
         </Pressable>
+      ) : blockerPaused ? (
+        <View style={styles.infoBanner}>
+          <Text style={styles.infoText}>
+            Strict prompts are paused. Apps open freely until you resume or the
+            pause ends.
+          </Text>
+        </View>
       ) : null}
 
       {!status.permissions.writeSettings ? (
@@ -136,6 +160,51 @@ export function ActiveScreen({
         </Pressable>
       ) : null}
 
+      {strictActive ? (
+        <Panel
+          title="Strict app blocking"
+          right={blockerPaused ? 'PAUSED' : 'ACTIVE'}
+          accent={blockerPaused ? colors.orange : colors.lime}>
+          <Text style={styles.strictBody}>
+            {blockerPaused
+              ? `Prompts are paused. Resume now or wait until the ${BLOCKER_PAUSE_MINUTES}-minute pause ends.`
+              : `Apps unused for ${RECENT_WINDOW_MINUTES} minutes ask Allow / Keep optimised before opening. Pause prompts if you need uninterrupted app switching.`}
+          </Text>
+          <View style={styles.strictActions}>
+            <PrimaryButton
+              label={blockerPaused ? 'Resume prompts' : `Pause prompts ${BLOCKER_PAUSE_MINUTES}m`}
+              variant="dark"
+              small
+              onPress={() => onPauseBlocker(blockerPaused ? 0 : BLOCKER_PAUSE_MINUTES)}
+            />
+            <PrimaryButton
+              label={status.batterySaverOn ? 'Battery Saver is ON' : 'Open Battery Saver'}
+              variant="ghost"
+              small
+              onPress={onOpenBatterySaver}
+            />
+          </View>
+        </Panel>
+      ) : (
+        <Panel
+          title="Android Battery Saver"
+          right={status.batterySaverOn ? 'ON' : 'OFF'}
+          accent={status.batterySaverOn ? colors.lime : colors.orange}>
+          <Text style={styles.strictBody}>
+            Android does not allow QuickRecharge to switch system Battery Saver
+            silently. Open the system toggle to turn it on or off yourself.
+          </Text>
+          <View style={styles.strictActions}>
+            <PrimaryButton
+              label="Open Battery Saver settings"
+              variant="dark"
+              small
+              onPress={onOpenBatterySaver}
+            />
+          </View>
+        </Panel>
+      )}
+
       <Panel title="Session clock" right={`${dotMinutes} MIN / DOT`}>
         <View style={styles.matrixCenter}>
           <DotMatrix
@@ -153,7 +222,13 @@ export function ActiveScreen({
         </Text>
       </Panel>
 
-      <Panel title="App rule" right={`${status.recentWindowMinutes} MIN WINDOW`}>
+      <Panel
+        title="App rule"
+        right={
+          strictActive
+            ? `${status.recentWindowMinutes} MIN WINDOW`
+            : 'SAFE MODE'
+        }>
         <View style={styles.appRuleTop}>
           <Text style={styles.appRuleValue}>{status.recentAppCount}</Text>
           <Text style={styles.appRuleLabel}>
@@ -161,10 +236,11 @@ export function ActiveScreen({
           </Text>
         </View>
         <Text style={styles.appRuleBody}>
-          Apps opened or allowed in the last {status.recentWindowMinutes} minutes
-          open freely. Opening any other app shows an Allow / Keep optimised
-          window first — Allow adds it to the window, Keep optimised sends it
-          Home.
+          {strictActive
+            ? `Apps opened or allowed in the last ${status.recentWindowMinutes} minutes open freely. Opening any other app shows an Allow / Keep optimised window first — Allow adds it to the window, Keep optimised sends it Home.${blockerPaused ? ' Prompts are paused right now.' : ''}`
+            : strictEnabled
+              ? 'Strict mode is on, but Android accessibility is not active, so launches are not prompted. Turn on the QuickRecharge app blocker to finish strict setup.'
+              : 'Safe mode leaves app launches alone. Recent-use counting needs the optional accessibility service; without it the recent count may stay at zero. Power control still trims unused cached processes when needed.'}
         </Text>
       </Panel>
 
@@ -331,6 +407,18 @@ const styles = StyleSheet.create({
     ...type.small,
     color: colors.orangeSoft,
     fontSize: 11.5,
+  },
+  strictBody: {
+    ...type.small,
+    fontSize: 11.5,
+    lineHeight: 17,
+    color: colors.textSoft,
+  },
+  strictActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 12,
   },
   warnBanner: {
     marginHorizontal: 20,

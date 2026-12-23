@@ -43,12 +43,12 @@ built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 |---|---|
 | App | **QuickRecharge** (formerly Optimizer), v8.0 / code 12, React Native + Kotlin, Android 8.0+ (API 24+) |
 | Internal id | `com.optimizer` / `OptimizerModule` kept for now as the package/component placeholder; replace before Play submission |
-| Latest pushed code | Netlify hosting adapter/status page + 119 static checks + 16 backend tests (after Stage 5 code `ae6abba945f28f2073b7b4ac7a19fee2f4d65a45`, docs `ac6019044693c120be2d293f163f24e6d00c5307` and pilot commit `4f3904807054beaae567541692fe7618d856d87d`) |
-| Latest green CI | Prior green runs **`51178283278`** (commit `ac601904`, docs/privacy) and code run **`51177126927`** (commit `ae6abba9`) — TypeScript, **118 static checks**, **48 Kotlin unit tests** (14 policy + 12 auto-start + 5 charging + 6 session clock + 5 prompt gate + 6 licence crypto), **13 backend licence tests**, debug APK, standalone release APK and standalone test APK; the Netlify deployment commit raises these to **119 static checks / 16 backend tests** and is checked by CI on push |
+| Latest pushed code | **Safe mode by default + optional strict app blocking** (23 Dec 2026, uncommitted until pushed): strict mode off by default, no accessibility needed to start or auto-start, explicit warning before strict opt-in, 30-minute prompt pause via notification / Quick Settings tile / app, system Battery Saver status + settings shortcut, updated docs/preview/test plan. Prior hosted-backend commit was `2769678e` (green CI `51303106175`, 119 static checks, 48 Kotlin tests, 16 backend tests) |
+| Latest green CI | Run **`51303106175`** (commit `2769678e`) was green: TypeScript, **119 static checks**, **48 Kotlin unit tests**, **16 backend licence tests**, debug APK, standalone release APK and standalone test APK. Safe-mode change adds **StrictModePolicyTest** (7 new tests → 55 expected), **123 static checks** locally; CI result pending on push |
 | Virtual device smoke | Run **`50352885803`** green: AOSP emulators **API 24, 30 and 35** installed, launched, bound the accessibility service and passed the background-crash guard |
 | Stability (18–22 Dec 2026) | Background-service crashes no longer open a crash screen over another app; crash record committed synchronously; recovery dialog with **Copy**; `PromptGate` ignores repeated same-package window events; service callbacks guarded; lazy single `ReactHost`. **20 Dec:** app blocker status follows Android's global accessibility switch, and session runtime counts only on-battery minutes (charging pauses the clock and is never reported as achieved runtime). **22 Dec:** outbox priority ordering + `materialisePending()` before sample queue fix the live `sync_rejected` race. Phone verification in §5 |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
-| Core loop | Verified: 4/4 setup, prompt Allow/Keep/Home/screen-off, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data |
+| Core loop | Verified on Itel A673L: earlier 4/4 mandatory-accessibility setup and prompt Allow/Keep/Home/screen-off flow, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data. **23 Dec safe-mode default / optional strict flow: JVM tests + static checks + TypeScript pass; phone verification pending next connected build** |
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
 | Ten-hour measurement | **Not complete — no ten-hour result.** 18 Dec short runs exist (clean 18.4-min Run A, 3.1-min partial Run B, 18.4-min full Run B; full Run B drew more current under unmatched conditions). **22–23 Dec 60-minute matched-length pilot** (Run A first 60 min vs Run B 60 min): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Still only a 60-minute pilot with differing starting capacity/time of day; full matched ten-hour A/B remains Stage 2 work (§3) |
 | Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified. Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
@@ -65,8 +65,10 @@ and no six-app cap**.
 
 | Feature | Behaviour |
 |---|---|
-| Recent window | Apps opened or allowed in the last **30 minutes** open without a prompt. Opening one again refreshes its 30-minute window. The recent-use map stays in on-device `SharedPreferences`; package names never enter diagnostics or cloud telemetry. |
-| Unused-app prompt | While Power Mode is active, any other launchable app gets a full-screen Accessibility overlay (`TYPE_ACCESSIBILITY_OVERLAY`, no `SYSTEM_ALERT_WINDOW` needed) explaining both choices. **Allow for 30 min** opens the app and records a fresh 30-minute window; **Keep optimised** sends it Home, increments Blocked and does not mark it recent. Home/screen-off/reconnect/teardown dismiss the prompt with no orphaned overlay. A repeated window event for the package already on screen (screen on/unlock, system dialog closing, in-app window change) is ignored by `PromptGate` and does not re-open the prompt. |
+| Safe mode (default) | Safe mode requires **no accessibility service**: the 30% watcher, exact auto-start, manual start, auto power control, settings restore, session clock and diagnostics all work with the three core permissions (screen control, background running, notifications). Apps open freely; optional strict blocking is off unless the user explicitly turns it on. |
+| Recent window | In optional strict mode, apps opened or allowed in the last **30 minutes** open without a prompt. Opening one again refreshes its 30-minute window. The recent-use map stays in on-device `SharedPreferences`; package names never enter diagnostics or cloud telemetry. |
+| Optional strict app blocking | Off by default (`strict_mode_enabled=false`). Turning it on shows an explicit warning about accessibility and interruptions; strict prompts only run when strict mode is on, accessibility is bound, a session is active and prompts are not paused. Any other launchable app gets a full-screen Accessibility overlay (`TYPE_ACCESSIBILITY_OVERLAY`, no `SYSTEM_ALERT_WINDOW` needed) explaining both choices. **Allow for 30 min** opens the app and records a fresh 30-minute window; **Keep optimised** sends it Home, increments Blocked and does not mark it recent. Home/screen-off/reconnect/teardown dismiss the prompt with no orphaned overlay. A repeated window event for the package already on screen is ignored by `PromptGate`. **Pause 30m / Resume prompts** is available from the session notification, Quick Settings tile and app UI; the tile never enables strict mode silently, and `StrictModePolicy` caps pauses at 24 h and resumes at expiry. Turning strict mode off or ending the session dismisses any prompt. |
+| System Battery Saver | Android does not allow a normal app to toggle system Battery Saver. QuickRecharge reads and shows its state and opens `Settings.ACTION_BATTERY_SAVER_SETTINGS` for the user to switch it; it never claims to control it. |
 | Automatic 30% start | The watcher starts when the app is opened (or after reboot/update via `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`) using a `specialUse` foreground service. Auto-start fires at **exactly 30%**, never above; waits while charging; a missed crossing (boot/service start/skipped step) starts at the first reading at or below 30%. Manual **End** at or below 30% pauses auto-start until the battery rises above 30%; manual **Start** always works. |
 | Auto power control | FULL → BALANCED → CONSERVE → RESERVE based on projected runtime and hard cut-offs at 45%, 20% and 8%. Lowers brightness (never brighter than the user's own setting), shortens screen timeout, trims cached background processes when the projected runtime falls short / in reserve. Restores the user's exact brightness mode, brightness and timeout on End, when charging, and via the notification **End** action. |
 | Truthful UI | Active screen shows the values actually applied on the phone (clamped via `PowerPolicy.effectiveBrightness` / `effectiveTimeoutMs` and `PowerController.currentSettings`), the real level name and `TRIMMING` / `NORMAL` for background state. Ending immediately refreshes the 30% notification. |
@@ -80,10 +82,11 @@ and no six-app cap**.
 | Watcher health / OEM help | Persisted watcher tick + 3-minute stale check, visible on Setup, Diagnostics and Keep alive. Keep alive shows per-brand keep-alive steps (Itel/Tecno/Infinix, Xiaomi/Redmi/POCO, Samsung, Oppo/Realme/OnePlus, Vivo/iQOO, Huawei/Honor, stock Android) with explicit “not yet verified” wording for untested brands, plus **Restart watcher** and battery/app-info shortcuts. |
 
 **Deliberately not touched** (normal apps cannot): refresh rate, Wi-Fi, mobile
-data, Bluetooth, system Battery Saver. **Android limits:** background FGS starts
-are restricted on Android 12+; OEM battery managers can still kill the watcher.
-Cached apps trimmed can restart. No client-side licence check is uncrackable on
-a rooted phone.
+data, Bluetooth, and switching system Battery Saver (the app only reads its
+state and opens the system settings screen). **Android limits:** background FGS
+starts are restricted on Android 12+; OEM battery managers can still kill the
+watcher. Cached apps trimmed can restart. No client-side licence check is
+uncrackable on a rooted phone.
 
 ---
 
@@ -117,7 +120,8 @@ Android 15 with the gated `standaloneTest` in-app drain logger (15-column CSV,
   (`/sys/devices/platform/charger-manager/tran_aichg_disable_charger=1`), so
   the phone was discharging in both windows. Starting physical capacity (34%
   vs 14%) and time of day differed, and Run B had the App blocker
-  accessibility service bound (Setup required 4/4 to start Power Mode) while
+  accessibility service bound (under the old mandatory Setup 4/4 gate; strict
+  app blocking is now optional and off by default) while
   Run A was a Power Mode OFF baseline; the CSV `voltage` and `temp` columns
   come from the sticky framework battery broadcast and are constant under the
   mock (3764 mV / 372 raw in A), so they are not usable as condition evidence.
@@ -243,7 +247,7 @@ claim.
 | 3 | Trust and privacy: crash reporting, privacy policy, Delete my data | **Built, CI green, phone-verified on standalone test builds; live cloud upload/offline queue/retry verified 22 Dec; live in-app cloud device-row delete not yet exercised** |
 | 4 | OEM resilience: watcher health, per-brand guide, restart path | **Built, CI green, Itel watcher health/restart verified; multi-brand survival unverified/unavailable** |
 | 5 | Payments: real provider, restore, reinstall/re-download | **In progress — direct-APK provider + backend + Netlify hosting + migration 004 + 16 automated backend tests; backend and signing key hosted at https://quickrecharge-license.netlify.app, but migration 004 not live, Paystack not connected, release stays locked** |
-| 6 | Onboarding / UX polish: setup clarity, prompt copy, accessibility labels, notification End action | **Built, CI green, prompt copy + notification End + screens verified on phone** |
+| 6 | Onboarding / UX polish: setup clarity, safe-mode default, optional strict blocking + prompt pause, Battery Saver guidance, notification End action | **23 Dec safe-mode change has TypeScript/123 static checks/55 JVM tests (CI pending); earlier setup/prompt/End screens phone-verified; new safe/strict flow phone verification pending** |
 | 7 | Beta and launch: real users, store policy, support, measured claims | **Not started — needs Play Console/account, signing, payment provider, beta testers; Apple App Store not possible** |
 
 ### Stage 3 — Trust and privacy
@@ -293,6 +297,19 @@ claim.
 
 ### Stage 6 — Onboarding and UX polish
 
+- **Safe mode by default (23 Dec 2026):** Setup is now 3 core steps (screen
+  control, background running, notifications) and needs no accessibility;
+  `AutoStartController` no longer gates on accessibility and `startSession` no
+  longer rejects `blocker_off`. Accessibility is optional advanced strict mode
+  behind a confirmation warning. `StrictModePolicy` (7 JVM tests) governs
+  active/strict/paused/expiry; `BlockerService` records recent-use locally and
+  only prompts when strict mode is active; turning strict off/pausing sends a
+  broadcast that dismisses any prompt. Prompt pause (30 min default) works from
+  the PowerService notification action, `StrictBlockerTileService` Quick
+  Settings tile, Setup and Active screens; diagnostics/status show strict,
+  accessibility-optional and paused truth. `openBatterySaverSettings` exposes
+  Android Battery Saver state and opens system settings without pretending to
+  toggle it; Setup, Active and Diagnostics show honest copy.
 - Prompt overlay explains both choices in full sentences (“Allow lets it open
   for 30 minutes”, “Keep optimised sends it Home to save battery”), includes a
   note that reopening asks again after 30 minutes, and has TalkBack
@@ -399,6 +416,13 @@ claim.
 
 ### Not verified / blocked — treat as unknown until tested
 
+0. **23 Dec safe-mode default / optional strict changes:** TypeScript, 123
+   static checks, backend tests and new `StrictModePolicyTest` pass locally, but
+   no phone test has run on the safe-mode build yet: start/auto-start with
+   accessibility off, strict warning/opt-in, notification and Quick Settings
+   pause/resume, tile refusing to enable strict silently, Battery Saver
+   settings launch and Settings restore must be verified on the next connected
+   Itel A673L build. CI Kotlin/APK build verification also runs on push.
 1. **Full ten-hour A/B drain:** the 18 Dec full Run B (~18 min) drew more
    current than Run A, and the 22–23 Dec pilot is only 60 minutes with
    differing starting capacity/time of day (both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower).). No
@@ -447,11 +471,12 @@ node setup.js --supabase-url https://YOUR-REF.supabase.co --supabase-key YOUR-PU
 
 `setup.js` checks Node, writes the Supabase URL and publishable key into
 `src/config.ts`, installs JS deps, finds the JDK/SDK, writes
-`android/local.properties`, builds and installs the debug APK, enables the
-Accessibility service over adb, grants screen control and the battery exemption,
-starts Metro, forwards port 8081, and launches the app. Without a Supabase
-project everything still works offline and cloud sync stays off. Run
-`node setup.js --help` for flags.
+`android/local.properties`, builds and installs the debug APK, grants screen
+control and the battery exemption, starts Metro, forwards port 8081, and
+launches the app. **It does not enable Accessibility by default** because safe
+mode needs none; pass `--strict-accessibility` only if you want optional strict
+app blocking enabled over adb. Without a Supabase project everything still works
+offline and cloud sync stays off. Run `node setup.js --help` for flags.
 
 Manual path:
 
@@ -669,12 +694,12 @@ See **[`WEBSITE.md`](WEBSITE.md)** for:
 
 ```bash
 npm run typecheck      # TypeScript, no emit
-npm run check          # 119 static consistency checks (selfcheck.mjs)
+npm run check          # 123 static consistency checks (selfcheck.mjs)
 npm run test:license   # 16 direct-APK licence backend tests (node:test)
 npm run test-plan      # rebuild optimizer-test-plan.xlsx (Python stdlib only)
 npm run preview        # interactive v8 preview at http://localhost:8080
 
-cd android && ./gradlew testDebugUnitTest   # 48 Kotlin JVM tests (JDK 17)
+cd android && ./gradlew testDebugUnitTest   # 55 Kotlin JVM tests (JDK 17)
 ```
 
 ### Virtual-device compatibility test
@@ -685,10 +710,12 @@ owning every phone:
 - **Workflow:** `.github/workflows/android-emulator-smoke.yml` (manual
   `workflow_dispatch`) builds the standalone test APK and runs it on AOSP
   emulators for **API 24, 30 and 35** (Android 8.0, 11 and 15).
-- **Script:** `tools/emulator-smoke.sh` installs the APK, enables the
+- **Script:** `tools/emulator-smoke.sh` installs the APK, enables the optional
   accessibility service through adb, launches QuickRecharge, checks the blocker
   service binds and the process is alive, triggers a background crash while
   Settings is in front and fails if `CrashActivity` opens, then reopens the app.
+  The smoke script exercises the old explicit accessibility bind; safe-mode
+  no-accessibility start is a separate phone check.
 - **What it proves:** install, launch, API-level compatibility, accessibility
   binding and the background-crash guard on standard Android images.
 - **What it cannot prove:** OEM battery managers (Xiaomi/MIUI, Samsung One UI,
@@ -705,7 +732,11 @@ recent window) + 5 `BatteryChargingTest` (sticky charger/status semantics) + 6
 transitions, clock rollback) + 5 `PromptGateTest` (new foreground accepted,
 same-package repeat ignored, blank/whitespace ignored) + 6 `LicenseCryptoTest`
 (signed token verifies, device fingerprint/product/server-key mismatch rejected,
-tampering rejected, base64 padding/URL-safe, SHA-256 fingerprint) = 48.
+tampering rejected, base64 padding/URL-safe, SHA-256 fingerprint) + 7
+`StrictModePolicyTest` (safe default never governs, inactive never governs,
+active strict governs when not paused, pause suppresses until expiry, expiry
+resumes, default 30 min, <=0 resumes, 24 h cap) = 55 expected (new test compiles
+in CI).
 
 `optimizer-test-plan.xlsx` has six sheets (Read me, Setup, Test plan with nine
 on-phone tests, Drain log, Troubleshooting, Cloud + security with 16 live
@@ -713,7 +744,7 @@ checks). Test results on the Itel A673L:
 
 | Test | Result | Evidence / why blocked |
 |---|---|---|
-| T1 Recent window and unused prompt | **Pass** | Allow opens + records recent; reopening within 30 min opens freely; Keep sends Home and increments Blocked; Home/screen-off/reconnect dismiss; prompt copy + accessibility labels verified on build `50286786755`. `PromptGate` same-package dedup added 18 Dec with 5 JVM tests in CI `50317441914`; phone-verified on build `50317441914`; live re-verified on build `0b35090c` (VLC Allow, Shazam Keep → Home, relaunch prompted) |
+| T1 Safe default and optional strict prompt | **Pass (old mandatory strict flow); new safe-default flow awaits phone test** | Old flow: Allow opens + records recent; reopening within 30 min opens freely; Keep sends Home and increments Blocked; Home/screen-off/reconnect dismiss; `PromptGate` verified on build `50317441914`; live re-verified on build `0b35090c`. New flow: strict default OFF, warning confirmation, accessibility-optional start/watcher, 30-min pause via notification/tile/UI, turn strict off dismisses prompt; covered by `StrictModePolicyTest` + 123 static checks, phone verification pending next connected build |
 | T2 No six-app cap | **Pass** | Live 22 Dec: 7 apps opened before start, Active showed `7 RECENT APPS`, cloud session had `allowed_app_count: 7`, reopening all 7 prompted none; unused VLC Allow and Shazam Keep verified; database accepts 0–500, rejects 501 (16/16 security checks) |
 | T3 Calls, messages and essentials | **Pass** | Settings/Home/system prompts stay usable; essentials list unchanged |
 | T4 Auto-start at 30% | **Pass** | Full matrix incl. boot on build `50201843523`; exact-30, tag, charging wait re-verified on `50272935406`; watcher callbacks guarded in final build `50317441914` |
@@ -774,6 +805,12 @@ setup.js                  One-command project + phone setup
 
 ## 13. Next actions (in order)
 
+0. **Verify the 23 Dec safe-mode build on a phone when reconnected:** with
+   accessibility off confirm 3/3 setup, Start/watcher and exact-30 auto-start
+   work; turn strict mode on through the warning, verify Allow/Keep, pause and
+   resume from notification/tile/Setup/Active, verify the tile cannot enable
+   strict silently, verify Battery Saver status/open-settings and exact setting
+   restore. Also run the updated T1 in `optimizer-test-plan.xlsx`.
 1. **Stage 1 is closed (22 Dec 2026):** live Supabase migrations 001–003,
    16/16 security checks, T2/T8 live passed, and `v8` source snapshot stored
    and fingerprint-verified. Remaining trust gap: exercise the in-app Delete

@@ -4,14 +4,16 @@ import android.content.Context
 import android.os.SystemClock
 import com.optimizer.Diag
 import com.optimizer.Store
-import com.optimizer.blocker.AppCatalog
 import com.optimizer.license.LicenseManager
 
 /**
- * Keeps the foreground watcher alive only when it can do its job:
+ * Keeps the foreground watcher alive when it can do its job:
  *  - the licence is active (release) or this is a debug build, and
- *  - the blocker is enabled, or a session is already running so the user can
- *    still end it and have settings restored.
+ *  - Delete my data has not paused the watcher.
+ *
+ * Safe mode is the default and needs no accessibility service, so the 30%
+ * watcher and an active session run without giving Android accessibility
+ * access. Strict app blocking is optional.
  */
 object AutoStartController {
     @Volatile
@@ -25,10 +27,7 @@ object AutoStartController {
             if (!LicenseManager.isUnlocked(context)) {
                 return false
             }
-            if (Store.isActive(context)) {
-                return true
-            }
-            AppCatalog.isAccessibilityEnabled(context)
+            true
         } catch (_: Throwable) {
             Diag.record(context, "watcher_check_failed")
             false

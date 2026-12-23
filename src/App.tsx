@@ -54,6 +54,9 @@ export default function App() {
     openResilience,
     closeResilience,
     restartWatcher,
+    setStrictMode,
+    pauseBlocker,
+    openBatterySaver,
     deleteMyData,
     setCrashReportsOptIn,
     sendLog,
@@ -134,6 +137,8 @@ export default function App() {
         onFixBlocker={() => void requestPermission('accessibility')}
         onFixWriteSettings={() => void requestPermission('writeSettings')}
         onFixBattery={() => void requestPermission('battery')}
+        onPauseBlocker={minutes => void pauseBlocker(minutes)}
+        onOpenBatterySaver={() => void openBatterySaver()}
       />
     );
   } else if (screen === 'guide') {
@@ -148,6 +153,8 @@ export default function App() {
         onDiagnostics={openDiagnostics}
         onOpenPrivacy={openPrivacy}
         onOpenResilience={openResilience}
+        onSetStrictMode={enabled => void setStrictMode(enabled)}
+        onOpenBatterySaver={() => void openBatterySaver()}
       />
     );
   } else if (screen === 'privacy') {
@@ -208,6 +215,9 @@ export default function App() {
         onOpenPaywall={openPaywall}
         onOpenPrivacy={openPrivacy}
         onOpenResilience={openResilience}
+        onSetStrictMode={enabled => void setStrictMode(enabled)}
+        onPauseBlocker={minutes => void pauseBlocker(minutes)}
+        onOpenBatterySaver={() => void openBatterySaver()}
       />
     );
   }

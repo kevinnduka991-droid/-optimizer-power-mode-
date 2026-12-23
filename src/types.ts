@@ -36,6 +36,16 @@ export interface OptimizerStatus {
   watcherPaused: boolean;
   /** Epoch ms of the watcher's last tick on the phone (0 = never). */
   watcherLastTick: number;
+  /** Optional strict app blocking (off by default = safe mode). */
+  strictModeEnabled: boolean;
+  /** True only when strict mode is on and Android accessibility is bound. */
+  strictBlockingActive: boolean;
+  /** Temporary pause on strict-mode unused-app prompts. */
+  blockerPaused: boolean;
+  /** Epoch ms when the prompt pause ends (0 = none). */
+  blockerPausedUntil: number;
+  /** Android's own Battery Saver state; the app guides, never toggles it. */
+  batterySaverOn: boolean;
   /** Crash reports stay on-device until this opt-in is switched on. */
   crashReportsOptIn: boolean;
   blockedCount: number;

@@ -24,11 +24,15 @@ import com.optimizer.MainActivity
 import com.optimizer.R
 import com.optimizer.SessionState
 import com.optimizer.Store
+import com.optimizer.blocker.AppCatalog
+import com.optimizer.blocker.BlockerService
+import com.optimizer.blocker.StrictModePolicy
 import java.io.File
 
 /**
- * Always-on when licensed and the blocker is enabled.
+ * Always-on when licensed and not paused by Delete my data.
  *
+ * Safe mode is the default and needs no accessibility service.
  * Idle: watches the battery and starts Power Mode at 30% (AutoStartPolicy).
  * Active: keeps the power-control loop alive while the user is in another app.
  * The foreground notification is required by Android and shows counts/levels
@@ -90,7 +94,13 @@ class PowerService : Service() {
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != Intent.ACTION_BATTERY_CHANGED) {
+            val action = intent?.action
+            if (action == BlockerService.ACTION_BLOCKER_STATE_CHANGED) {
+                handler.removeCallbacks(tick)
+                handler.post(tick)
+                return
+            }
+            if (action != Intent.ACTION_BATTERY_CHANGED) {
                 return
             }
             handler.removeCallbacks(tick)
@@ -167,6 +177,7 @@ class PowerService : Service() {
         }
         try {
             val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+            filter.addAction(BlockerService.ACTION_BLOCKER_STATE_CHANGED)
             if (Build.VERSION.SDK_INT >= 33) {
                 // ACTION_BATTERY_CHANGED is a protected system broadcast, so
                 // EXPORTED is safe and guarantees delivery on every OEM build.
@@ -185,6 +196,14 @@ class PowerService : Service() {
         return try {
             if (intent?.action == ACTION_END_SESSION) {
                 endFromNotification()
+                return START_STICKY
+            }
+            if (intent?.action == ACTION_PAUSE_BLOCKER) {
+                handleBlockerAction(pause = true)
+                return START_STICKY
+            }
+            if (intent?.action == ACTION_RESUME_BLOCKER) {
+                handleBlockerAction(pause = false)
                 return START_STICKY
             }
             if (!AutoStartController.shouldRun(this)) {
@@ -217,7 +236,7 @@ class PowerService : Service() {
                         buildNotification(
                             reading?.first ?: 0,
                             "Power Mode",
-                            "${formatMinutes(remaining)} left • tap to open",
+                            "${formatMinutes(remaining)} left • tap to open${pausedSuffix()}",
                             endAction = true,
                         ),
                     )
@@ -685,11 +704,74 @@ class PowerService : Service() {
             buildNotification(
                 level,
                 if (remaining <= 0) "Target reached" else "${formatMinutes(remaining)} left",
-                "Battery $level% • ${decision.level.name} • tap to open",
+                "Battery $level% • ${decision.level.name}${pausedSuffix()} • tap to open",
                 endAction = true,
             ),
         )
         EventBus.emit("optimizerStatus")
+    }
+
+    /** Pause or resume strict-mode prompts from the notification. */
+    private fun handleBlockerAction(pause: Boolean) {
+        try {
+            if (!Store.isActive(this) ||
+                !Store.isStrictModeEnabled(this) ||
+                !AppCatalog.isAccessibilityEnabled(this)
+            ) {
+                return
+            }
+            if (pause) {
+                Store.setBlockerPausedUntil(
+                    this,
+                    StrictModePolicy.pauseUntil(System.currentTimeMillis()),
+                )
+                Diag.record(this, "blocker_paused_notification")
+            } else {
+                Store.setBlockerPausedUntil(this, 0L)
+                Diag.record(this, "blocker_resumed_notification")
+            }
+            broadcastBlockerState()
+            refreshActiveNotification()
+            EventBus.emit("optimizerStatus")
+        } catch (_: Throwable) {
+            Diag.record(this, "blocker_control_failed")
+        }
+    }
+
+    private fun refreshActiveNotification() {
+        val reading = readBattery() ?: return
+        val session = Store.session(this) ?: return
+        val elapsed = Store.noteBatteryForSession(this, reading.second)
+        val remaining = (session.targetMinutes - elapsed).coerceAtLeast(0)
+        notify(
+            buildNotification(
+                reading.first,
+                "Power Mode",
+                "${if (remaining <= 0) "Target reached" else "${formatMinutes(remaining)} left"} • tap to open${pausedSuffix()}",
+                endAction = true,
+            ),
+        )
+    }
+
+    private fun pausedSuffix(): String {
+        return if (Store.isStrictModeEnabled(this) &&
+            AppCatalog.isAccessibilityEnabled(this) &&
+            Store.isBlockerPaused(this)
+        ) {
+            " • prompts paused"
+        } else {
+            ""
+        }
+    }
+
+    private fun broadcastBlockerState() {
+        try {
+            sendBroadcast(
+                Intent(BlockerService.ACTION_BLOCKER_STATE_CHANGED).setPackage(packageName),
+            )
+        } catch (_: Throwable) {
+            // Best-effort: the next battery tick refreshes the notification.
+        }
     }
 
     /** End button on the ongoing notification. Restores settings at once. */
@@ -711,6 +793,7 @@ class PowerService : Service() {
                 Store.endSession(this)
                 PowerController.restore(this)
                 Diag.record(this, "session_ended_notification")
+                broadcastBlockerState()
             }
             AutoStartController.sync(this)
             if (isRunning) {
@@ -815,6 +898,7 @@ class PowerService : Service() {
             Notification.Builder(this)
         }
         if (endAction) {
+            addBlockerAction(builder)
             val endIntent = Intent(this, PowerService::class.java).setAction(ACTION_END_SESSION)
             val endPending = PendingIntent.getService(
                 this,
@@ -842,6 +926,36 @@ class PowerService : Service() {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setShowWhen(false)
             .build()
+    }
+
+    /**
+     * Strict mode only: temporary "Pause 30m" / "Resume prompts" action.
+     * Safe mode never adds blocker controls because it does not block apps.
+     */
+    private fun addBlockerAction(builder: Notification.Builder) {
+        if (!Store.isActive(this) ||
+            !Store.isStrictModeEnabled(this) ||
+            !AppCatalog.isAccessibilityEnabled(this)
+        ) {
+            return
+        }
+        val paused = Store.isBlockerPaused(this)
+        val action = if (paused) ACTION_RESUME_BLOCKER else ACTION_PAUSE_BLOCKER
+        val label = if (paused) "Resume prompts" else "Pause 30m"
+        val blockerIntent = Intent(this, PowerService::class.java).setAction(action)
+        val blockerPending = PendingIntent.getService(
+            this,
+            2,
+            blockerIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        builder.addAction(
+            Notification.Action.Builder(
+                Icon.createWithResource(this, R.drawable.ic_stat_power),
+                label,
+                blockerPending,
+            ).build(),
+        )
     }
 
     private fun notify(notification: Notification) {
@@ -880,6 +994,8 @@ class PowerService : Service() {
         private const val CHANNEL_ID = "optimizer_power_mode"
         private const val NOTIFICATION_ID = 7701
         const val ACTION_END_SESSION = "com.optimizer.action.END_SESSION"
+        const val ACTION_PAUSE_BLOCKER = "com.optimizer.action.PAUSE_BLOCKER"
+        const val ACTION_RESUME_BLOCKER = "com.optimizer.action.RESUME_BLOCKER"
 
         // Test-only drain logger tuning (see drainLogTick).
         private const val DRAIN_INTERVAL_MS = 10_000L

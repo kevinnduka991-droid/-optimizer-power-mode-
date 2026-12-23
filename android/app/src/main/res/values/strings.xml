@@ -1,7 +1,8 @@
 <resources>
     <string name="app_name">QuickRecharge</string>
     <string name="accessibility_service_label">QuickRecharge app blocker</string>
-    <string name="accessibility_service_description">Keeps Power Mode honest. When Power Mode is on, apps not used in the last 30 minutes ask before opening. It reads no screen content, no text and no keystrokes.</string>
+    <string name="accessibility_service_description">Optional strict app blocking. Only when Strict mode is turned on in QuickRecharge: while Power Mode is on, apps not used in the last 30 minutes ask before opening. Safe mode works without this service. Reads no screen content, no text and no keystrokes.</string>
+    <string name="quick_settings_tile_label">QuickRecharge app prompts</string>
     <string name="power_notification_channel">Power Mode</string>
     <string name="power_notification_channel_description">Live session status while Power Mode is running.</string>
 </resources>

@@ -195,14 +195,36 @@ export function DiagnosticsScreen({
 
       <Panel title="Environment" right={device ? `API ${device.apiLevel}` : '—'}>
         <Row
-          label="App blocker"
-          value={permissions?.accessibility ? 'ON' : 'OFF'}
-          ok={permissions?.accessibility}
+          label="Strict app blocking"
+          value={
+            status?.strictBlockingActive
+              ? status?.blockerPaused
+                ? 'STRICT · PROMPTS PAUSED'
+                : 'STRICT · ACTIVE'
+              : status?.strictModeEnabled
+                ? 'STRICT · ACCESSIBILITY OFF'
+                : 'OFF · SAFE MODE'
+          }
+          ok={
+            status?.strictModeEnabled
+              ? Boolean(status?.strictBlockingActive)
+              : true
+          }
+        />
+        <Row
+          label="Accessibility service"
+          value={permissions?.accessibility ? 'ON' : 'OFF (OPTIONAL)'}
+          ok={Boolean(permissions?.accessibility) || !status?.strictModeEnabled}
         />
         <Row
           label="Screen control"
           value={permissions?.writeSettings ? 'GRANTED' : 'NOT GRANTED'}
           ok={permissions?.writeSettings}
+        />
+        <Row
+          label="System Battery Saver"
+          value={status?.batterySaverOn ? 'ON' : 'OFF'}
+          ok={Boolean(status?.batterySaverOn)}
         />
         <Row
           label="Battery exemption"

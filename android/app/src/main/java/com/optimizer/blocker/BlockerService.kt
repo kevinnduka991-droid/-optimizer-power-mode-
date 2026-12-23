@@ -23,20 +23,22 @@ import android.widget.TextView
 import com.optimizer.Diag
 import com.optimizer.EventBus
 import com.optimizer.Store
-import com.optimizer.power.AutoStartController
 import com.optimizer.power.UsagePolicy
 
 /**
- * v8 app governor.
+ * Optional v8 strict app governor.
  *
- * It reads only the package name of the window that just came forward. It
- * cannot retrieve window content (see accessibility_service_config.xml) and
- * never writes a package name to the diagnostic log.
+ * Safe mode is the default: unless the user turns Strict mode on in the app,
+ * this service never prompts or blocks app launches. Even when bound, it only
+ * records recent-use timestamps locally until Strict mode is enabled.
  *
- * While Power Mode is active, an app opened or allowed within the last 30
- * minutes opens normally. Any other app gets an accessibility overlay asking
- * Allow / Keep optimised. Keep optimised sends it Home. While Power Mode is
- * off, the service only records recent-use timestamps locally.
+ * In Strict mode, while Power Mode is active and prompts are not paused, an
+ * app opened or allowed within the last 30 minutes opens normally. Any other
+ * app gets an accessibility overlay asking Allow / Keep optimised. Keep
+ * optimised sends it Home. It reads only the package name of the window that
+ * just came forward, cannot retrieve window content (see
+ * accessibility_service_config.xml), and never writes a package name to the
+ * diagnostic log.
  */
 class BlockerService : AccessibilityService() {
     private var lastBlockAt = 0L
@@ -50,12 +52,19 @@ class BlockerService : AccessibilityService() {
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != Intent.ACTION_SCREEN_OFF) {
-                return
-            }
-            if (promptView != null) {
-                dismissPrompt()
-                Diag.record(this@BlockerService, "prompt_dismissed_screen_off")
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    if (promptView != null) {
+                        dismissPrompt()
+                        Diag.record(this@BlockerService, "prompt_dismissed_screen_off")
+                    }
+                }
+                ACTION_BLOCKER_STATE_CHANGED -> {
+                    if (promptView != null) {
+                        dismissPrompt()
+                        Diag.record(this@BlockerService, "prompt_dismissed_mode_change")
+                    }
+                }
             }
         }
     }
@@ -69,6 +78,7 @@ class BlockerService : AccessibilityService() {
             windowManager = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
             try {
                 val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+                filter.addAction(ACTION_BLOCKER_STATE_CHANGED)
                 if (Build.VERSION.SDK_INT >= 33) {
                     // Protected system broadcast; EXPORTED guarantees delivery.
                     registerReceiver(screenReceiver, filter, Context.RECEIVER_EXPORTED)
@@ -155,7 +165,15 @@ class BlockerService : AccessibilityService() {
         lastForegroundPackage = packageName
         val now = System.currentTimeMillis()
 
-        if (!Store.isActive(this)) {
+        // Safe default: unless the user explicitly opted into Strict mode
+        // and has not paused prompts, never intercept app launches.
+        val strictActive = StrictModePolicy.shouldGovern(
+            active = Store.isActive(this),
+            strictEnabled = Store.isStrictModeEnabled(this),
+            pausedUntil = Store.blockerPausedUntil(this),
+            now = now,
+        )
+        if (!strictActive) {
             dismissPrompt()
             Store.noteAppUsed(this, packageName, now)
             return
@@ -467,14 +485,14 @@ class BlockerService : AccessibilityService() {
             }
             screenReceiverRegistered = false
         }
-        try {
-            // If Accessibility was turned off, stop the idle 30% watcher too.
-            // An active session keeps its service until the user ends it.
-            AutoStartController.sync(this)
-        } catch (_: Throwable) {
-            Diag.record(this, "watcher_sync_failed")
-        }
+        // Safe mode keeps the 30% watcher running without accessibility, so
+        // tearing the service down must not stop PowerService.
         Diag.record(this, "blocker_destroyed")
         super.onDestroy()
+    }
+
+    companion object {
+        /** Sent when Strict mode or the temporary prompt pause changes. */
+        const val ACTION_BLOCKER_STATE_CHANGED = "com.optimizer.action.BLOCKER_STATE_CHANGED"
     }
 }

@@ -16,6 +16,8 @@ import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.WritableMap
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.optimizer.blocker.AppCatalog
+import com.optimizer.blocker.BlockerService
+import com.optimizer.blocker.StrictModePolicy
 import com.optimizer.license.LicenseManager
 import com.optimizer.license.LicenseState
 import com.optimizer.power.AutoStartController
@@ -121,10 +123,8 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
                 )
                 return
             }
-            if (!AppCatalog.isAccessibilityEnabled(reactContext)) {
-                promise.reject("blocker_off", "Turn on the QuickRecharge blocker first")
-                return
-            }
+            // Safe mode is the default and needs no accessibility service;
+            // strict app blocking is optional.
 
             val reading = readBattery()
             if (reading == null) {
@@ -154,6 +154,7 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
             Store.addSample(reactContext, level, charging)
             PowerService.start(reactContext)
             Diag.record(reactContext, "session_started")
+            broadcastBlockerState()
             emit("optimizerStatus")
             promise.resolve(statusMap())
         } catch (t: Throwable) {
@@ -193,6 +194,7 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
                 PowerService.refresh(reactContext)
             }
             Diag.record(reactContext, "session_ended")
+            broadcastBlockerState()
             emit("optimizerStatus")
             promise.resolve(statusMap())
         } catch (t: Throwable) {
@@ -360,6 +362,47 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         }
     }
 
+    /** Turns optional strict app blocking on or off (safe mode is default). */
+    @ReactMethod
+    fun setStrictMode(enabled: Boolean, promise: Promise) {
+        try {
+            Store.setStrictModeEnabled(reactContext, enabled)
+            Diag.record(
+                reactContext,
+                if (enabled) "strict_mode_enabled" else "strict_mode_disabled",
+            )
+            broadcastBlockerState()
+            EventBus.emit("optimizerStatus")
+            promise.resolve(statusMap())
+        } catch (t: Throwable) {
+            Diag.record(reactContext, "strict_mode_failed")
+            promise.reject("strict_mode_failed", t.message, t)
+        }
+    }
+
+    /** Pause unused-app prompts for a number of minutes; 0 resumes now. */
+    @ReactMethod
+    fun pauseBlocker(minutes: Double, promise: Promise) {
+        try {
+            val safeMinutes = minutes.toInt().coerceIn(0, StrictModePolicy.MAX_PAUSE_MINUTES)
+            val until = StrictModePolicy.pauseUntil(
+                now = System.currentTimeMillis(),
+                minutes = safeMinutes,
+            )
+            Store.setBlockerPausedUntil(reactContext, until)
+            Diag.record(
+                reactContext,
+                if (until > 0L) "blocker_paused_manual" else "blocker_resumed_manual",
+            )
+            broadcastBlockerState()
+            EventBus.emit("optimizerStatus")
+            promise.resolve(statusMap())
+        } catch (t: Throwable) {
+            Diag.record(reactContext, "blocker_control_failed")
+            promise.reject("blocker_control_failed", t.message, t)
+        }
+    }
+
     /**
      * Deletes all data this app stores. Stops the watcher, restores the
      * user's display settings first, then wipes state, diagnostics and
@@ -371,7 +414,8 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         try {
             // Keep the watcher off even though the licence and accessibility
             // permission survive; the user re-arms it by starting a session
-            // or tapping Restart watcher.
+            // or tapping Restart watcher. Strict mode is wiped back to the
+            // safe default.
             Store.setWatcherPaused(reactContext, true)
             try {
                 PowerService.stop(reactContext)
@@ -387,6 +431,7 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
             Store.setWatcherPaused(reactContext, true)
             Diag.clear(reactContext)
             Diag.clearCrashes(reactContext)
+            broadcastBlockerState()
             EventBus.emit("optimizerStatus")
             promise.resolve(
                 Arguments.createMap().apply { putBoolean("ok", true) },
@@ -481,6 +526,18 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         )
         val launched = launch(direct) ||
             launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        promise.resolve(Arguments.createMap().apply { putBoolean("ok", launched) })
+    }
+
+    /**
+     * Android only allows the system UI to toggle Battery Saver for normal
+     * apps, so this opens the system screen instead of pretending to switch
+     * it silently.
+     */
+    @ReactMethod
+    fun openBatterySaverSettings(promise: Promise) {
+        val launched = launch(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)) ||
+            launch(Intent(Settings.ACTION_SETTINGS))
         promise.resolve(Arguments.createMap().apply { putBoolean("ok", launched) })
     }
 
@@ -598,6 +655,10 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         } else {
             null
         }
+        val accessibilityOn = AppCatalog.isAccessibilityEnabled(reactContext)
+        val strictModeEnabled = Store.isStrictModeEnabled(reactContext)
+        val pausedUntil = Store.blockerPausedUntil(reactContext)
+        val now = System.currentTimeMillis()
 
         val map = Arguments.createMap()
         map.putBoolean("active", session != null)
@@ -626,6 +687,11 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         map.putDouble("watcherLastTick", Store.watcherLastTick(reactContext).toDouble())
         map.putBoolean("watcherRunning", PowerService.isRunning)
         map.putBoolean("watcherPaused", Store.isWatcherPaused(reactContext))
+        map.putBoolean("strictModeEnabled", strictModeEnabled)
+        map.putBoolean("strictBlockingActive", strictModeEnabled && accessibilityOn)
+        map.putBoolean("blockerPaused", StrictModePolicy.isPaused(pausedUntil, now))
+        map.putDouble("blockerPausedUntil", pausedUntil.toDouble())
+        map.putBoolean("batterySaverOn", batterySaverOn())
         map.putInt("blockedCount", Store.blockedCount(reactContext))
         map.putInt("trimmedCount", Store.trimmedCount(reactContext))
         map.putMap(
@@ -643,13 +709,33 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         map.putMap(
             "permissions",
             Arguments.createMap().apply {
-                putBoolean("accessibility", AppCatalog.isAccessibilityEnabled(reactContext))
+                putBoolean("accessibility", accessibilityOn)
                 putBoolean("writeSettings", PowerController.canWrite(reactContext))
                 putBoolean("batteryOptimizationIgnored", batteryOptimizationIgnored())
                 putBoolean("notifications", notificationsEnabled())
             },
         )
         return map
+    }
+
+    private fun batterySaverOn(): Boolean {
+        return try {
+            val manager = reactContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            manager?.isPowerSaveMode ?: false
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun broadcastBlockerState() {
+        try {
+            reactContext.sendBroadcast(
+                Intent(BlockerService.ACTION_BLOCKER_STATE_CHANGED)
+                    .setPackage(reactContext.packageName),
+            )
+        } catch (_: Throwable) {
+            // Best-effort: the next status read still reflects the new state.
+        }
     }
 
     private fun readBattery(): Pair<Int, Boolean>? = BatteryReader.read(reactContext)

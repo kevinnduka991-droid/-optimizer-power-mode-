@@ -81,6 +81,17 @@
         </service>
 
         <service
+            android:name=".blocker.StrictBlockerTileService"
+            android:label="@string/quick_settings_tile_label"
+            android:icon="@drawable/ic_stat_power"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".power.PowerService"
             android:exported="false"
             android:foregroundServiceType="specialUse">

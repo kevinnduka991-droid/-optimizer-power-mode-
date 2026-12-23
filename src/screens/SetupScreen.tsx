@@ -1,11 +1,12 @@
 import React from 'react';
-import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {Alert, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {DotMatrix} from '../components/DotMatrix';
 import {Header, Pill} from '../components/Header';
 import {Panel} from '../components/Panel';
 import {PrimaryButton} from '../components/PrimaryButton';
 import {
   AUTO_START_LEVEL,
+  BLOCKER_PAUSE_MINUTES,
   RECENT_WINDOW_MINUTES,
   TARGET_MINUTES,
 } from '../config';
@@ -24,14 +25,17 @@ interface Props {
   onOpenPaywall: () => void;
   onOpenPrivacy: () => void;
   onOpenResilience: () => void;
+  onSetStrictMode: (enabled: boolean) => void;
+  onPauseBlocker: (minutes: number) => void;
+  onOpenBatterySaver: () => void;
 }
 
 const DOT_COUNT = 30;
 const DOT_MINUTES = Math.max(1, Math.ceil(TARGET_MINUTES / DOT_COUNT));
 const TARGET_LABEL = formatDuration(TARGET_MINUTES).replace(' 00m', '');
 
+/** Safe mode needs only these three permissions; accessibility is optional. */
 const PERMISSIONS = [
-  {key: 'accessibility' as const, title: 'App blocker'},
   {key: 'writeSettings' as const, title: 'Screen control'},
   {key: 'battery' as const, title: 'Stay awake'},
   {key: 'notifications' as const, title: 'Session status'},
@@ -54,6 +58,9 @@ export function SetupScreen({
   onOpenPaywall,
   onOpenPrivacy,
   onOpenResilience,
+  onSetStrictMode,
+  onPauseBlocker,
+  onOpenBatterySaver,
 }: Props) {
   const permissions = status?.permissions;
   const staleWatcher = watcherStale(status);
@@ -68,31 +75,52 @@ export function SetupScreen({
   );
   const done = PERMISSIONS.length - missing.length;
   const allAccess = missing.length === 0;
-  const canStart =
-    Boolean(permissions?.accessibility) &&
-    Boolean(license?.unlocked) &&
-    !starting;
+  const strictEnabled = Boolean(status?.strictModeEnabled);
+  const strictActive = Boolean(status?.strictBlockingActive);
+  const accessibilityOn = Boolean(permissions?.accessibility);
+  const blockerPaused = Boolean(status?.blockerPaused);
+  const batterySaverOn = Boolean(status?.batterySaverOn);
+  const canStart = Boolean(license?.unlocked) && !starting;
+
+  const confirmStrictOn = () => {
+    Alert.alert(
+      'Turn on strict app blocking?',
+      `Strict mode uses Android accessibility to watch app launches. While Power Mode is on, apps not used in the last ${RECENT_WINDOW_MINUTES} minutes show an Allow / Keep optimised prompt, and Keep optimised sends the app Home. It never reads screen content or keystrokes, but prompts can interrupt app switching and some app stores restrict accessibility apps. You can pause prompts for ${BLOCKER_PAUSE_MINUTES} minutes or turn strict mode off anytime.`,
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Turn on',
+          style: 'destructive',
+          onPress: () => onSetStrictMode(true),
+        },
+      ],
+    );
+  };
+
+  const strictLabel = strictActive
+    ? blockerPaused
+      ? 'PAUSED'
+      : 'ACTIVE'
+    : strictEnabled
+      ? 'NEEDS ACCESSIBILITY'
+      : 'OFF · SAFE DEFAULT';
 
   const autoStartTitle = status?.watcherPaused
     ? 'Watcher paused'
-    : !status?.permissions.accessibility
-      ? 'Blocker off — watcher stopped'
-      : status?.autoStartSuppressed
-        ? 'Auto-start paused'
-        : status?.charging && (status?.batteryLevel ?? 100) <= AUTO_START_LEVEL
-          ? 'Charging — waiting'
-          : status?.watcherRunning
-            ? 'Armed for 30%'
-            : 'Starting watcher…';
+    : status?.autoStartSuppressed
+      ? 'Auto-start paused'
+      : status?.charging && (status?.batteryLevel ?? 100) <= AUTO_START_LEVEL
+        ? 'Charging — waiting'
+        : status?.watcherRunning
+          ? 'Armed for 30%'
+          : 'Starting watcher…';
   const autoStartBody = status?.watcherPaused
     ? 'Your data was deleted. Start Power Mode manually or open Keep alive to restart the 30% watcher.'
-    : !status?.permissions.accessibility
-      ? 'Turn on the app blocker in guided setup so the 30% watcher can run.'
-      : status?.autoStartSuppressed
-        ? 'You ended Power Mode at or below 30%. Charge above 30% to re-arm auto-start, or start manually.'
-        : status?.charging
-          ? 'Auto-start waits until the charger is unplugged. Above 30% it stays armed for the drop to 30%.'
-          : 'Power Mode starts itself when the battery reaches 30% — never above. The ongoing notification keeps the watcher alive.';
+    : status?.autoStartSuppressed
+      ? 'You ended Power Mode at or below 30%. Charge above 30% to re-arm auto-start, or start manually.'
+      : status?.charging
+        ? 'Auto-start waits until the charger is unplugged. Above 30% it stays armed for the drop to 30%.'
+        : 'Power Mode starts itself when the battery reaches 30% — never above. The ongoing notification keeps the watcher alive in safe or strict mode.';
   const recentCount = status?.recentAppCount ?? 0;
 
   return (
@@ -112,15 +140,16 @@ export function SetupScreen({
           <Text style={{color: colors.lime}}>Only what you use.</Text>
         </Text>
         <Text style={styles.heroBody}>
-          Power Mode starts on its own at {AUTO_START_LEVEL}%. Apps you opened
-          or allowed in the last {RECENT_WINDOW_MINUTES} minutes open freely.
-          Anything else asks first — keep it optimised and it returns Home.
+          Power Mode starts on its own at {AUTO_START_LEVEL}%. Safe mode lowers
+          brightness, shortens timeout and trims unused cached apps without
+          accessibility. Strict app prompting is optional — apps unused for{' '}
+          {RECENT_WINDOW_MINUTES} minutes ask first when you turn it on.
         </Text>
       </View>
 
       <Panel
-        title="System access"
-        right={`${done} / 4 ON`}
+        title="Core setup"
+        right={`${done} / ${PERMISSIONS.length} ON`}
         accent={allAccess ? colors.lime : colors.orange}>
         {allAccess ? (
           <View style={styles.accessReady}>
@@ -128,10 +157,17 @@ export function SetupScreen({
               <Text style={styles.accessCheckText}>✓</Text>
             </View>
             <View style={styles.accessText}>
-              <Text style={styles.accessTitle}>Everything is on</Text>
+              <Text style={styles.accessTitle}>
+                {strictActive
+                  ? 'Strict mode is ready'
+                  : strictEnabled
+                    ? 'Core setup ready · strict needs accessibility'
+                    : 'Safe mode is ready'}
+              </Text>
               <Text style={styles.accessDetail}>
-                Blocker, screen control, background auto-start and notifications
-                are ready.
+                {strictEnabled && !accessibilityOn
+                  ? 'Screen control, background auto-start and notifications are ready. Turn on accessibility to finish strict mode, or turn strict mode off to stay in safe mode.'
+                  : 'Screen control, background auto-start and notifications are ready. Accessibility is not required for safe mode.'}
               </Text>
             </View>
           </View>
@@ -139,12 +175,12 @@ export function SetupScreen({
           <View>
             <Text style={styles.accessTitle}>
               {done === 0
-                ? 'Permissions are off.'
+                ? 'Core permissions are off.'
                 : 'Some access is still off.'}
             </Text>
             <Text style={styles.accessDetail}>
               {done === 0
-                ? 'Power Mode cannot watch apps or manage the battery until setup is complete.'
+                ? 'Power Mode can still start, but it needs core access to dim the screen, auto-start at 30% and keep running.'
                 : `Missing: ${joinTitles(missing)}.`}
             </Text>
             <PrimaryButton
@@ -156,6 +192,96 @@ export function SetupScreen({
             />
           </View>
         )}
+      </Panel>
+
+      <Panel
+        title="Strict app blocking"
+        right={strictLabel}
+        accent={strictActive ? colors.orange : colors.lime}>
+        <Text style={styles.modeBody}>
+          {strictActive
+            ? `Strict mode is active${blockerPaused ? ' with prompts paused' : ''}. Apps opened or allowed in the last ${RECENT_WINDOW_MINUTES} minutes open freely; unused apps ask Allow / Keep optimised.`
+            : strictEnabled && !accessibilityOn
+              ? 'Strict mode is saved but Android accessibility is off, so app launches are not prompted yet. Turn it on to finish strict setup, or turn strict mode off.'
+              : `Safe mode is the default and never interrupts app launches. Turn on strict mode only if you want the accessibility Allow / Keep prompt for apps unused for ${RECENT_WINDOW_MINUTES} minutes.`}
+        </Text>
+        {strictActive ? (
+          <View style={styles.modeActions}>
+            <PrimaryButton
+              label={blockerPaused ? 'Resume prompts' : `Pause prompts ${BLOCKER_PAUSE_MINUTES}m`}
+              variant="dark"
+              small
+              onPress={() => onPauseBlocker(blockerPaused ? 0 : BLOCKER_PAUSE_MINUTES)}
+              style={{flex: 1}}
+            />
+            <PrimaryButton
+              label="Turn off strict mode"
+              variant="ghost"
+              small
+              onPress={() => onSetStrictMode(false)}
+              style={{flex: 1}}
+            />
+          </View>
+        ) : strictEnabled ? (
+          <View style={styles.modeActions}>
+            <PrimaryButton
+              label="Finish strict setup"
+              variant="orange"
+              small
+              onPress={onOpenGuide}
+              style={{flex: 1}}
+            />
+            <PrimaryButton
+              label="Turn off strict mode"
+              variant="dark"
+              small
+              onPress={() => onSetStrictMode(false)}
+              style={{flex: 1}}
+            />
+          </View>
+        ) : (
+          <View style={styles.modeActions}>
+            <PrimaryButton
+              label="Turn on strict mode…"
+              variant="dark"
+              small
+              onPress={confirmStrictOn}
+              style={{flex: 1}}
+            />
+          </View>
+        )}
+        {strictActive ? (
+          <Text style={styles.modeNote}>
+            Pause prompts for {BLOCKER_PAUSE_MINUTES} minutes from the session
+            notification or the Quick Settings tile too.
+          </Text>
+        ) : (
+          <Text style={styles.modeNote}>
+            Strict mode can interrupt app switching and some app stores restrict
+            accessibility apps. It never reads screen content or keystrokes.
+          </Text>
+        )}
+      </Panel>
+
+      <Panel
+        title="System Battery Saver"
+        right={batterySaverOn ? 'ON' : 'OFF'}
+        accent={batterySaverOn ? colors.lime : colors.orange}>
+        <Text style={styles.modeBody}>
+          Android does not let a normal app switch system Battery Saver silently.
+          QuickRecharge shows its state; open the system toggle and turn it on
+          yourself for extra savings during a long outage, then off again when
+          charging is easy.
+        </Text>
+        <View style={styles.modeActions}>
+          <PrimaryButton
+            label="Open Battery Saver settings"
+            variant="dark"
+            small
+            onPress={onOpenBatterySaver}
+            style={{flex: 1}}
+          />
+        </View>
       </Panel>
 
       <Panel title="The plan" right="NO ALLOW LIST">
@@ -225,28 +351,58 @@ export function SetupScreen({
         ) : null}
       </Panel>
 
-      <Panel title="How apps are governed" right="AUTOMATIC">
-        <Rule
-          number="01"
-          title="Recent apps open freely"
-          body={`Apps opened or allowed in the last ${RECENT_WINDOW_MINUTES} minutes are treated as in use. Opening one again refreshes its window.`}
-        />
-        <Rule
-          number="02"
-          title="Unused apps ask first"
-          body="Any other launch shows an Allow / Keep optimised window. Allow opens it for 30 minutes; Keep optimised sends it Home."
-        />
-        <Rule
-          number="03"
-          title="Unused apps are trimmed"
-          body="When power control trims background processes, only recent apps and always-allowed system apps are kept."
-        />
-        <Rule
-          number="04"
-          title="Essentials never block"
-          body="Calls, messages, the keyboard, Settings, the launcher and system dialogs always work."
-          last
-        />
+      <Panel
+        title="How apps are governed"
+        right={strictActive ? 'STRICT' : 'SAFE MODE'}>
+        {strictActive ? (
+          <View>
+            <Rule
+              number="01"
+              title="Recent apps open freely"
+              body={`Apps opened or allowed in the last ${RECENT_WINDOW_MINUTES} minutes are treated as in use. Opening one again refreshes its window.`}
+            />
+            <Rule
+              number="02"
+              title="Unused apps ask first"
+              body={`Any other launch shows an Allow / Keep optimised window. Allow opens it for ${RECENT_WINDOW_MINUTES} minutes; Keep optimised sends it Home.${blockerPaused ? ' Prompts are currently paused.' : ''}`}
+            />
+            <Rule
+              number="03"
+              title="Unused apps are trimmed"
+              body="When power control trims background processes, only recent apps and always-allowed system apps are kept."
+            />
+            <Rule
+              number="04"
+              title="Essentials never block"
+              body="Calls, messages, the keyboard, Settings, the launcher and system dialogs always work."
+              last
+            />
+          </View>
+        ) : (
+          <View>
+            <Rule
+              number="01"
+              title="Apps open freely"
+              body="Safe mode never intercepts launches. If Android accessibility is off, recent-use timestamps are not collected; cloud telemetry keeps counts only."
+            />
+            <Rule
+              number="02"
+              title="Strict prompting is optional"
+              body={`If you turn on strict mode and grant accessibility, apps unused for ${RECENT_WINDOW_MINUTES} minutes show an Allow / Keep optimised prompt until paused or turned off.`}
+            />
+            <Rule
+              number="03"
+              title="Unused apps are trimmed"
+              body="When power control trims background processes, only recent apps and always-allowed system apps are kept."
+            />
+            <Rule
+              number="04"
+              title="Calls and system UI always work"
+              body="No app launch is blocked in safe mode. Calls, messages, the keyboard, Settings, the launcher and system dialogs always work."
+              last
+            />
+          </View>
+        )}
       </Panel>
 
       <View style={styles.startBlock}>
@@ -256,11 +412,7 @@ export function SetupScreen({
           disabled={!canStart}
           loading={starting}
         />
-        {!permissions?.accessibility ? (
-          <Text style={[styles.startHint, styles.startHintWarn]}>
-            Turn on the app blocker in guided setup before starting.
-          </Text>
-        ) : !license?.unlocked ? (
+        {!license?.unlocked ? (
           <Text style={[styles.startHint, styles.startHintWarn]}>
             Unlock QuickRecharge with a one-time purchase before starting.
           </Text>
@@ -272,12 +424,13 @@ export function SetupScreen({
         ) : !allAccess ? (
           <Text style={[styles.startHint, styles.startHintWarn]}>
             Limited mode: {joinTitles(missing).toLowerCase()}{' '}
-            {missing.length === 1 ? 'is' : 'are'} off.
+            {missing.length === 1 ? 'is' : 'are'} off. Accessibility is not
+            required for safe mode.
           </Text>
         ) : (
           <Text style={styles.startHint}>
             Auto-starts at {AUTO_START_LEVEL}%. Manual start is available
-            anytime.
+            anytime in {strictActive ? 'strict' : 'safe'} mode.
           </Text>
         )}
       </View>
@@ -542,6 +695,24 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     color: colors.muted,
     marginTop: 2,
+  },
+  modeBody: {
+    ...type.small,
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.textSoft,
+  },
+  modeActions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 14,
+  },
+  modeNote: {
+    ...type.small,
+    fontSize: 10.5,
+    lineHeight: 15,
+    color: colors.muted,
+    marginTop: 10,
   },
   startBlock: {
     paddingHorizontal: 20,

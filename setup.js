@@ -59,6 +59,7 @@ function parseArgs(argv) {
     skipInstall: false,
     skipBuild: false,
     skipAdb: false,
+    strictAccessibility: false,
     metro: true,
     device: null,
     help: false,
@@ -96,6 +97,9 @@ function parseArgs(argv) {
       case '--no-metro':
         out.metro = false;
         break;
+      case '--strict-accessibility':
+        out.strictAccessibility = true;
+        break;
       case '--help':
       case '-h':
         out.help = true;
@@ -121,6 +125,7 @@ Options
   --skip-build            Do not build or install the APK
   --skip-adb              Do not touch the connected phone
   --no-metro              Do not start the Metro bundler
+  --strict-accessibility  Also enable optional strict app blocking over adb
   -h, --help              This text
 
 Environment variables SUPABASE_URL and SUPABASE_ANON_KEY work too.
@@ -339,7 +344,7 @@ function currentAccessibility(sdk, serial) {
   return value === 'null' ? '' : value;
 }
 
-function configurePhone(sdk, serial) {
+function configurePhone(sdk, serial, strictAccessibility = false) {
   const prefix = serial ? ['-s', serial] : [];
   const shell = args => adb(sdk, [...prefix, 'shell', ...args], true);
 
@@ -390,6 +395,15 @@ function configurePhone(sdk, serial) {
     warn(
       'Could not grant "modify system settings" over adb. Use the in-app Fix button.',
     );
+  }
+
+  // Safe mode is the default and needs no accessibility service. Only touch
+  // Android Accessibility when the developer explicitly opts into strict mode.
+  if (!strictAccessibility) {
+    note(
+      'Safe mode needs no accessibility. Skipped enabling the app blocker; pass --strict-accessibility to enable optional strict app blocking over adb.',
+    );
+    return;
   }
 
   // Never replace other accessibility services the user relies on.
@@ -667,11 +681,11 @@ async function main() {
   // 6. Phone configuration --------------------------------------------------
   if (!args.skipAdb && devices.length === 1) {
     step('Phone');
-    configurePhone(sdk, devices[0]);
+    configurePhone(sdk, devices[0], args.strictAccessibility);
   } else if (!args.skipAdb && devices.length > 1 && args.device) {
     step('Phone');
     if (devices.includes(args.device)) {
-      configurePhone(sdk, args.device);
+      configurePhone(sdk, args.device, args.strictAccessibility);
     } else {
       warn(`Phone ${args.device} is not attached.`);
     }
@@ -698,10 +712,11 @@ async function main() {
 ${paint(c.lime, '  Ready.')}
 
   ${paint(c.bold, 'Next:')} open the QuickRecharge app on the phone.
-  1. Turn on the app blocker (Accessibility).
-  2. Allow screen control, background running and notifications.
-  3. Open QuickRecharge once so the 30% watcher starts. Power Mode then starts
+  1. Allow screen control, background running and notifications (safe mode).
+  2. Open QuickRecharge once so the 30% watcher starts. Power Mode then starts
      itself at 30%; there is no app list to pick.
+  3. Optional advanced: turn on Strict app blocking in the app and enable
+     Android accessibility only if you want Allow / Keep prompts.
 
   ${paint(c.dim, 'Debug builds bypass the licence gate for testing. Release builds stay locked until a payment provider is connected.')}
   ${paint(c.dim, 'Then follow optimizer-test-plan.xlsx.')}

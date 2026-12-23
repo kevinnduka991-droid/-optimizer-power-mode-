@@ -36,7 +36,7 @@ export function PrivacyScreen({
   const confirmDelete = () => {
     Alert.alert(
       'Delete my data?',
-      'This stops Power Mode, restores your brightness and timeout, then removes stored timestamps, sessions, battery samples, diagnostics, crash records and local sync state. Your purchase entitlement is kept. This cannot be undone.',
+      'This stops Power Mode, restores your brightness and timeout, resets strict app blocking to safe mode, then removes stored timestamps, sessions, battery samples, diagnostics, crash records and local sync state. Your purchase entitlement is kept. This cannot be undone.',
       [
         {text: 'Cancel', style: 'cancel'},
         {
@@ -68,8 +68,9 @@ export function PrivacyScreen({
           ads.
         </Text>
         <Text style={styles.leadBody}>
-          Power Mode only needs to know when an app came to the front, the
-          battery level and whether the session is running. Everything below
+          Safe mode only needs the battery level and whether the session is
+          running. Watching app launches is optional strict mode and only
+          happens if you turn it on and grant accessibility. Everything below
           is written in plain words.
         </Text>
       </View>
@@ -78,7 +79,7 @@ export function PrivacyScreen({
         <Fact
           label="Recent-use timestamps"
           value={`${status?.recentAppCount ?? 0} app${status?.recentAppCount === 1 ? '' : 's'} in the last 30 min`}
-          body="Package names stay inside this app's private storage, kept for 7 days and capped at 300 entries. They are never logged or uploaded."
+          body="Recorded locally only while Android accessibility is enabled for optional strict mode; safe mode stores none. Package names stay inside this app's private storage, kept for 7 days and capped at 300 entries. They are never logged or uploaded."
         />
         <Fact
           label="Session and battery readings"
@@ -147,10 +148,10 @@ export function PrivacyScreen({
       <Panel title="Delete my data" accent={colors.orange}>
         <Text style={styles.bodyText}>
           Ends any running session, restores your own brightness and screen
-          timeout, then erases the recent-use timestamps, battery samples,
-          diagnostics, crash records and local sync queue. The watcher stays
-          paused until you start Power Mode or tap Restart watcher, and your
-          purchase entitlement is kept.
+          timeout, resets strict app blocking to safe mode, then erases the
+          recent-use timestamps, battery samples, diagnostics, crash records
+          and local sync queue. The watcher stays paused until you start Power
+          Mode or tap Restart watcher, and your purchase entitlement is kept.
         </Text>
         <PrimaryButton
           label={deleting ? 'Deleting…' : 'Delete my data'}

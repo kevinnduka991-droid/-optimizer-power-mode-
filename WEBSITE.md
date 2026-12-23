@@ -102,8 +102,9 @@ is enough. Keep navigation short: **How it works · Privacy · Help · Download*
 
 **Subhead:**
 > QuickRecharge's Power Mode keeps the phone alive without turning it into a brick.
-> Apps you use stay available. Unused apps ask first. Automatic power control
-> dims the screen and trims background work when the battery needs it.
+> Safe mode works with no accessibility service: automatic power control dims
+> the screen and trims background work when the battery needs it. Optional
+> strict mode adds a prompt before apps unused for 30 minutes open.
 
 **Primary CTA:** Google Play badge/button — `Get it on Google Play`
 **Under CTA:** `Android 8.0+ · One-time purchase · No ads, no accounts`
@@ -127,10 +128,13 @@ Three cards with icons/screenshots:
    > Open an app and it stays free for the next 30 minutes. Opening it again
    > refreshes the window. No allow list and no six-app cap — Power Mode governs
    > every launchable app on the phone.
-2. **Unused apps ask first**
-   > Any other app shows a full-screen Allow for 30 min / Keep optimised prompt.
-   > Allow opens it; Keep optimised sends it Home. Calls, messages, the
-   > keyboard, Settings, the home screen and system dialogs always stay usable.
+2. **Safe mode first, strict prompts optional**
+   > Safe mode is the default and needs no accessibility: screen control,
+   > 30% auto-start and cached-app trimming work on their own. If you turn on
+   > optional strict mode and grant accessibility, an app unused for 30 minutes
+   > shows a full-screen Allow for 30 min / Keep optimised prompt; prompts can be
+   > paused for 30 minutes. Calls, messages, the keyboard, Settings, the home
+   > screen and system dialogs always stay usable.
 3. **Starts itself at 30%**
    > Set it up once. When the battery reaches exactly 30%, unplugged, Power Mode
    > starts on its own. Above 30% it never starts. While charging it waits.
@@ -163,9 +167,10 @@ Four short proof points:
 - **Counts only, never app names.** Diagnostics and optional cloud sync carry
   event names, battery levels and counts. The recent-use list stays inside the
   app's private storage on the phone.
-- **No screen reading.** The Accessibility service is configured not to
-  retrieve window content. It only checks which app came to the front and shows
-  the Allow / Keep prompt when Power Mode is active.
+- **Safe by default, accessibility optional.** Safe mode requires no Android
+  accessibility service. Only if you turn on optional strict app blocking is the
+  service used, configured not to retrieve window content, to check which app
+  came to the front and show the Allow / Keep prompt when Power Mode is active.
 - **Delete my data.** One button stops Power Mode, restores your display
   settings, deletes stored data and pauses the watcher. Purchase entitlement is
   kept because it is proof of payment, not personal data.
@@ -193,9 +198,13 @@ generic. Never turn an 18-minute partial run into a headline claim.
 
 ### 3.7 Section — "Works where Android lets it"
 
-> Power Mode uses an Accessibility service, screen-control permission, a
-> foreground notification and Android's battery exemption. Some phone makers
-> add aggressive battery managers that stop background services. The app
+> Power Mode's safe mode uses screen-control permission, a foreground
+> notification and Android's battery exemption; it needs no accessibility
+> service. Optional strict app blocking adds Android accessibility with a
+> warning and can be paused for 30 minutes from the notification, Quick Settings
+> tile or app. Android does not let a normal app toggle system Battery Saver, so
+> QuickRecharge shows its state and opens the system settings screen. Some phone
+> makers add aggressive battery managers that stop background services. The app
 > includes a per-brand Keep it alive guide and a watcher health check with a
 > Restart watcher button for Itel/Tecno/Infinix, Xiaomi/Redmi/POCO, Samsung,
 > Oppo/Realme/OnePlus, Vivo/iQOO, Huawei/Honor and stock Android.
@@ -227,8 +236,10 @@ listing is live. A `Get it on Google Play` placeholder plus this note is enough.
   No. The dialer, SMS, keyboard, Settings, home screen, system dialogs and
   permission prompts are always allowed.
 - **Do I need to choose which apps to protect?**
-  No. There is no allow list and no six-app cap. Power Mode looks at what you
-  opened in the last 30 minutes; anything else asks first.
+  No. There is no allow list and no six-app cap. Safe mode does not intercept
+  app launches at all. Optional strict mode looks at what you opened in the last
+  30 minutes; anything else asks first, and strict mode can be turned off or
+  paused for 30 minutes anytime.
 - **What does the app store about me?**
   Counts and event names only — never app names, screen content, keystrokes or
   locations. No accounts, no ads, no third-party analytics. The privacy policy
@@ -274,10 +285,13 @@ The final app name is **QuickRecharge**; the package id `com.optimizer` is still
 > into a brick.**
 >
 > **Every app. Only what you use.**
-> There is no allow list and no six-app cap. Apps you opened or allowed in the
-> last 30 minutes open freely. Anything else shows a simple Allow for 30 min /
-> Keep optimised prompt first. Calls, messages, the keyboard, Settings, the home
-> screen and system dialogs always stay usable.
+> There is no allow list and no six-app cap. Safe mode works with no
+> accessibility service: screen control, 30% auto-start and cached-app trimming
+> run on their own, and apps open freely. Optional strict mode adds Android
+> accessibility and a simple Allow for 30 min / Keep optimised prompt for apps
+> not used in the last 30 minutes; prompts can be paused for 30 minutes anytime.
+> Calls, messages, the keyboard, Settings, the home screen and system dialogs
+> always stay usable.
 >
 > **Starts itself at 30%**
 > Set it up once. When the battery reaches 30% (unplugged), Power Mode starts on
@@ -302,12 +316,15 @@ The final app name is **QuickRecharge**; the package id `com.optimizer` is still
 > signal and usage.
 >
 > **Permissions explained**
-> Accessibility service: checks which app came to the front and shows the
-> Allow / Keep optimised prompt; reads no screen content. Modify system
-> settings: changes and restores brightness and screen timeout. Battery
-> optimisation exemption and notifications: keep the 30% watcher and active
-> session running. Internet: optional counts-only sync when a project is
-> configured; the app works offline.
+> Safe mode needs no accessibility service. Modify system settings: changes and
+> restores brightness and screen timeout. Battery optimisation exemption and
+> notifications: keep the 30% watcher and active session running. Optional
+> strict app blocking only: Accessibility service checks which app came to the
+> front and shows the Allow / Keep optimised prompt; it reads no screen content
+> or keystrokes and can be paused 30 minutes at a time. System Battery Saver is
+> only read and opened in Android settings, never toggled silently. Internet:
+> optional counts-only sync when a project is configured; the app works
+> offline.
 >
 > **Android 8.0 and newer. One-time purchase. No subscription.**
 
@@ -325,14 +342,17 @@ The final app name is **QuickRecharge**; the package id `com.optimizer` is still
 
 **Accessibility declaration (plain summary to prepare with demo video):**
 
-> QuickRecharge uses an Accessibility service solely to detect when a launchable app
-> comes to the foreground during an active Power Mode session and to show a
-> full-screen Allow for 30 min / Keep optimised window over apps not opened in
-> the last 30 minutes. It is configured with `canRetrieveWindowContent=false`
-> and does not read screen text, keystrokes, passwords or content. Choosing
-> Allow opens the app and records a 30-minute window; Keep optimised returns
-> Home. Calls, messages, keyboard, Settings, the launcher and system dialogs are
-> never intercepted.
+> QuickRecharge's safe mode never requires or uses Accessibility. Only if the
+> user explicitly turns on optional Strict app blocking does QuickRecharge use
+> Android's Accessibility service to detect when a launchable app comes to the
+> foreground during an active Power Mode session and to show a full-screen
+> Allow for 30 min / Keep optimised window over apps not opened in the last 30
+> minutes. It is configured with `canRetrieveWindowContent=false` and does not
+> read screen text, keystrokes, passwords or content. Choosing Allow opens the
+> app and records a 30-minute window; Keep optimised returns Home. Users can
+> turn strict mode off or pause prompts for 30 minutes from the notification,
+> Quick Settings tile or app. Calls, messages, keyboard, Settings, the launcher
+> and system dialogs are never intercepted.
 
 ---
 

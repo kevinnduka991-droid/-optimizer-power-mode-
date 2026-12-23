@@ -2,6 +2,7 @@ package com.optimizer
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.optimizer.blocker.StrictModePolicy
 import com.optimizer.power.SessionClock
 import com.optimizer.power.UsagePolicy
 import org.json.JSONArray
@@ -54,6 +55,8 @@ object Store {
     private const val KEY_AUTO_SUPPRESSED = "auto_start_suppressed"
     private const val KEY_WATCHER_TICK = "watcher_last_tick"
     private const val KEY_WATCHER_PAUSED = "watcher_paused"
+    private const val KEY_STRICT_MODE = "strict_mode_enabled"
+    private const val KEY_BLOCKER_PAUSED_UNTIL = "blocker_paused_until"
     private const val KEY_LICENSE = "license_entitlement"
     private const val KEY_CRASH_OPT_IN = "crash_reports_opt_in"
     private const val MAX_SAMPLES = 500
@@ -104,6 +107,7 @@ object Store {
                 .putBoolean(KEY_CHARGED_DURING, charging)
                 .putInt(KEY_BLOCKED, 0)
                 .putInt(KEY_TRIMMED, 0)
+                .putLong(KEY_BLOCKER_PAUSED_UNTIL, 0L)
                 .remove(KEY_SAMPLES)
                 .apply()
         }
@@ -117,6 +121,7 @@ object Store {
                 .remove(KEY_CLOCK_AT)
                 .remove(KEY_CLOCK_CHARGING)
                 .remove(KEY_CHARGED_DURING)
+                .putLong(KEY_BLOCKER_PAUSED_UNTIL, 0L)
                 .apply()
         }
     }
@@ -312,6 +317,36 @@ object Store {
             prefs(context).edit().putBoolean(KEY_WATCHER_PAUSED, paused).apply()
         }
     }
+
+    // ------------------------------------------------ optional strict mode
+    /** Safe mode is the default: false means app launches are never intercepted. */
+    fun isStrictModeEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_STRICT_MODE, false)
+
+    fun setStrictModeEnabled(context: Context, enabled: Boolean) {
+        synchronized(lock) {
+            val editor = prefs(context).edit().putBoolean(KEY_STRICT_MODE, enabled)
+            if (!enabled) {
+                editor.putLong(KEY_BLOCKER_PAUSED_UNTIL, 0L)
+            }
+            editor.apply()
+        }
+    }
+
+    fun blockerPausedUntil(context: Context): Long =
+        prefs(context).getLong(KEY_BLOCKER_PAUSED_UNTIL, 0L)
+
+    fun setBlockerPausedUntil(context: Context, until: Long) {
+        synchronized(lock) {
+            prefs(context)
+                .edit()
+                .putLong(KEY_BLOCKER_PAUSED_UNTIL, until.coerceAtLeast(0L))
+                .apply()
+        }
+    }
+
+    fun isBlockerPaused(context: Context, now: Long = System.currentTimeMillis()): Boolean =
+        StrictModePolicy.isPaused(blockerPausedUntil(context), now)
 
     // --------------------------------------------------------- crash opt-in
     fun crashReportsOptIn(context: Context): Boolean =

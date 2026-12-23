@@ -26,11 +26,14 @@ interface OptimizerNativeModule {
   openAccessibilitySettings(): Promise<{ok: boolean}>;
   openWriteSettings(): Promise<{ok: boolean}>;
   openBatteryOptimizationSettings(): Promise<{ok: boolean}>;
+  openBatterySaverSettings(): Promise<{ok: boolean}>;
   openAppInfo(): Promise<{ok: boolean}>;
   openNotificationSettings(): Promise<{ok: boolean}>;
   requestNotificationPermission(): Promise<{ok: boolean}>;
   refreshNotificationsSetting(): Promise<{ok: boolean}>;
   restartWatcher(): Promise<OptimizerStatus>;
+  setStrictMode(enabled: boolean): Promise<OptimizerStatus>;
+  pauseBlocker(minutes: number): Promise<OptimizerStatus>;
   deleteMyData(): Promise<{ok: boolean}>;
   getCrashes(): Promise<CrashRecord[]>;
   clearCrashes(): Promise<{ok: boolean}>;
@@ -82,6 +85,11 @@ function normaliseStatus(raw: Partial<OptimizerStatus>): OptimizerStatus {
     watcherRunning: raw.watcherRunning ?? false,
     watcherPaused: raw.watcherPaused ?? false,
     watcherLastTick: Math.max(0, Number(raw.watcherLastTick) || 0),
+    strictModeEnabled: Boolean(raw.strictModeEnabled),
+    strictBlockingActive: Boolean(raw.strictBlockingActive),
+    blockerPaused: Boolean(raw.blockerPaused),
+    blockerPausedUntil: Math.max(0, Number(raw.blockerPausedUntil) || 0),
+    batterySaverOn: Boolean(raw.batterySaverOn),
     crashReportsOptIn: Boolean(raw.crashReportsOptIn),
     blockedCount: raw.blockedCount ?? 0,
     trimmedCount: raw.trimmedCount ?? 0,
@@ -192,6 +200,10 @@ export const Optimizer = {
     await requireNative().openBatteryOptimizationSettings();
   },
 
+  async openBatterySaverSettings(): Promise<void> {
+    await requireNative().openBatterySaverSettings();
+  },
+
   async openAppInfo(): Promise<void> {
     await requireNative().openAppInfo();
   },
@@ -210,6 +222,16 @@ export const Optimizer = {
 
   async restartWatcher(): Promise<OptimizerStatus> {
     return normaliseStatus(await requireNative().restartWatcher());
+  },
+
+  async setStrictMode(enabled: boolean): Promise<OptimizerStatus> {
+    return normaliseStatus(await requireNative().setStrictMode(Boolean(enabled)));
+  },
+
+  async pauseBlocker(minutes: number): Promise<OptimizerStatus> {
+    return normaliseStatus(
+      await requireNative().pauseBlocker(Math.max(0, Math.round(minutes))),
+    );
   },
 
   async deleteMyData(): Promise<boolean> {

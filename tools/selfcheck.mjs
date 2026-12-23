@@ -97,6 +97,9 @@ heading('Project files');
   ['Blocker service', `${JAVA}/blocker/BlockerService.kt`],
   ['Prompt gate', `${JAVA}/blocker/PromptGate.kt`],
   ['Prompt gate tests', `${TEST}/blocker/PromptGateTest.kt`],
+  ['Strict mode policy', `${JAVA}/blocker/StrictModePolicy.kt`],
+  ['Strict mode policy tests', `${TEST}/blocker/StrictModePolicyTest.kt`],
+  ['Strict blocker tile', `${JAVA}/blocker/StrictBlockerTileService.kt`],
   ['App catalog', `${JAVA}/blocker/AppCatalog.kt`],
   ['Power service', `${JAVA}/power/PowerService.kt`],
   ['Auto-start controller', `${JAVA}/power/AutoStartController.kt`],
@@ -235,6 +238,11 @@ check('Status payload carries the v8 auto-start, recent and licence fields', () 
     'autoStartLevel',
     'autoStartSuppressed',
     'watcherRunning',
+    'strictModeEnabled',
+    'strictBlockingActive',
+    'blockerPaused',
+    'blockerPausedUntil',
+    'batterySaverOn',
   ];
   const missingKotlin = fields.filter(name => !status.includes(`"${name}"`));
   const missingJs = fields.filter(name => !bridge.includes(name));
@@ -669,18 +677,104 @@ check('Standalone drain logger can run matched 10-hour A/B tests', () => {
   return {ok, detail: 'A or B label, 10 h default, 5% floor, fixed 10 s CSV, resume-safe'};
 });
 
-check('Kotlin unit tests cover the 30% rule, recent window and settings caps', () => {
+check('Kotlin unit tests cover the 30% rule, recent window, strict mode and settings caps', () => {
   const policyTests = read(`${TEST}/power/PowerPolicyTest.kt`);
   const autoTests = read(`${TEST}/power/AutoStartPolicyTest.kt`);
   const batteryTests = read(`${TEST}/power/BatteryChargingTest.kt`);
   const clockTests = read(`${TEST}/power/SessionClockTest.kt`);
+  const strictTests = read(`${TEST}/blocker/StrictModePolicyTest.kt`);
   const policyCount = (policyTests.match(/@Test/g) || []).length;
   const autoCount = (autoTests.match(/@Test/g) || []).length;
   const batteryCount = (batteryTests.match(/@Test/g) || []).length;
   const clockCount = (clockTests.match(/@Test/g) || []).length;
+  const strictCount = (strictTests.match(/@Test/g) || []).length;
   return {
-    ok: policyCount >= 14 && autoCount >= 12 && batteryCount >= 5 && clockCount >= 6,
-    detail: `${policyCount} policy + ${autoCount} auto-start + ${batteryCount} charging + ${clockCount} clock tests`,
+    ok:
+      policyCount >= 14 &&
+      autoCount >= 12 &&
+      batteryCount >= 5 &&
+      clockCount >= 6 &&
+      strictCount >= 7,
+    detail: `${policyCount} policy + ${autoCount} auto-start + ${batteryCount} charging + ${clockCount} clock + ${strictCount} strict tests`,
+  };
+});
+
+check('Strict app blocking is optional and safe mode is the default', () => {
+  const store = read(`${JAVA}/Store.kt`);
+  const policy = read(`${JAVA}/blocker/StrictModePolicy.kt`);
+  const blocker = read(`${JAVA}/blocker/BlockerService.kt`);
+  const controller = read(`${JAVA}/power/AutoStartController.kt`);
+  const module = read(`${JAVA}/OptimizerModule.kt`);
+  const service = read(`${JAVA}/power/PowerService.kt`);
+  const tile = read(`${JAVA}/blocker/StrictBlockerTileService.kt`);
+  const manifest = read('android/app/src/main/AndroidManifest.xml');
+  const strings = read('android/app/src/main/res/values/strings.xml');
+  const guide = read('src/screens/SetupGuide.tsx');
+  const setup = read('src/screens/SetupScreen.tsx');
+  const hook = read('src/useOptimizer.ts');
+  const active = read('src/screens/ActiveScreen.tsx');
+  const diagnostics = read('src/screens/DiagnosticsScreen.tsx');
+  const health = read('src/health.ts');
+  const startBlock = module.slice(
+    module.indexOf('fun startSession('),
+    module.indexOf('fun endSession('),
+  );
+  const shouldRun = controller.slice(
+    controller.indexOf('fun shouldRun('),
+    controller.indexOf('fun sync('),
+  );
+  const ok =
+    store.includes('getBoolean(KEY_STRICT_MODE, false)') &&
+    store.includes('fun setStrictModeEnabled(') &&
+    store.includes('fun setBlockerPausedUntil(') &&
+    policy.includes('fun shouldGovern(') &&
+    policy.includes('DEFAULT_PAUSE_MINUTES = 30') &&
+    blocker.includes('strictEnabled = Store.isStrictModeEnabled(this)') &&
+    blocker.includes('StrictModePolicy.shouldGovern(') &&
+    blocker.includes('Store.noteAppUsed(this, packageName, now)') &&
+    !shouldRun.includes('isAccessibilityEnabled') &&
+    !startBlock.includes('blocker_off') &&
+    !startBlock.includes('isAccessibilityEnabled') &&
+    module.includes('fun setStrictMode(') &&
+    module.includes('fun pauseBlocker(') &&
+    module.includes('fun openBatterySaverSettings(') &&
+    module.includes('"strictBlockingActive"') &&
+    module.includes('"blockerPaused"') &&
+    module.includes('"batterySaverOn"') &&
+    service.includes('ACTION_PAUSE_BLOCKER') &&
+    service.includes('ACTION_RESUME_BLOCKER') &&
+    service.includes('addBlockerAction(') &&
+    service.includes('pausedSuffix()') &&
+    tile.includes('TileService') &&
+    tile.includes('StrictModePolicy.pauseUntil') &&
+    manifest.includes('.blocker.StrictBlockerTileService') &&
+    manifest.includes('android.service.quicksettings.action.QS_TILE') &&
+    strings.includes('Optional strict app blocking') &&
+    strings.includes('Safe mode works without this service') &&
+    guide.includes("key: 'writeSettings'") &&
+    !guide.includes("key: 'accessibility',\n    field: 'accessibility'") &&
+    guide.includes('ADVANCED · OPTIONAL') &&
+    guide.includes('Turn on strict mode…') &&
+    guide.includes('Android Battery Saver') &&
+    guide.includes('does not let a normal app switch system Battery Saver') &&
+    read('setup.js').includes("case '--strict-accessibility'") &&
+    read('setup.js').includes('if (!strictAccessibility)') &&
+    setup.includes('OFF · SAFE DEFAULT') &&
+    setup.includes('Safe mode is the default') &&
+    setup.includes('Open Battery Saver settings') &&
+    setup.includes('onSetStrictMode(false)') &&
+    hook.includes('corePermissionsOn') &&
+    !hook.includes('permissions.accessibility &&') &&
+    active.includes('Safe mode is active') &&
+    active.includes('Strict prompts are paused') &&
+    active.includes('Pause prompts') &&
+    diagnostics.includes('OFF · SAFE MODE') &&
+    diagnostics.includes('System Battery Saver') &&
+    health.includes('strict_mode_enabled') &&
+    health.includes('blocker_paused_tile');
+  return {
+    ok,
+    detail: 'safe default needs no accessibility; strict mode warns, pauses 30m and can be turned off',
   };
 });
 

@@ -101,8 +101,8 @@ export function PaywallScreen({
           <View style={styles.noticeBox}>
             <Text style={styles.noticeTitle}>Developer build</Text>
             <Text style={styles.noticeBody}>
-              Debug builds bypass the licence gate so the blocker and auto-start
-              can be tested. Release builds stay locked until a real payment
+              Debug builds bypass the licence gate so power control, prompts and
+              auto-start can be tested. Release builds stay locked until a real payment
               provider verifies a purchase.
             </Text>
           </View>

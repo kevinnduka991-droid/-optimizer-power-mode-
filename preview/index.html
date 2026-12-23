@@ -1539,18 +1539,37 @@
             <div class="kicker">KEEP THE PHONE ALIVE</div>
             <p class="big">Every app.<br /><span>Only what you use.</span></p>
             <p>
-              Power Mode starts on its own at 30%. Apps opened or allowed in the
-              last 30 minutes open freely. Anything else asks first — keep it
-              optimised and it returns Home.
+              Power Mode starts on its own at 30%. Safe mode (the default) lowers
+              brightness, shortens timeout and trims cached apps with no
+              accessibility service. Optional strict mode adds Allow / Keep
+              prompts for apps unused for 30 minutes.
             </p>
           </div>
 
           <div class="panel orange">
             <div class="panel-top">
               <span class="panel-title">System access</span>
-              <span class="panel-right" id="perm-count">2 / 4 ON</span>
+              <span class="panel-right" id="perm-count">1 / 3 ON</span>
             </div>
             <div id="permissions"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-top">
+              <span class="panel-title">Strict app blocking</span>
+              <span class="panel-right" id="strict-state">OFF · SAFE DEFAULT</span>
+            </div>
+            <p class="body-copy">
+              Optional and off by default. Turning it on uses Android accessibility
+              to watch app launches and ask before opening apps unused for 30
+              minutes. It reads no screen content or keystrokes, but prompts can
+              interrupt app switching and app stores restrict accessibility use.
+            </p>
+            <div class="sim-row">
+              <button class="mini" id="strict-toggle">Turn on strict mode…</button>
+              <button class="mini" id="strict-access" hidden>Enable accessibility (simulated)</button>
+              <button class="mini" id="strict-pause" hidden>Pause prompts 30m</button>
+            </div>
           </div>
 
           <div class="panel">
@@ -1619,15 +1638,15 @@
               <div class="rule">
                 <div class="rule-num">01</div>
                 <div>
-                  <div class="rule-title">Recent apps open freely</div>
-                  <div class="rule-copy">Apps opened or allowed in the last 30 minutes are treated as in use. Opening one again refreshes its window.</div>
+                  <div class="rule-title">Safe mode is the default</div>
+                  <div class="rule-copy">Screen control, 30% auto-start and cached-app trimming work with no accessibility service. Apps open freely.</div>
                 </div>
               </div>
               <div class="rule">
                 <div class="rule-num">02</div>
                 <div>
-                  <div class="rule-title">Unused apps ask first</div>
-                  <div class="rule-copy">Any other launch shows an Allow / Keep optimised window. Allow opens it for 30 minutes; Keep optimised sends it Home.</div>
+                  <div class="rule-title">Strict prompts are optional</div>
+                  <div class="rule-copy">If you turn on strict mode and accessibility, apps unused for 30 minutes ask Allow / Keep optimised. Pause prompts for 30 minutes anytime.</div>
                 </div>
               </div>
               <div class="rule">
@@ -1701,15 +1720,15 @@
               <div class="rule">
                 <div class="rule-num">02</div>
                 <div>
-                  <div class="rule-title">Every app governed</div>
-                  <div class="rule-copy">No allow list and no six-app cap. The whole phone follows one rule.</div>
+                  <div class="rule-title">No allow list</div>
+                  <div class="rule-copy">No six-app cap. Safe mode runs without accessibility; strict mode is optional.</div>
                 </div>
               </div>
               <div class="rule">
                 <div class="rule-num">03</div>
                 <div>
-                  <div class="rule-title">Unused apps ask first</div>
-                  <div class="rule-copy">Recent apps open freely. Anything else shows an Allow / Keep optimised window first.</div>
+                  <div class="rule-title">Optional strict prompts</div>
+                  <div class="rule-copy">When you turn strict mode on, apps unused for 30 minutes ask Allow / Keep optimised first.</div>
                 </div>
               </div>
             </div>
@@ -1749,9 +1768,9 @@
               phone; the provider is the protection.
             </p>
             <p class="body-copy" style="margin-top:10px">
-              Debug builds bypass this gate so the blocker, prompt and 30%
-              auto-start can be tested on a phone. That is why the dashboard
-              shows DEV above.
+              Debug builds bypass this gate so power control, optional prompts
+              and 30% auto-start can be tested on a phone. That is why the
+              dashboard shows DEV above.
             </p>
           </div>
 
@@ -1795,10 +1814,20 @@
             Charging — power control is paused while the phone is plugged in.
           </div>
 
+          <div class="banner info" id="safe-banner">
+            <span class="dot"></span>
+            <span>Safe mode is active. Apps open freely; screen control and background trimming are working.</span>
+          </div>
+
           <div class="banner" id="blocker-banner" hidden>
             <span class="dot"></span>
-            <span>App blocker is off. Unused apps open without the Allow prompt until you turn it back on.</span>
+            <span>Strict mode is on but accessibility is off. Unused apps open without the Allow prompt until it is enabled.</span>
             <button class="fix" data-go="setup">FIX</button>
+          </div>
+
+          <div class="banner info" id="paused-banner" hidden>
+            <span class="dot"></span>
+            <span>Strict prompts are paused. Apps open freely until you resume or the pause ends.</span>
           </div>
 
           <div class="banner" id="write-banner">
@@ -1881,16 +1910,16 @@
           <div class="panel lime">
             <div class="panel-top">
               <span class="panel-title">App rule</span>
-              <span class="panel-right">30 MIN WINDOW</span>
+              <span class="panel-right" id="app-rule-right">SAFE MODE</span>
             </div>
             <div class="auto-row" style="margin-bottom:10px">
               <div class="auto-big" id="active-recent">3</div>
               <div class="auto-copy" style="margin-top:0" id="active-recent-label">apps in use or recently used</div>
             </div>
-            <p class="body-copy">
-              Apps opened or allowed in the last 30 minutes open freely. Opening
-              any other app shows an Allow / Keep optimised window first — Allow
-              adds it to the window, Keep optimised sends it Home.
+            <p class="body-copy" id="app-rule-copy">
+              Safe mode leaves app launches alone. Recent-use counting needs the
+              optional accessibility service; without it the recent count may
+              stay at zero. Power control still trims unused cached processes.
             </p>
           </div>
 
@@ -2057,8 +2086,8 @@
     <div class="card">
       <h3>Try it</h3>
       <ol class="try">
-        <li>Tap the four access rows, then press “Simulate drop to 30%”. This build is debug, so the licence gate is bypassed and the watcher starts Power Mode at 30%.</li>
-        <li>Start a session and use “Simulate unused app”. The overlay offers Allow for 30 min or Keep optimised; Keep optimised sends it Home and increments blocked.</li>
+        <li>Safe mode is the default: the three core rows are screen control, background running and notifications. Press “Simulate drop to 30%” — no accessibility needed.</li>
+        <li>Start a session and use “Simulate unused app” in safe mode: apps open freely. Turn on strict mode (with the warning and simulated accessibility) to see the Allow for 30 min / Keep optimised overlay, then pause or resume prompts.</li>
         <li>The policy projects drain, so it moves FULL → BALANCED → CONSERVE → RESERVE when the 10h target is at risk, plus cut-offs at 45%, 20% and 8%.</li>
         <li>End below 30%: auto-start pauses until the battery charges above 30%. Plug in the charger to watch control pause.</li>
         <li>Open Licence to see the honest locked release state: payments are not connected yet.</li>
@@ -2077,10 +2106,11 @@
     <div class="card">
       <h3>What is real here</h3>
       <p>
-        The screens, copy, colour rules, 30% auto-start rule, 30-minute recent
-        window, unused-app prompt, licence gate and policy thresholds match the
-        v8 source. The battery, timer and upload are simulated so the preview
-        can run in a browser.
+        The screens, copy, colour rules, 30% auto-start rule, safe-mode default,
+        optional strict mode, 30-minute recent window, unused-app prompt, licence
+        gate and policy thresholds match the v8 source. Battery Saver guidance
+        opens Android's own settings rather than switching it silently. The
+        battery, timer and upload are simulated so the preview can run in a browser.
       </p>
       <p>
         Native Kotlin must run on a real phone. Nothing on this page reads your
@@ -2137,6 +2167,8 @@
     running: false,
     autoStarted: false,
     autoStartSuppressed: false,
+    strictEnabled: false,
+    blockerPaused: false,
     watcherRunning: true,
     recentIds: ['com.maps', 'com.chat', 'com.music'],
     blocked: 0,
@@ -2156,7 +2188,7 @@
       price: null
     },
     permissions: {
-      accessibility: true,
+      accessibility: false,
       writeSettings: false,
       battery: false,
       notifications: true
@@ -2329,35 +2361,51 @@
     bar.style.backgroundColor = pct <= 15 ? '#ff6b2c' : '#c9ff3d';
   }
 
+  function strictActive() {
+    return state.strictEnabled && state.permissions.accessibility;
+  }
+
+  function paintStrict() {
+    var stateLabel = $('strict-state');
+    var active = strictActive();
+    if (active) {
+      stateLabel.textContent = state.blockerPaused ? 'PAUSED' : 'ACTIVE';
+      stateLabel.className = 'panel-right' + (state.blockerPaused ? ' orange' : '');
+    } else if (state.strictEnabled) {
+      stateLabel.textContent = 'NEEDS ACCESSIBILITY';
+    } else {
+      stateLabel.textContent = 'OFF · SAFE DEFAULT';
+    }
+    var toggle = $('strict-toggle');
+    toggle.textContent = state.strictEnabled ? 'Turn off strict mode →' : 'Turn on strict mode…';
+    $('strict-access').hidden = !state.strictEnabled || state.permissions.accessibility;
+    $('strict-access').textContent = state.permissions.accessibility
+      ? 'Accessibility is on (simulated)'
+      : 'Enable accessibility (simulated)';
+    var pause = $('strict-pause');
+    pause.hidden = !active;
+    pause.textContent = state.blockerPaused ? 'Resume prompts' : 'Pause prompts 30m';
+  }
+
   function paintPermissions() {
     var rows = [
-      {
-        key: 'accessibility',
-        title: 'App blocker',
-        detail: 'Watches app launches and shows the Allow / Keep optimised prompt. Reads no screen content.',
-        action: 'Enable',
-        required: true
-      },
       {
         key: 'writeSettings',
         title: 'Screen control',
         detail: 'Dims the screen and shortens timeout when the battery needs it.',
-        action: 'Allow',
-        required: false
+        action: 'Allow'
       },
       {
         key: 'battery',
-        title: 'Stay awake',
-        detail: 'Keeps the 30% watcher and an active session alive in the background.',
-        action: 'Allow',
-        required: false
+        title: 'Keep running in background',
+        detail: 'Keeps the 30% watcher and an active session alive without accessibility.',
+        action: 'Allow'
       },
       {
         key: 'notifications',
-        title: 'Auto-start status',
+        title: 'Status notification',
         detail: 'Quiet ongoing notification for the watcher and sessions. Counts only.',
-        action: 'Allow',
-        required: false
+        action: 'Allow'
       }
     ];
     var on = 0;
@@ -2367,28 +2415,26 @@
       if (isOn) { on += 1; }
       html += '<button class="permission" data-perm="' + row.key + '" aria-pressed="' + isOn + '">' +
         '<span class="p-dot' + (isOn ? ' on' : '') + '">' + (isOn ? '✓' : '') + '</span>' +
-        '<span class="p-text"><span class="p-title-row"><span class="p-title">' + row.title + '</span>' +
-        (!isOn && row.required ? '<span class="p-req">REQUIRED</span>' : '') +
-        '</span><span class="p-detail">' + row.detail + '</span></span>' +
+        '<span class="p-text"><span class="p-title-row"><span class="p-title">' + row.title + '</span></span>' +
+        '<span class="p-detail">' + row.detail + '</span></span>' +
         '<span class="p-action' + (isOn ? ' on' : '') + '">' + (isOn ? 'ON' : row.action) + '</span>' +
         '</button>';
     });
     $('permissions').innerHTML = html;
-    $('perm-count').textContent = on + ' / 4 ON';
+    $('perm-count').textContent = on + ' / 3 ON';
+    paintStrict();
   }
 
   function paintSetup() {
     paintPermissions();
-    state.watcherRunning =
-      state.license.unlocked &&
-      (state.permissions.accessibility || state.running);
+    state.watcherRunning = state.license.unlocked;
 
     $('auto-now').textContent = Math.round(state.battery) + '% NOW';
     var title = 'Armed for 30%';
     var copy = 'Power Mode starts itself when the battery reaches 30% — never above. The ongoing notification keeps the watcher alive.';
     if (!state.watcherRunning) {
       title = 'Watcher off';
-      copy = 'Turn on the app blocker and unlock QuickRecharge to arm the 30% watcher.';
+      copy = 'Unlock QuickRecharge to arm the 30% watcher. Safe mode needs no accessibility.';
     } else if (state.autoStartSuppressed) {
       title = 'Auto-start paused';
       copy = 'You ended Power Mode at or below 30%. Charge above 30% to re-arm auto-start, or start manually.';
@@ -2410,21 +2456,23 @@
     lic.className = 'meta-val' + (state.license.unlocked ? '' : ' bad');
 
     var hint = $('setup-hint');
-    if (!state.permissions.accessibility) {
-      hint.textContent = 'Turn on the app blocker above before starting.';
-      hint.className = 'hint warn';
-    } else if (!state.license.unlocked) {
+    if (!state.license.unlocked) {
       hint.textContent = 'Unlock QuickRecharge with a one-time purchase before starting.';
       hint.className = 'hint warn';
     } else if (state.autoStartSuppressed) {
       hint.textContent = 'Auto-start is paused below 30%. Charge above 30% or start manually now.';
       hint.className = 'hint warn';
+    } else if (strictActive() && state.blockerPaused) {
+      hint.textContent = 'Strict prompts are paused for 30 minutes. Start works; apps open freely.';
+      hint.className = 'hint';
+    } else if (strictActive()) {
+      hint.textContent = 'Auto-starts at 30%. Strict prompts are active for unused apps.';
+      hint.className = 'hint';
     } else {
-      hint.textContent = 'Auto-starts at 30%. Manual start is available anytime.';
+      hint.textContent = 'Auto-starts at 30%. Safe mode needs no accessibility and can start anytime.';
       hint.className = 'hint';
     }
-    $('start-from-setup').disabled =
-      !state.permissions.accessibility || !state.license.unlocked;
+    $('start-from-setup').disabled = !state.license.unlocked;
     $('dot-label').textContent = DOT_MIN + ' min / dot';
     matrixCells(document.querySelector('[data-matrix="setup"]'), 0, false);
   }
@@ -2489,7 +2537,9 @@
     setDial($('dial-active'), state.battery, state.charging ? '#ff6b2c' : accent);
 
     $('charge-banner').hidden = !state.charging;
-    $('blocker-banner').hidden = Boolean(state.permissions.accessibility);
+    $('safe-banner').hidden = state.strictEnabled;
+    $('blocker-banner').hidden = !(state.strictEnabled && !state.permissions.accessibility);
+    $('paused-banner').hidden = !(strictActive() && state.blockerPaused);
     $('write-banner').hidden = Boolean(state.permissions.writeSettings);
     $('battery-banner').hidden = Boolean(state.permissions.battery);
 
@@ -2522,6 +2572,15 @@
     $('active-recent-label').textContent =
       'app' + (state.recentIds.length === 1 ? '' : 's') + ' in use or recently used';
 
+    var activeStrict = strictActive();
+    $('app-rule-right').textContent = activeStrict ? '30 MIN WINDOW' : 'SAFE MODE';
+    $('app-rule-copy').textContent = activeStrict
+      ? 'Apps opened or allowed in the last 30 minutes open freely. Opening any other app shows an Allow / Keep optimised window first — Allow adds it to the window, Keep optimised sends it Home.' +
+        (state.blockerPaused ? ' Prompts are paused right now.' : '')
+      : state.strictEnabled
+        ? 'Strict mode is on, but accessibility is not active, so launches are not prompted.'
+        : 'Safe mode leaves app launches alone. Recent-use counting needs the optional accessibility service; without it the recent count may stay at zero. Power control still trims unused cached processes.';
+
     paintChart();
 
     var chargeBtn = $('sim-charge');
@@ -2534,8 +2593,14 @@
       : 'Local only';
     $('cloud-pill').className = 'pill ' + (state.cloud ? 'lime' : 'orange');
 
+    var strictLabel = strictActive()
+      ? (state.blockerPaused ? 'PAUSED' : 'ACTIVE')
+      : state.strictEnabled
+        ? 'NEEDS ACCESSIBILITY'
+        : 'OFF · SAFE MODE';
     var rows = [
-      ['App blocker', state.permissions.accessibility ? 'ON' : 'OFF', state.permissions.accessibility],
+      ['Strict app blocking', strictLabel, !state.strictEnabled || strictActive()],
+      ['Accessibility (optional strict)', state.permissions.accessibility ? 'ON' : 'OFF', true],
       ['Screen control', state.permissions.writeSettings ? 'GRANTED' : 'NOT GRANTED', state.permissions.writeSettings],
       ['Battery exemption', state.permissions.battery ? 'IGNORED' : 'OPTIMISED', state.permissions.battery],
       ['Notifications', state.permissions.notifications ? 'ON' : 'OFF', state.permissions.notifications],
@@ -2623,11 +2688,6 @@
   }
 
   function startSession(auto) {
-    if (!state.permissions.accessibility) {
-      toast('Turn on the app blocker first.');
-      setScreen('setup');
-      return;
-    }
     if (!state.license.unlocked) {
       toast('Unlock QuickRecharge before starting Power Mode.');
       setScreen('paywall');
@@ -2663,9 +2723,9 @@
     if (auto) { addEvent('auto_started'); }
     setScreen('active');
     paintAll();
-    toast(auto
-      ? 'Auto-started at 30%. Unused apps now ask first.'
-      : 'Session started. Unused apps now ask first.');
+    var prompts = strictActive() && !state.blockerPaused;
+    toast((auto ? 'Auto-started at 30%.' : 'Session started.') +
+      (prompts ? ' Unused apps now ask first.' : ' Safe mode leaves app launches alone.'));
     if (timer) { clearInterval(timer); }
     timer = setInterval(tick, 1000);
   }
@@ -2740,10 +2800,6 @@
   }
 
   function dropToThirty() {
-    if (!state.permissions.accessibility) {
-      toast('Turn on the app blocker before auto-start.');
-      return;
-    }
     if (!state.license.unlocked) {
       toast('Unlock QuickRecharge before auto-start.');
       setScreen('paywall');
@@ -2771,8 +2827,15 @@
       setScreen('setup');
       return;
     }
-    if (!state.permissions.accessibility) {
-      toast('Turn on the app blocker first.');
+    if (!strictActive()) {
+      toast(state.strictEnabled
+        ? 'Enable accessibility for strict mode (simulated) first.'
+        : 'Safe mode is on. Turn on strict mode in Setup to simulate prompts.');
+      setScreen('setup');
+      return;
+    }
+    if (state.blockerPaused) {
+      toast('Strict prompts are paused. Resume them in Setup first.');
       return;
     }
     var app = null;
@@ -2866,8 +2929,8 @@
     paintActive();
     if (key === 'accessibility') {
       toast(next
-        ? 'App blocker on. Unused apps now ask before opening.'
-        : 'Blocker off. Unused apps can open again.');
+        ? 'Accessibility on for strict mode. Unused apps now ask before opening.'
+        : 'Accessibility off. Safe mode leaves app launches alone.');
     }
   }
 
@@ -2882,6 +2945,8 @@
     state.running = false;
     state.autoStarted = false;
     state.autoStartSuppressed = false;
+    state.strictEnabled = false;
+    state.blockerPaused = false;
     state.watcherRunning = true;
     state.recentIds = ['com.maps', 'com.chat', 'com.music'];
     state.blocked = 0;
@@ -2901,7 +2966,7 @@
       price: null
     };
     state.permissions = {
-      accessibility: true,
+      accessibility: false,
       writeSettings: false,
       battery: false,
       notifications: true
@@ -2938,6 +3003,52 @@
     if (perm) {
       togglePermission(perm.getAttribute('data-perm'));
     }
+  });
+
+  $('strict-toggle').addEventListener('click', function () {
+    if (state.strictEnabled) {
+      state.strictEnabled = false;
+      state.blockerPaused = false;
+      closePrompt();
+      addEvent('strict_mode_disabled');
+      paintAll();
+      toast('Strict mode off. Safe mode leaves app launches alone.');
+      return;
+    }
+    var accepted = window.confirm(
+      'Strict app blocking uses Android accessibility to watch app launches and show Allow / Keep prompts. It reads no screen content or keystrokes, but prompts can interrupt app switching and app stores restrict accessibility use. Turn it on?'
+    );
+    if (!accepted) { return; }
+    state.strictEnabled = true;
+    addEvent('strict_mode_enabled');
+    paintAll();
+    toast(state.permissions.accessibility
+      ? 'Strict mode on. Unused apps now ask before opening.'
+      : 'Strict mode saved. Enable accessibility (simulated) to start prompts.');
+  });
+
+  $('strict-access').addEventListener('click', function () {
+    state.permissions.accessibility = !state.permissions.accessibility;
+    addEvent(state.permissions.accessibility ? 'blocker_connected' : 'permission_off');
+    if (!state.permissions.accessibility) { closePrompt(); }
+    paintAll();
+    toast(state.permissions.accessibility
+      ? (state.strictEnabled ? 'Accessibility on. Strict prompts are active.' : 'Accessibility on, but strict mode is still off.')
+      : 'Accessibility off. Safe mode leaves app launches alone.');
+  });
+
+  $('strict-pause').addEventListener('click', function () {
+    if (!strictActive()) { return; }
+    state.blockerPaused = !state.blockerPaused;
+    if (state.blockerPaused) {
+      closePrompt();
+      addEvent('blocker_paused_manual');
+      toast('Prompts paused for 30 minutes. Apps open freely.');
+    } else {
+      addEvent('blocker_resumed_manual');
+      toast('Prompts resumed. Unused apps ask before opening again.');
+    }
+    paintAll();
   });
 
   $('drop-to-30').addEventListener('click', dropToThirty);

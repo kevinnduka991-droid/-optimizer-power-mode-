@@ -1,11 +1,13 @@
 # QuickRecharge / Power Mode — Privacy & data
 
-Last updated: 22 Dec 2026. Applies to **v8.0 (code 12)**.
+Last updated: 23 Dec 2026. Applies to **v8.0 (code 12)**.
 
-In plain words: QuickRecharge needs to know **when apps came to the front**, **the
-battery level** and **whether a session is running**. It never stores app names
-in diagnostics or cloud telemetry, never reads screen content or keystrokes,
-has no accounts, no ads and no third-party analytics or tracking SDKs.
+In plain words: QuickRecharge needs the **battery level** and whether **a
+session is running** for safe mode. It only reads **when apps came to the
+front** if you choose to turn on optional strict app blocking and grant Android
+accessibility. It never stores app names in diagnostics or cloud telemetry,
+never reads screen content or keystrokes, has no accounts, no ads and no
+third-party analytics or tracking SDKs.
 
 ## What stays on this phone
 
@@ -14,8 +16,8 @@ AsyncStorage) unless you send a log or enable cloud sync.
 
 | Data | Details | Limit / retention |
 |---|---|---|
-| Recent-use timestamps | Package name → last time it came to the foreground. Used for the 30-minute recent window. Never logged, never uploaded. | Last 7 days; capped at 300 entries; older entries removed automatically. |
-| Session state | Start time, start/end level, target minutes, recent/blocked/trimmed counts, settings snapshot (your original brightness mode, brightness and screen timeout so it can be restored). | Current/last session only; snapshot cleared on restore. |
+| Recent-use timestamps | Package name → last time it came to the foreground, recorded locally only while the optional Android accessibility service is bound (strict app blocking). Used for the 30-minute recent window. Never logged, never uploaded; safe mode never needs accessibility and may store none. | Last 7 days; capped at 300 entries; older entries removed automatically. |
+| Session state | Start time, start/end level, target minutes, recent/blocked/trimmed counts, settings snapshot (your original brightness mode, brightness and screen timeout so it can be restored), and your optional strict-mode and prompt-pause preference. | Current/last session only; snapshot cleared on restore. |
 | Battery samples | Battery level and charging flag about once a minute during a session. | Capped at 500 samples. |
 | Diagnostics | Event names and counts (for example `prompt_allowed`, `settings_restored`, `auto_started`). | Capped at 200 events. |
 | Crash records | Exception class, message and stack trace for the last 5 crashes, kept so you can copy or share them. The crash screen only opens while QuickRecharge itself is in front; a background-service crash does not open over another app, and the next time you open QuickRecharge a recovery dialog offers **Copy** for the full stack. | Capped at 5; cleared by Delete my data. |
@@ -35,7 +37,8 @@ Supabase project is configured:
   profile) and registers a device row with brand, model, Android version and
   API level.
 - While you use it, it uploads session timings and battery levels, the
-  count of recently used apps at session start (0–500, never names), battery
+  count of recently used apps at session start (0–500, never names; zero when
+  strict app blocking is off and recent-use tracking is not active), battery
   samples, and diagnostic event names/counts.
 - **Crash reports are off by default.** When you switch them on, only the
   crash type (exception class name) and count are recorded as diagnostic
@@ -84,7 +87,9 @@ It:
 1. Stops any running session and the watcher.
 2. Restores your original brightness mode, brightness and screen timeout.
 3. Wipes recent-use timestamps, session state, settings snapshot, battery
-   samples, diagnostics, crash records and auto-start suppression state.
+   samples, diagnostics, crash records, auto-start suppression state and the
+   strict-mode / prompt-pause preference (returning blocking to the safe
+   default).
 4. Clears AsyncStorage (sync queue, anonymous token, pending rows, guide
    preference).
 5. If cloud sync is configured, asks the backend to delete this install's
@@ -99,16 +104,22 @@ off in Android Settings.
 
 ## Permissions and why
 
-- **Accessibility service (App blocker):** configured with
-  `canRetrieveWindowContent="false"`. It reads only the package name of the
-  window that came forward and the screen-off broadcast, records the timestamp
-  on-device, and shows the Allow / Keep optimised overlay when Power Mode is
-  active. It logs counts, never package names.
+- **Accessibility service (optional strict app blocking):** Safe mode is the
+  default and never requires or uses it to intercept launches. Only if you
+  explicitly turn on strict mode and enable the service in Android Settings,
+  it uses `canRetrieveWindowContent="false"` to read only the package name of
+  the window that came forward and the screen-off broadcast, records the
+  timestamp on-device, and shows the Allow / Keep optimised overlay while Power
+  Mode is active and prompts are not paused (30-minute pause, resumable
+  anytime). It logs counts, never package names.
 - **Modify system settings:** used only to lower brightness / shorten timeout
   (never above your own values) and to restore them.
 - **Battery optimisation exemption / foreground notification:** keeps the
-  30% watcher and session clock alive. The ongoing notification shows battery
-  level, time/counts and never app names.
+  30% watcher and session clock alive in safe mode or strict mode. The ongoing
+  notification shows battery level, time/counts and never app names.
+- **System Battery Saver:** QuickRecharge only reads whether Android Battery
+  Saver is on and opens the system settings screen for you. It never toggles
+  Battery Saver itself.
 - **Internet:** only for the optional Supabase sync and, when configured, the
   licence checkout/verification described above.
 

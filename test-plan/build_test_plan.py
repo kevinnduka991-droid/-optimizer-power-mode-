@@ -185,7 +185,7 @@ readme_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "The goal",
-            "Keep an Android phone alive for as long as possible, aiming at a ten hour target, while the phone stays usable: calls, messages, the keyboard and the home screen keep working. There is no allow list: Power Mode starts itself at 30%, apps used in the last 30 minutes open freely, and any other app shows an Allow / Keep optimised prompt first.",
+            "Keep an Android phone alive for as long as possible, aiming at a ten hour target, while the phone stays usable: calls, messages, the keyboard and the home screen keep working. There is no allow list: Power Mode starts itself at 30% and manages screen brightness, timeout and cached apps in safe mode (default, no accessibility). Optional strict mode uses accessibility to show an Allow / Keep optimised prompt for apps unused for 30 minutes, and can be paused for 30 minutes or turned off anytime.",
             "",
             "",
             "",
@@ -381,8 +381,8 @@ setup_rows: list[tuple[float | None, list[Cell]]] = [
         [
             9,
             "Open the app",
-            "Open QuickRecharge. A debug build bypasses the licence gate for testing; a release build stays on the paywall until a payment provider is connected. On a debug build, turn on the four accesses: App blocker (required), Screen control, Stay awake, Session status.",
-            "Debug: all four are ON and Licence shows DEV. Release: the paywall explains payments are not connected yet.",
+            "Open QuickRecharge. A debug build bypasses the licence gate for testing; a release build stays on the paywall until a payment provider is connected. Turn on the three core accesses: Screen control, Stay awake, Session status. App blocker/accessibility is NOT required for safe mode; it is optional advanced strict mode under Strict app blocking.",
+            "Debug: 3/3 core are ON, Setup shows Safe mode ready and Licence shows DEV. Release: the paywall explains payments are not connected yet.",
             "See Troubleshooting. On some phones Accessibility needs Allow restricted settings first.",
             "",
         ],
@@ -392,9 +392,9 @@ setup_rows: list[tuple[float | None, list[Cell]]] = [
         [
             10,
             "Arm automatic protection",
-            "Return to the QuickRecharge screen once so the 30% watcher starts. Press Start Power Mode for a manual session, or unplug and let the battery reach 30% to see it start itself. Open an unused app to see the prompt.",
-            "The ongoing notification says Auto-start armed (or Power Mode). At 30% unplugged the active screen opens tagged AUTO-STARTED AT 30%. An unused app shows Allow / Keep optimised.",
-            "Check the blocker: `adb shell settings get secure enabled_accessibility_services`. Check Diagnostics for watcher_start_blocked or blocker_connected.",
+            "Return to the QuickRecharge screen once so the 30% watcher starts even with accessibility off. Press Start Power Mode for a manual session, or unplug and let the battery reach 30% to see it start itself. Safe mode lets unused apps open freely; only turn on strict mode if you want the Allow / Keep prompt.",
+            "The ongoing notification says Auto-start armed (or Power Mode). At 30% unplugged the active screen opens tagged AUTO-STARTED AT 30%. In safe mode unused apps open; with strict mode + accessibility on they show Allow / Keep optimised.",
+            "Check Diagnostics for watcher_start_blocked or blocker_connected (strict mode only). Safe mode works with accessibility off.",
             "",
         ],
         58,
@@ -443,13 +443,13 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "T1",
-            "Recent window and unused prompt",
-            "Use a debug build (licence bypass) or an unlocked release. 1. Open two apps, then return to QuickRecharge so they are recorded as recent. 2. Turn on the blocker and start Power Mode. 3. Open either of those two apps. 4. Open an app not opened in the last 30 minutes. 5. Tap Keep optimised. 6. Repeat with another unused app and tap Allow for 30 min. 7. With that allowed app on screen, turn the screen off then on (unlock): the same app must not prompt again for a repeated window event.",
-            "Apps used in the last 30 minutes open freely and refresh their window. Any other launch shows the full-screen Allow / Keep optimised window. Keep optimised sends it Home and increases Blocked by one. Allow opens it for 30 minutes and Recent rises by one. A repeated event for the app already on screen (screen on/unlock, dialog closing) is ignored by PromptGate.",
-            "Unused app opens with no prompt; recent app is prompted; prompt loops or cannot be dismissed; Allow does not open the app; Blocked does not change; prompt re-appears on unlock for the same app; phone becomes unusable.",
+            "Safe default and optional strict prompt",
+            "Use a debug build (licence bypass) or an unlocked release. 1. With accessibility off, start Power Mode and open an app unused in the last 30 minutes: it must open freely (safe mode). Confirm Strict app blocking shows OFF · SAFE DEFAULT. 2. Attempt to turn on strict mode: a warning dialog explains accessibility and can be cancelled. Turn it on and enable QuickRecharge app blocker in Android accessibility. 3. Open two apps, return to QuickRecharge so they are recent, then start Power Mode. 4. Open either recent app (no prompt) then an app not used in the last 30 minutes. 5. Tap Keep optimised. 6. Repeat with another unused app and tap Allow for 30 min. 7. Screen off then on while that allowed app is visible: no repeated prompt. 8. Pause prompts for 30 minutes from the session notification, Quick Settings tile or Active screen; an unused app should open until resumed. 9. End the session and turn strict mode off: unused apps open freely again.",
+            "Safe mode is the default and never prompts or blocks app launches with accessibility off. Turning strict mode on requires explicit confirmation; strict only intercepts when accessibility is bound, the session is active and prompts are not paused. In strict mode, recent apps open freely; unused apps show Allow / Keep optimised. Keep sends Home and increments Blocked; Allow opens for 30 min and increments Recent. Pause stops prompts and Resume restores them; the Quick Settings tile never enables strict mode silently. Turning strict mode off (or ending the session) dismisses any prompt and returns to safe mode. The notification, tile and Active screen show paused/active truth. No accessibility is required for safe 30% auto-start, session clock or screen control.",
+            "Safe mode prompts or blocks apps; strict mode enables silently or prompts without accessibility; pause/resume does nothing; prompt loops or cannot be dismissed; Allow does not open; Blocked does not change; repeated prompt on unlock; Active/Diagnostics claim strict is active when accessibility is off; turning strict off leaves an overlay or still prompts.",
             "Must pass",
-            "Pass",
-            "Verified on Itel A673L / Android 15: Allow opens + records recent, reopening within 30 min opens freely; Keep optimised sends Home, increments Blocked; Home/screen-off/reconnect dismiss with no orphan overlay. PromptGate same-package dedup added 18 Dec with 5 JVM tests; phone-verified on build 50317441914: screen off dismissed the prompt, wake did not re-show it for the same app.",
+            "Pass (old mandatory strict flow)",
+            "Old strict prompt flow verified on Itel A673L / Android 15: Allow opens + records recent, reopening within 30 min opens freely; Keep sends Home, increments Blocked; Home/screen-off/reconnect dismiss with no orphan overlay. PromptGate same-package dedup added 18 Dec with 5 JVM tests; phone-verified on build 50317441914. NEW safe-default/optional-strict flow (warning dialog, strict default OFF, 30-min pause via notification and tile, Accessibility-off start) is covered by JVM tests (StrictModePolicyTest) + static checks and awaits phone verification on the next connected build.",
         ],
         124,
     ),
@@ -553,7 +553,7 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
             "One log is incomplete, the phone charged mid-run, usage was different, or only the best run is reported.",
             "Release gate",
             "Blocked",
-            "Stage 2 partial: 18 Dec 2026 short runs on Itel A673L (Run A 18.4 min, partial B 3.1 min, full B 18.4 min; full B drew 70.4 mA / 18.0% more mean current under unmatched conditions, so no savings shown). 22–23 Dec 2026 60-min matched-length pilot (same phone, same gated in-app drain logger): Run A first 60 min (360 rows, 59.9 min, 34→24%, brightness 220, mean −454.1 mA, charge counter 485.0 mAh) vs Run B 60 min (360 rows, 59.9 min, physical cap 14→8%, brightness clamped 220→135, mock battery 20%, mean -290.4 mA, charge counter 295.0 mAh). Result: both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Starting capacity/time of day differed (B also had the blocker accessibility service bound, required by Setup 4/4); CSV policy column `critical` in 87 rows and `saver` in 273 rows, applied brightness stayed 135. No ten-hour A/B exists and thresholds remain first guesses; raw logs and numbers below.",
+            "Stage 2 partial: 18 Dec 2026 short runs on Itel A673L (Run A 18.4 min, partial B 3.1 min, full B 18.4 min; full B drew 70.4 mA / 18.0% more mean current under unmatched conditions, so no savings shown). 22–23 Dec 2026 60-min matched-length pilot (same phone, same gated in-app drain logger): Run A first 60 min (360 rows, 59.9 min, 34→24%, brightness 220, mean −454.1 mA, charge counter 485.0 mAh) vs Run B 60 min (360 rows, 59.9 min, physical cap 14→8%, brightness clamped 220→135, mock battery 20%, mean -290.4 mA, charge counter 295.0 mAh). Result: both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Starting capacity/time of day differed (B also had the blocker accessibility service bound under the old mandatory Setup 4/4 gate; strict blocking is now optional); CSV policy column `critical` in 87 rows and `saver` in 273 rows, applied brightness stayed 135. No ten-hour A/B exists and thresholds remain first guesses; raw logs and numbers below.",
         ],
         124,
     ),
@@ -721,7 +721,7 @@ def _pilot_rows():
         ],
         [
             "Result",
-            f"60-minute matched-length pilot only, not ten-hour proof. both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Both logged drain measures moved in the same direction: lower mean current draw and a slower charge-counter fall in B, consistent with the brightness clamp (220 → 135) and SAVER policy trimming. That is evidence that the intervention reduced draw under these pilot conditions, but it is not a ten-hour result and not a promise of hours. Starting physical capacity (34% vs 14%) and time of day differed; B also had the App blocker accessibility service bound (Setup 4/4 gate), while A was a Power Mode OFF baseline; both runs used USB with the hardware charger disabled via sysfs and the same in-app logger. Full ten-hour A/B remains Stage 2 work and thresholds stay first guesses.",
+            f"60-minute matched-length pilot only, not ten-hour proof. both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Both logged drain measures moved in the same direction: lower mean current draw and a slower charge-counter fall in B, consistent with the brightness clamp (220 → 135) and SAVER policy trimming. That is evidence that the intervention reduced draw under these pilot conditions, but it is not a ten-hour result and not a promise of hours. Starting physical capacity (34% vs 14%) and time of day differed; B also had the App blocker accessibility service bound under the old mandatory Setup 4/4 gate (strict blocking is now optional), while A was a Power Mode OFF baseline; both runs used USB with the hardware charger disabled via sysfs and the same in-app logger. Full ten-hour A/B remains Stage 2 work and thresholds stay first guesses.",
             "",
             "",
             "",
@@ -773,7 +773,7 @@ trouble_rows: list[tuple[float | None, list[Cell]]] = [
         [
             "Accessibility toggle is greyed out",
             "Android 13+ blocks restricted settings for sideloaded apps.",
-            "App info > three dot menu > Allow restricted settings, then enable Accessibility. The app cannot do this step for you.",
+            "Optional strict mode only: App info > three dot menu > Allow restricted settings, then enable Accessibility. Safe mode does not need it.",
             "",
             "",
             "",
@@ -783,8 +783,8 @@ trouble_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "Apps still open during a session",
-            "Blocker service is not enabled, the session is not active, or an OEM killed the service. Note: apps used in the last 30 minutes are supposed to open without a prompt.",
-            "Diagnostics should show blocker_connected. Re-enable Accessibility and confirm the active session. On Xiaomi/Oppo/Vivo, allow Autostart and lock the app in recents.",
+            "Strict mode is off (safe default), or accessibility is not bound, the session is not active, or an OEM killed the service. Apps used in the last 30 minutes are supposed to open without a prompt.",
+            "Turn on Strict app blocking in Setup/Active, enable Accessibility, and confirm Diagnostics shows blocker_connected and Strict · Active. In safe mode this is expected: safe mode never prompts. On Xiaomi/Oppo/Vivo, allow Autostart and lock the app in recents.",
             "",
             "",
             "",
@@ -871,8 +871,8 @@ trouble_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "Unused app opens without the Allow prompt",
-            "Blocker is off, Power Mode is not active, the app was used in the last 30 minutes, or the app is on the always-allowed essentials list.",
-            "Check the Active screen and Diagnostics for blocker_connected/prompt_shown. Pick an app not opened in the last 30 minutes. Never block essentials; that is deliberate.",
+            "Strict mode is off (safe default), accessibility is off, prompts are paused, Power Mode is not active, the app was used in the last 30 minutes, or the app is on the always-allowed essentials list.",
+            "Check Active/Diagnostics: Strict · Active, not paused, accessibility bound. Pick an app not opened in the last 30 minutes. Never block essentials; that is deliberate.",
             "",
             "",
             "",
@@ -882,7 +882,7 @@ trouble_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "30% auto-start never fires",
-            "Watcher not running: release build is locked, blocker is off, notifications/battery exemption missing, or the OEM killed the foreground service. If you ended below 30%, suppression is expected until charged above 30%.",
+            "Watcher not running: release build is locked, notifications/battery exemption missing, or the OEM killed the foreground service. Accessibility is NOT needed for safe mode. If you ended below 30%, suppression is expected until charged above 30%.",
             "On a debug build confirm Setup shows Watcher ON and Licence DEV. Confirm the ongoing notification is present. Check Diagnostics for watcher_start_blocked and boot_received. Charge above 30% to re-arm after a manual End.",
             "",
             "",

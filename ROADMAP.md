@@ -25,7 +25,7 @@ This is the plan for turning the current prototype into a product that is honest
 | 3 | Trust and privacy: crash reporting, privacy policy, delete my data | **Code built + CI green (latest run `50942665065`, 109 checks, 42 tests); phone-verified on standalone test builds; live cloud upload/offline queue/retry verified 22 Dec; background crash guard verified on `50317441914`/`50569060969`; live in-app cloud device-row delete not yet exercised** |
 | 4 | OEM resilience: watcher health, per-brand battery-manager guide, restart path | **Code built + CI green; watcher health/restart/OEM guide verified on Itel A673L; multi-brand survival blocked/unverified** |
 | 5 | Payments: real provider, restore, reinstall/re-download entitlement | **In progress — direct-APK provider + backend + migration 004 + 16 backend tests built; backend and signing key hosted on Netlify at https://quickrecharge-license.netlify.app, but migration 004 not live, Paystack not connected, release stays locked** |
-| 6 | Onboarding and UX polish: setup clarity, prompt copy, accessibility, notification End action | **Code built + CI green; prompt copy/accessibility labels/notification End/screens verified on phone; five-user test not run** |
+| 6 | Onboarding and UX polish: setup clarity, safe mode default, optional strict blocking + pause, Battery Saver guidance, notification End action | **23 Dec safe-mode hardening built with local TypeScript / 123 static checks / 55 JVM tests expected and 16 backend tests; CI + phone verification pending. Earlier prompt copy/End/screens verified on phone; five-user test not run** |
 | 7 | Beta and launch: real users, store policy, support, measured claims | **Not started — website/launch blueprint written (`WEBSITE.md`); Play upload requires payment provider, signing/AAB, listing/declarations; Apple App Store is not possible (Android only)** |
 
 ---
@@ -37,7 +37,7 @@ This is the plan for turning the current prototype into a product that is honest
 Done:
 - CI builds debug and release APKs; TypeScript, 83 static checks and 31 Kotlin unit tests pass (latest run `50272935406`, commit `99e817b3`).
 - Release APK stays honestly locked on the paywall; no provider is connected. Locked state verified on Itel A673L for run `50170570704`; latest release APK was built by CI and the paywall code is unchanged.
-- On the Itel A673L / Android 15: guided setup reaches 4/4, manual Start/End works, brightness and timeout are applied and restored, the 30-minute recent rule works, Allow opens an app and refreshes its window, Keep optimised sends it Home and increments Blocked, Home dismisses a prompt without leaving an overlay.
+- On the Itel A673L / Android 15: guided setup reached the old 4/4 mandatory-accessibility gate (since replaced by 3/3 core safe mode plus optional strict blocking), manual Start/End works, brightness and timeout are applied and restored, the 30-minute recent rule works, Allow opens an app and refreshes its window, Keep optimised sends it Home and increments Blocked, Home dismisses a prompt without leaving an overlay.
 - A UI truth bug was found: the Active screen said Background **PAUSED** while trimming was actually active. Fixed and verified in Stage 1 (`TRIMMING / NORMAL`).
 
 Resolved in Stage 1 on the same phone:
@@ -161,16 +161,17 @@ Still required for exit:
 
 ## Stage 6 — Onboarding and UX polish
 
-**Status (18 Dec 2026):** code built, CI green; prompt accessibility/clear copy, notification End action and the new screens verified on the phone. The five-new-user unaided setup test has not run.
+**Status (23 Dec 2026):** earlier prompt copy/notification End/screens were phone-verified on 18 Dec. The **safe-mode default + optional strict app blocking** change (23 Dec) has local checks green (TypeScript, 123 static checks, 16 backend tests; 7 new `StrictModePolicyTest` JVM tests expected to bring CI to 55), with **CI build and phone verification pending** because no phone is attached. The five-new-user unaided setup test has not run.
 
 Completed:
+- **Safe mode is the default (23 Dec 2026):** strict blocking is off by default (`strict_mode_enabled=false`), #2 request. Setup shows 3 core steps (screen control, background running, notifications) with no accessibility requirement; `AutoStartController.shouldRun` and `OptimizerModule.startSession` no longer gate on accessibility. Optional strict app blocking lives behind a confirmation warning in Setup/Guide and can be turned off anytime; `StrictModePolicy` (7 JVM tests: safe/inactive never govern, active strict governs, pause suppresses until expiry, expiry resumes, default 30 min, <=0 resume, 24 h cap) governs prompts. Pausing for 30 minutes is available from the notification (`Pause 30m`/`Resume prompts`), Quick Settings tile (`StrictBlockerTileService`, which opens the app instead of enabling strict silently), Setup and Active screens; turn-off/pause broadcast dismisses an open prompt. `OptimizerModule.statusMap` exposes `strictModeEnabled`, `strictBlockingActive`, `blockerPaused`, `blockerPausedUntil`, `batterySaverOn`; Diagnostics/Active/Setup show honest mode truth. System Battery Saver cannot be toggled by normal apps, so `openBatterySaverSettings` opens Android's settings and the UI never pretends to switch it. `setup.js` skips accessibility unless `--strict-accessibility`; docs, `PRIVACY.md`, PrivacyScreen, `WEBSITE.md`, preview and `optimizer-test-plan.xlsx` were updated to match. **Local checks pass; phone verification (accessibility-off start/auto-start, warning/opt-in, Allow/Keep, pause/resume paths, tile no-silent-enable, Battery Saver open, exact restore) is pending.**
 - Allow / Keep optimised prompt now explains both choices in plain sentences, explains reopening after 30 minutes, and has TalkBack content descriptions on both buttons.
 - Ongoing notification has an **End** action with the same ≤30% suppression rule, restores settings, records `session_ended_notification` and refreshes the notification.
 - Diagnostics: plain-language event labels beside raw codes, Privacy / Keep alive shortcuts, crash-report opt-in, watcher restart.
 - Setup: watcher status/paused/stale banner plus links to Keep alive, Privacy, Diagnostics and Licence; session summary still shares duration/levels/counts, and 20 Dec copy states when charging paused the clock and labels on-battery runtime honestly.
 - Phone verification: prompt copy and Home dismissal, notification End restoring settings and session state, Setup/Active/Privacy/Keep alive/Diagnostics screens, crash toggle/recovery, Delete my data and Restart watcher exercised on the latest build.
 
-Still unmet: test with at least five new people completing setup unaided; no external participants were available. Large-text/contrast/TalkBack sweep is partial. Stage not closed.
+Still unmet: phone verification of the 23 Dec safe-mode/optional-strict build; test with at least five new people completing setup unaided (no external participants were available); large-text/contrast/TalkBack sweep is partial. Stage not closed.
 
 ---
 
@@ -182,12 +183,12 @@ Still unmet: test with at least five new people completing setup unaided; no ext
 
 Work:
 - Recruit 20–50 real users; watch second-session rate, 7-day retention, measured battery gain and crash-free sessions.
-- Prepare the Google Play Accessibility declaration and a short demo video.
+- Prepare the Google Play Accessibility declaration and a short demo video for optional strict app blocking (make clear safe mode needs no accessibility, strict mode is off by default behind a warning, can be paused 30 minutes and reads no screen content).
 - Finish the privacy policy, store listing, support path and direct-APK fallback.
 - Run the release checklist on a clean phone.
 - Launch readiness gaps today: no payment provider, release is debug-signed APK (no upload keystore/AAB), application id `com.optimizer` is a placeholder, no Play Console listing/asset/declaration set, and the full ten-hour measurement is incomplete. Apple App Store is impossible for this Android-only product.
 
-**Exit:** beta targets met, store submission ready, measured claim published, no unverified promise in the listing.
+**Exit:** beta targets met, store submission ready, measured claim published, no unverified promise in the listing. Before beta: verify the 23 Dec safe-mode/optional-strict build on the phone and complete the matched ten-hour A/B.
 
 ---
 

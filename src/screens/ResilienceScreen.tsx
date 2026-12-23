@@ -205,7 +205,7 @@ export function ResilienceScreen({
           {paused
             ? 'The watcher is paused because Delete my data stopped it. Tap Restart watcher (or start Power Mode) to arm auto-start at 30% again.'
             : !status?.watcherRunning
-              ? 'The watcher is not running. It needs the blocker permission, a licence and Android’s battery exemption. Check the items below, then restart it.'
+              ? 'The watcher is not running. It needs a licence, Android’s battery exemption and notifications enabled. Safe mode does not need the app blocker permission. Check the items below, then restart it.'
               : stale
                 ? 'The watcher has not ticked for over 3 minutes. An OEM battery manager may have frozen it. Follow the steps below, then restart the watcher.'
                 : `Healthy: the watcher ticked ${watcherAgeLabel(status).toLowerCase()}. It checks the battery at least once a minute and wakes on battery changes.`}
