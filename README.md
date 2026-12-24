@@ -693,6 +693,22 @@ backend only issues tokens to the device key that paid.
 
 ## 10. Website and store launch
 
+**Live pre-launch preview (24 Dec 2026):**
+**https://quickrecharge-app.netlify.app** — static marketing site source in
+`website/` (landing, `privacy.html` mirroring `PRIVACY.md`, `terms.html`,
+`config.js` with empty `playStoreUrl` / `supportEmail`, real Setup and strict
+prompt WebP screenshots from the Itel A673L, self-hosted Inter with OFL
+licence, `_headers` strict CSP and security headers, `_redirects`, `robots.txt`
+Disallow, 1200×630 `assets/og.png`). It is deployed to the dedicated Netlify
+site `quickrecharge-app` (not the licence backend) with
+`python3 tools/deploy-website.py` (token from `NETLIFY_AUTH_TOKEN` or
+`/tmp/opencode/netlify_token.txt`, never printed). Pre-launch state: honest
+"Launching soon on Google Play" pill (no dead button, no buy button or price),
+launch-status card showing Play/payments/10-hour A/B still open, and real
+screenshots only. Still open: support email, `PLAY_STORE_URL`, measured
+10-hour result, custom domain (free tier badge), more screenshots, and
+confirming Android 8.0+ copy vs `minSdkVersion = 24`.
+
 See **[`WEBSITE.md`](WEBSITE.md)** for:
 
 - Spotify-style single-page marketing site structure (hero, features, proof,
@@ -820,7 +836,10 @@ supabase/
   tests/security-checks.mjs   16 live cloud/security checks
 test-plan/                xlsx builder (Python stdlib)
 preview/                  Offline interactive v8 UI preview
-tools/                    selfcheck.mjs (123 checks), backup-source.mjs, emulator-smoke.sh
+website/                  Static public marketing site (live preview:
+                          https://quickrecharge-app.netlify.app)
+tools/                    selfcheck.mjs (123 checks), backup-source.mjs, emulator-smoke.sh,
+                          drain-dashboard.py, deploy-website.py
 .github/workflows/        android-build.yml, android-emulator-smoke.yml
 measurements/2026-12-18/  Raw drain logs and analysis scripts from the 18 Dec short runs
 measurements/2026-12-22/  22–23 Dec 60-min matched-length pilot raw logs + README
@@ -864,8 +883,10 @@ setup.js                  One-command project + phone setup
 4. **Play Store preparation:** final app name + icon, unique application id,
    release keystore + AAB workflow, privacy policy URL, store listing assets,
    Accessibility declaration/demo video, Data safety and content rating; check
-   closed-testing requirements. Build the website from `WEBSITE.md` with
-   `PLAY_STORE_URL` empty until the listing is live.
+   closed-testing requirements. The website pre-launch preview is live at
+   https://quickrecharge-app.netlify.app (`website/`); keep `PLAY_STORE_URL`
+   empty until the listing is live, then set it plus a real support email and
+   the measured 10-hour result.
 5. **More phones and beta:** test at least two more brands, then 20–50 beta
    users; watch second-session rate, 7-day retention, measured drain gain and
    crash-free sessions.

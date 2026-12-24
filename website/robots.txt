@@ -1,0 +1,3 @@
+# Pre-launch preview — keep out of search results until the Google Play listing is live.
+User-agent: *
+Disallow: /

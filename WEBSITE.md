@@ -1,6 +1,25 @@
 # QuickRecharge / Power Mode — Website README
 
-Last updated: 18 Dec 2026. Version described: **v8.0 (code 12)**.
+Last updated: 24 Dec 2026. Version described: **v8.0 (code 12)**.
+
+**Live pre-launch preview (24 Dec 2026):** **https://quickrecharge-app.netlify.app**
+Source is the `website/` folder (static HTML/CSS/JS), deployed to the dedicated
+Netlify site `quickrecharge-app` (id `f414873d-48cf-4220-8340-80e618d40a33`,
+not the `quickrecharge-license` backend) with `python3 tools/deploy-website.py`.
+`config.js` keeps `playStoreUrl` and `supportEmail` empty until a real Google
+Play listing and support contact exist; the site shows the honest,
+non-clickable "Launching soon on Google Play" pill, `noindex, nofollow` plus a
+`robots.txt` Disallow while pre-launch, a strict CSP in `_headers`, self-hosted
+Inter (SIL OFL, licence in `assets/fonts/OFL.txt`) and real Setup / strict
+prompt screenshots captured on the Itel A673L. `privacy.html` mirrors
+`PRIVACY.md`; `terms.html` is a plain pre-launch draft. Still open: support
+contact email, `PLAY_STORE_URL` once the listing exists, a measured 10-hour
+result after the A/B run, a custom domain (the free Netlify tier injects a
+badge and its script logs CSP errors in devtools; no visual break), more real
+screenshots (Active, Privacy & data, Keep it alive, Diagnostics), and the
+Android minimum-version question: this blueprint says "Android 8.0+" while
+`android/build.gradle` sets `minSdkVersion = 24` (API 24 is Android 7.0) —
+confirm which minimum to publish.
 
 This file is the blueprint and copy deck for the public marketing website. The
 website is an **advertiser / download funnel**, not a web version of the app:
