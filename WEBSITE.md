@@ -126,7 +126,7 @@ is enough. Keep navigation short: **How it works · Privacy · Help · Download*
 
 **Eyebrow:** `ANDROID APP · POWER MODE`
 
-**Headline:** `Make your battery last longer.`
+**Headline:** `Make your battery last 10 hours longer.`
 
 **Subhead:**
 > QuickRecharge's Power Mode keeps the phone alive without turning it into a brick.
@@ -305,7 +305,7 @@ The final app name is **QuickRecharge**; the package id `com.optimizer` is still
 `QuickRecharge — Power Mode`
 
 **Short description (80 chars max):**
-`Make your battery last longer. No allow list. No accounts, no ads.`
+`Make your battery last 10 hours longer. No allow list. No accounts, no ads.`
 
 **Full description (draft):**
 

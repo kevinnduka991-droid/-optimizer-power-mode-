@@ -6,8 +6,8 @@ The licence backend (`quickrecharge-license`) and other Netlify sites are never
 touched by this script.
 
 Token: read from NETLIFY_AUTH_TOKEN, or the file path in NETLIFY_TOKEN_FILE,
-defaulting to /tmp/opencode/netlify_token.txt on this machine. The token is
-never printed.
+or the default files ~/.config/quickrecharge/netlify_token.txt then
+/tmp/opencode/netlify_token.txt. The token is never printed.
 
 Free-plan accounts can have non-draft deploy creation blocked by a credit
 notice, so this script creates a draft deploy, uploads files, then publishes it
@@ -35,10 +35,20 @@ def read_token():
     token = os.environ.get("NETLIFY_AUTH_TOKEN", "").strip()
     if token:
         return token
-    token_file = pathlib.Path(os.environ.get("NETLIFY_TOKEN_FILE", "/tmp/opencode/netlify_token.txt"))
-    if token_file.exists():
-        return token_file.read_text().strip()
-    raise SystemExit("No Netlify token: set NETLIFY_AUTH_TOKEN or NETLIFY_TOKEN_FILE")
+    candidates = []
+    if os.environ.get("NETLIFY_TOKEN_FILE"):
+        candidates.append(pathlib.Path(os.environ["NETLIFY_TOKEN_FILE"]))
+    candidates.append(pathlib.Path.home() / ".config/quickrecharge/netlify_token.txt")
+    candidates.append(pathlib.Path("/tmp/opencode/netlify_token.txt"))
+    for token_file in candidates:
+        if token_file.exists():
+            token = token_file.read_text().strip()
+            if token:
+                return token
+    raise SystemExit(
+        "No Netlify token: set NETLIFY_AUTH_TOKEN, NETLIFY_TOKEN_FILE, or save it at "
+        "~/.config/quickrecharge/netlify_token.txt"
+    )
 
 
 TOKEN = read_token()
