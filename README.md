@@ -43,20 +43,20 @@ built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 
 ---
 
-## 1. Status at a glance (23 Dec 2026)
+## 1. Status at a glance (25 Dec 2026)
 
 | Item | State |
 |---|---|
 | App | **QuickRecharge** (formerly Optimizer), v8.0 / code 12, React Native + Kotlin, Android 8.0+ (API 24+) |
 | Internal id | `com.optimizer` / `OptimizerModule` kept for now as the package/component placeholder; replace before Play submission |
-| Latest pushed code | **Safe mode by default + optional strict app blocking** (23 Dec 2026, feature commit `266ae611`, import fix `a4ef2953`): strict mode off by default, no accessibility needed to start or auto-start, explicit warning before strict opt-in, 30-minute prompt pause via notification / Quick Settings tile / app, system Battery Saver status + settings shortcut, updated docs/preview/test plan. Prior hosted-backend commit was `2769678e` (green CI `51303106175`, 119 static checks, 48 Kotlin tests, 16 backend tests) |
-| Latest green CI | Run **`51329904420`** (commit `a4ef2953`, safe-mode change) was green: TypeScript, **123 static checks**, **55 Kotlin unit tests** (48 + 7 `StrictModePolicyTest`), **16 backend licence tests**, debug APK, standalone release APK and standalone test APK. Earlier hosted-backend run `51303106175` (commit `2769678e`) had 119 static checks, 48 Kotlin tests and 16 backend tests |
+| Latest pushed code | **Website customer service live** (25 Dec 2026, commit `5cf5dc75`): AI chat support function with Netlify AI Gateway / keyless Kilo AI Gateway -> Upstage fallback, Netlify Forms human form + email hook, Android-wide FAQ, generic `10:30` / `30%` visuals and OG card, docs/tests updated. App code unchanged since **safe mode by default + optional strict app blocking** (23 Dec 2026, feature commit `266ae611`, import fix `a4ef2953`) |
+| Latest green CI | Run **`51795665008`** (commit `5cf5dc75`, website customer service) was green: TypeScript, **128 static checks**, **55 Kotlin unit tests**, **24 backend/website tests** (16 licence + 8 website support-chat/Netlify), debug APK, standalone release APK and standalone test APK. Earlier safe-mode run `51329904420` (commit `a4ef2953`) had 123 static checks, 55 Kotlin tests and 16 backend licence tests |
 | Virtual device smoke | Run **`50352885803`** green: AOSP emulators **API 24, 30 and 35** installed, launched, bound the accessibility service and passed the background-crash guard |
 | Stability (18–22 Dec 2026) | Background-service crashes no longer open a crash screen over another app; crash record committed synchronously; recovery dialog with **Copy**; `PromptGate` ignores repeated same-package window events; service callbacks guarded; lazy single `ReactHost`. **20 Dec:** app blocker status follows Android's global accessibility switch, and session runtime counts only on-battery minutes (charging pauses the clock and is never reported as achieved runtime). **22 Dec:** outbox priority ordering + `materialisePending()` before sample queue fix the live `sync_rejected` race. Phone verification in §5 |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
 | Core loop | Verified on Itel A673L: earlier 4/4 mandatory-accessibility setup and prompt Allow/Keep/Home/screen-off flow, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data. **23 Dec safe-mode default / optional strict flow phone-verified on CI `51329904420` standaloneTest APK** (accessibility-off 3/3 setup, exact-30 auto-start, safe launch, strict warning/opt-in, Allow/Keep, pause/resume via notification/tile/Setup/Active, tile silent-enable guard, Battery Saver settings launch, 220/0/15000 restore; details §5) |
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
-| Ten-hour measurement | **Not complete — no ten-hour result.** 18 Dec short runs exist (clean 18.4-min Run A, 3.1-min partial Run B, 18.4-min full Run B; full Run B drew more current under unmatched conditions). **22–23 Dec 60-minute matched-length pilot** (Run A first 60 min vs Run B 60 min): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Still only a 60-minute pilot with differing starting capacity/time of day; full matched ten-hour A/B remains Stage 2 work (§3) |
+| Ten-hour measurement | **Not complete — no ten-hour result.** 18 Dec short runs exist (clean 18.4-min Run A, 3.1-min partial Run B, 18.4-min full Run B; full Run B drew more current under unmatched conditions). **22–23 Dec 60-minute matched-length pilot** (Run A first 60 min vs Run B 60 min): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Still only a 60-minute pilot with differing starting capacity/time of day. **24–25 Dec 10-hour attempts are invalid and not used** (24 Dec Run A stayed at 100% because the vendor charger service reset `tran_aichg_disable_charger` to 0; Run B never became active; the 25 Dec corrected Run A was stopped by hand after ~2 min for website work). Full matched ten-hour A/B remains Stage 2 work (§3) |
 | Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified. Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
 | Payments | **Direct-APK backend hosted on Netlify at https://quickrecharge-license.netlify.app (hosting + signing live); payments not connected.** `DirectApkLicenseProvider` (Android Keystore device key + backend-signed token), `LicenseManager` async bridge, backend (`backend/`, 16 licence tests + 8 website support-chat tests) and migration `004_license_orders.sql` exist. `/health` currently reports `providerConfigured: false` and `storeReady: false`: **no payment provider is connected and migration 004 is not applied live**, so checkout refuses and release builds stay locked; debug/standaloneTest bypass for testing only. Nothing can be bought or restored live yet |
 | Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and honest "Launching soon on Google Play" state; see §10. `npm run check` now 128 checks, `npm run test:license` now 24 tests (16 licence + 8 website support/Netlify); live verifier `--check-chat` passes 25 Dec 2026 |
@@ -156,6 +156,35 @@ of day differed, and the framework battery mock + sysfs charger disable are not
 a bare unplugged phone. It gives directional evidence only; thresholds remain
 first guesses, no guaranteed hours are claimed, and the full matched ten-hour
 A/B remains Stage 2 work.
+
+### 24–25 Dec 2026 ten-hour attempts — invalid, not results
+
+Two attempted full ten-hour runs were stopped/aborted and are **not** valid
+measurements:
+
+- **24 Dec Run A (Power Mode OFF):** 3,499 rows over ~10 h, but the phone stayed
+  at **100%** and the charge counter stayed pinned at 5,000,000 µAh. The vendor
+  charger service reset `/sys/devices/platform/charger-manager/tran_aichg_disable_charger`
+  back to `0` within seconds of the battery-mock commands, so the phone never
+  actually discharged; the script wrote `1` once and never rechecked.
+- **24 Dec Run B:** the script started Run B, but Power Mode never became
+  active (all 60 rows `active=false`, `policy=off`); the run was disarmed after
+  9.8 min.
+- **25 Dec corrected Run A:** after a 5 s charger-service settle and charger
+  disable confirmation, Run A armed at 01:34:04 WAT and wrote 5 rows; it was
+  stopped by hand at 01:35:55 WAT to work on the website first. Not a
+  measurement.
+
+The corrected orchestrator waits for the charger service to settle, disables
+hardware charging, reasserts the node every 60 s, and aborts early unless the
+charge counter falls by at least 2,000 µAh in the first 3 minutes. Run B also
+verifies the Active screen after tapping Start and requires `active=true` in
+the CSV. The invalid/stopped raw logs are kept locally under
+`measurements/2026-12-24/invalid/` and `measurements/2026-12-25/stopped/`
+(not committed and never used in any result). After the stop the phone was
+restored: charger re-enabled (`0`), battery mock reset, lock-screen timeout
+restored to `null`, phone-side guard killed, drain files cleared; stored
+settings brightness 220 manual, timeout 15000 ms, no active session.
 
 ### 18 Dec 2026 short runs (not ten hours)
 
@@ -906,6 +935,13 @@ setup.js                  One-command project + phone setup
 2. **Complete the ten-hour A/B drain comparison** with full runs from the same
    starting level, matched conditions and multiple pairs. The 18 Dec full Run B
    drew more current than A; the 22–23 Dec 60-minute pilot found: both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower).
+   The 24–25 Dec 10-hour attempts were invalid (24 Dec Run A stayed at 100% /
+   charge counter pinned because the vendor charger service reset
+   `tran_aichg_disable_charger`; 24 Dec Run B never became active; 25 Dec
+   corrected Run A was stopped after ~2 min for website work). The corrected
+   orchestrator reasserts the charger-disable node, checks a ≥2,000 µAh
+   charge-counter drop in the first 3 minutes, and verifies the Active screen /
+   `active=true` rows; it still needs a full run once the phone is reconnected.
    Treat the pilot as directional only and tune thresholds only from matched
    data; publish only measured results. The 15-column analysis scripts have now
    been run on real 22 Dec logs (`measurements/2026-12-22/`).
