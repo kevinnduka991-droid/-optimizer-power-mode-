@@ -703,7 +703,10 @@ A673L, self-hosted Inter with OFL licence, `_headers` strict CSP and security
 headers, `_redirects`, `robots.txt` Disallow, 1200×630 `assets/og.png`). It is
 deployed to the dedicated Netlify site `quickrecharge-app` (not the licence
 backend) with `python3 tools/deploy-website.py` (token from
-`NETLIFY_AUTH_TOKEN` or `/tmp/opencode/netlify_token.txt`, never printed). The
+`NETLIFY_AUTH_TOKEN`, `~/.config/quickrecharge/netlify_token.txt` or
+`/tmp/opencode/netlify_token.txt`, never printed; latest deploy
+`6b2e3451fed449c5a8f8d656` with the headline "Make your battery last 10 hours
+longer."). The
 custom domain `quickreecharge.com` (bought on Spaceship, 24 Dec 2026) is
 attached to that site with `www.quickreecharge.com` as an alias; DNS is managed
 at Spaceship (`A @ 75.2.60.5`, `CNAME www quickrecharge-app.netlify.app`,
