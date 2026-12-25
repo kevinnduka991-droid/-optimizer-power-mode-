@@ -30,6 +30,10 @@ built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 > **not sellable live:** migration 004 is not applied (`storeReady: false`), no
 > Paystack/provider credentials are connected (`providerConfigured: false`),
 > checkout honestly refuses with `503`, and release builds remain locked.
+> **Public website preview (25 Dec 2026):** https://quickreecharge.com is live
+> with the headline "Make your battery last 10 hours longer.", Android-wide FAQ
+> copy, generic 30% phone visuals/OG card, and a customer-service widget (AI
+> chat via `/api/support-chat` + **Message a human** via Netlify Forms).
 > Remaining open work is Stage 2's full ten-hour A/B and tuning, Stage 5's
 > migration + Paystack credentials + sandbox phone test, and multi-brand/beta/
 > Play launch. Credentials live only in
@@ -54,7 +58,8 @@ built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
 | Ten-hour measurement | **Not complete — no ten-hour result.** 18 Dec short runs exist (clean 18.4-min Run A, 3.1-min partial Run B, 18.4-min full Run B; full Run B drew more current under unmatched conditions). **22–23 Dec 60-minute matched-length pilot** (Run A first 60 min vs Run B 60 min): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Still only a 60-minute pilot with differing starting capacity/time of day; full matched ten-hour A/B remains Stage 2 work (§3) |
 | Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified. Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
-| Payments | **Direct-APK backend hosted on Netlify at https://quickrecharge-license.netlify.app (hosting + signing live); payments not connected.** `DirectApkLicenseProvider` (Android Keystore device key + backend-signed token), `LicenseManager` async bridge, backend (`backend/`, 16 tests) and migration `004_license_orders.sql` exist. `/health` currently reports `providerConfigured: false` and `storeReady: false`: **no payment provider is connected and migration 004 is not applied live**, so checkout refuses and release builds stay locked; debug/standaloneTest bypass for testing only. Nothing can be bought or restored live yet |
+| Payments | **Direct-APK backend hosted on Netlify at https://quickrecharge-license.netlify.app (hosting + signing live); payments not connected.** `DirectApkLicenseProvider` (Android Keystore device key + backend-signed token), `LicenseManager` async bridge, backend (`backend/`, 16 licence tests + 8 website support-chat tests) and migration `004_license_orders.sql` exist. `/health` currently reports `providerConfigured: false` and `storeReady: false`: **no payment provider is connected and migration 004 is not applied live**, so checkout refuses and release builds stay locked; debug/standaloneTest bypass for testing only. Nothing can be bought or restored live yet |
+| Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and honest "Launching soon on Google Play" state; see §10. `npm run check` now 128 checks, `npm run test:license` now 24 tests (16 licence + 8 website support/Netlify); live verifier `--check-chat` passes 25 Dec 2026 |
 | Launch | **Not ready to publish on Play Store today** as a usable paid app: payment provider, real release keystore/AAB, unique application id, Play Console listing and declarations are still required. Apple App Store is not possible (Android only) |
 | Phone after tests | See §8 — clean baseline restored after the 23 Dec safe-mode phone verification (Itel A673L, accessibility off, strict off, 45% USB charging) |
 
@@ -696,31 +701,45 @@ backend only issues tokens to the device key that paid.
 **Live pre-launch preview (25 Dec 2026):**
 **https://quickreecharge.com** (`www.quickreecharge.com` redirects to the apex;
 the old https://quickrecharge-app.netlify.app still serves the same deploy) —
-static marketing site source in `website/` (landing, `privacy.html` mirroring
-`PRIVACY.md`, `terms.html`, `config.js` with empty `playStoreUrl` /
-`supportEmail`, real Setup and strict prompt WebP screenshots from the Itel
-A673L, self-hosted Inter with OFL licence, `_headers` strict CSP and security
-headers, `_redirects`, `robots.txt` Disallow, 1200×630 `assets/og.png`). It is
+marketing site source in `website/` (landing, `privacy.html` mirroring
+`PRIVACY.md` with website-service disclosures, `terms.html`, `config.js` with
+empty `playStoreUrl` / `supportEmail`, real Setup and strict prompt WebP
+screenshots from the Itel A673L with generic `10:30` / `30%` status bars,
+self-hosted Inter with OFL licence, `_headers` strict CSP with same-origin
+connect/form, `_redirects`, `robots.txt` Disallow, regenerated 1200×630
+`assets/og.png`) plus the single-file function
+`website-functions/support-chat.js`. Customer service is live on every page:
+floating launcher, AI chat via `POST /api/support-chat`, quick answers, local
+FAQ fallback, and **Message a human** through Netlify Forms
+`quickreecharge-support` (form + email notification hook configured; a test
+submission was stored then deleted, inbox delivery not manually confirmed).
+The function uses Netlify AI Gateway env vars when present; because the free
+plan currently blocks production deploys on a credit notice, it automatically
+uses the keyless public Kilo AI Gateway -> Upstage Solar Mini route
+(`upstage/solar-mini-4-5-free`), with no API key in the repo/browser. It is
 deployed to the dedicated Netlify site `quickrecharge-app` (not the licence
 backend) with `python3 tools/deploy-website.py` (token from
 `NETLIFY_AUTH_TOKEN`, `~/.config/quickrecharge/netlify_token.txt` or
-`/tmp/opencode/netlify_token.txt`, never printed; latest deploy
-`6b2e3451fed449c5a8f8d656` with the headline "Make your battery last 10 hours
-longer."). The
+`/tmp/opencode/netlify_token.txt`, never printed; draft deploy + restore;
+latest deploy `6b2e746bc5ca53cfdd0bbbc8`). The
 custom domain `quickreecharge.com` (bought on Spaceship, 24 Dec 2026) is
 attached to that site with `www.quickreecharge.com` as an alias; DNS is managed
 at Spaceship (`A @ 75.2.60.5`, `CNAME www quickrecharge-app.netlify.app`,
 TTL 3600; API key with `dnsrecords:read`/`dnsrecords:write` stored at
 `~/.config/quickrecharge/spaceship.env`, mode 600, never printed) and Netlify
 holds a Let's Encrypt certificate for both names (valid to 25 Mar 2027).
-Canonical, Open Graph and Twitter URLs point to `https://quickreecharge.com/`;
-live checks run with `python3 tools/verify-website-live.py` (pages, headers,
-canonical URLs, asset hashes, www/HTTP redirects — all passed 25 Dec 2026).
-Pre-launch state: honest "Launching soon on Google Play" pill (no dead button,
-no buy button or price), launch-status card showing Play/payments/10-hour A/B
-still open, and real screenshots only. Still open: support email,
-`PLAY_STORE_URL`, measured 10-hour result, more screenshots, and confirming
-Android 8.0+ copy vs `minSdkVersion = 24`.
+Canonical, Open Graph and Twitter URLs point to `https://quickreecharge.com/`.
+The headline is "Make your battery last 10 hours longer."; FAQ/device copy is
+Android-wide across major brands (own testing still disclosed as Itel A673L /
+Android 15 only). Live checks run with
+`python3 tools/verify-website-live.py --check-chat` (pages, headers, canonical
+URLs, asset hashes, www/HTTP redirects, chat validation and a real AI reply —
+all passed 25 Dec 2026). Pre-launch state: honest "Launching soon on Google
+Play" pill (no dead button, no buy button or price), launch-status card showing
+Play/payments/10-hour A/B still open, and real screenshots only. Still open:
+public support email, `PLAY_STORE_URL`, measured 10-hour result, more
+screenshots, inbox confirmation of the email hook, and confirming Android 8.0+
+copy vs `minSdkVersion = 24`.
 
 See **[`WEBSITE.md`](WEBSITE.md)** for:
 
@@ -733,8 +752,10 @@ See **[`WEBSITE.md`](WEBSITE.md)** for:
 - Pre-launch checklist: why the site must show “Launching soon on Google Play”
   until a real listing exists; no App Store button (iOS impossible); real
   screenshots only; no invented claims or quotes.
-- Technical shape: static HTML/CSS/JS with a single `PLAY_STORE_URL`, no
-  tracking pixels, no web app/login.
+- Customer-service design: AI chat function, human form and email hook,
+  privacy/terms disclosures and abuse limits.
+- Technical shape: static HTML/CSS/JS plus one Netlify Function and Netlify
+  Forms, single `PLAY_STORE_URL`, no tracking pixels, no web app/login.
 
 **Uploading to stores today is not possible as a sellable app:**
 
@@ -753,8 +774,8 @@ See **[`WEBSITE.md`](WEBSITE.md)** for:
 
 ```bash
 npm run typecheck      # TypeScript, no emit
-npm run check          # 123 static consistency checks (selfcheck.mjs)
-npm run test:license   # 16 direct-APK licence backend tests (node:test)
+npm run check          # 128 static consistency checks (selfcheck.mjs)
+npm run test:license   # 24 tests: 16 licence backend + 8 website support-chat/Netlify (node:test)
 npm run test-plan      # rebuild optimizer-test-plan.xlsx (Python stdlib only)
 npm run preview        # interactive v8 preview at http://localhost:8080
 
@@ -840,18 +861,20 @@ android/                  Kotlin + Gradle project (com.optimizer)
   .../license/            LicenseProvider, LicenseManager gate, LicenseCrypto,
                           DirectApkLicenseProvider (Keystore-bound tokens)
 backend/                  Direct-APK licence backend (Paystack + Supabase store),
-                          key generator, 16 node:test tests, README
-netlify/                  Netlify Functions adapter + public status page
+                          key generator, 16 licence tests + 8 website
+                          support-chat/Netlify adapter tests (node:test), README
+netlify/                  Licence backend Netlify Functions adapter + status page
                           (live at quickrecharge-license.netlify.app)
+website-functions/        Netlify Function for website customer-service AI chat
 supabase/
   migrations/             001_schema.sql, 002_security_hardening.sql,
                           003_v8_unlimited_apps.sql, 004_license_orders.sql
   tests/security-checks.mjs   16 live cloud/security checks
 test-plan/                xlsx builder (Python stdlib)
 preview/                  Offline interactive v8 UI preview
-website/                  Static public marketing site (live preview:
-                          https://quickreecharge.com)
-tools/                    selfcheck.mjs (123 checks), backup-source.mjs, emulator-smoke.sh,
+website/                  Public marketing site + customer-service widget
+                          (live preview: https://quickreecharge.com)
+tools/                    selfcheck.mjs (128 checks), backup-source.mjs, emulator-smoke.sh,
                           drain-dashboard.py, deploy-website.py,
                           verify-website-live.py
 .github/workflows/        android-build.yml, android-emulator-smoke.yml
@@ -898,9 +921,10 @@ setup.js                  One-command project + phone setup
    release keystore + AAB workflow, privacy policy URL, store listing assets,
    Accessibility declaration/demo video, Data safety and content rating; check
    closed-testing requirements. The website pre-launch preview is live at
-   https://quickreecharge.com (`website/`); keep `PLAY_STORE_URL`
-   empty until the listing is live, then set it plus a real support email and
-   the measured 10-hour result.
+   https://quickreecharge.com (`website/`) with customer service live (AI chat
+   + human form/email hook); keep `PLAY_STORE_URL` empty until the listing is
+   live, then set it plus a public support email and the measured 10-hour
+   result. Confirm the form-notification email is arriving in the owner inbox.
 5. **More phones and beta:** test at least two more brands, then 20–50 beta
    users; watch second-session rate, 7-day retention, measured drain gain and
    crash-free sessions.

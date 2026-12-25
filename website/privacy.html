@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy &amp; data — QuickRecharge</title>
-  <meta name="description" content="QuickRecharge / Power Mode privacy policy: what stays on your phone, what optional cloud sync uploads, licence checkout and Delete my data.">
+  <meta name="description" content="QuickRecharge / Power Mode privacy policy: what stays on your phone, what optional cloud sync uploads, licence checkout, Delete my data, and what the website support chat and contact form send.">
   <meta name="theme-color" content="#070907">
   <meta name="color-scheme" content="dark">
   <meta name="robots" content="noindex, nofollow">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="QuickRecharge">
   <meta property="og:title" content="Privacy &amp; data — QuickRecharge">
-  <meta property="og:description" content="Counts and event names only — never app names, screen content or keystrokes. Safe mode needs no accessibility; strict blocking is optional.">
+  <meta property="og:description" content="What stays on your phone, what optional cloud sync uploads, and what the website customer-service chat and contact form send.">
   <meta property="og:url" content="https://quickreecharge.com/privacy.html">
   <meta property="og:image" content="https://quickreecharge.com/assets/og.png">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -52,7 +52,7 @@
         </a>
         <div class="eyebrow legal-kicker"><span class="pulse-dot" aria-hidden="true"></span>Privacy policy</div>
         <h1>Privacy &amp; data</h1>
-        <p class="legal-meta">Last updated: 23 Dec 2026 · Applies to v8.0 (code 12)</p>
+        <p class="legal-meta">Last updated: 25 Dec 2026 · Applies to v8.0 (code 12)</p>
 
         <div class="prose">
           <p>In plain words: QuickRecharge needs the <strong>battery level</strong> and whether <strong>a session is running</strong> for safe mode. It only reads <strong>when apps came to the front</strong> if you choose to turn on optional strict app blocking and grant Android accessibility. It never stores app names in diagnostics or cloud telemetry, never reads screen content or keystrokes, has no accounts, no ads and no third-party analytics or tracking SDKs.</p>
@@ -152,12 +152,21 @@
             <li><strong>Internet:</strong> only for the optional Supabase sync and, when configured, the licence checkout/verification described above.</li>
           </ul>
 
+          <h2>Website customer service</h2>
+          <p>This section covers the customer-service button on <code>quickreecharge.com</code>, not the app. The website adds no advertising pixels, third-party analytics or QuickRecharge cookies. Like any website, our hosting provider Netlify processes standard request logs (such as IP address and browser type) to deliver and protect the site.</p>
+          <ul>
+            <li><strong>AI chat:</strong> the question you type and recent turns of the conversation are sent through our Netlify-hosted function to an external AI gateway and model provider (currently Kilo AI Gateway using Upstage's Solar Mini model; Netlify's AI Gateway if configured) only to generate a reply. Those providers process the request under their own terms and may keep logs for security or service improvement; QuickRecharge itself does not store chat transcripts. Chats are not linked to app telemetry, accounts or marketing, and the AI assistant is not a person. Please do not type personal or sensitive details into the chat.</li>
+            <li><strong>Message a human:</strong> if you choose <strong>Message a human</strong>, the optional name, email address and message you enter are stored by Netlify Forms in this site's dashboard and emailed to the QuickRecharge team so we can reply. We use them only to answer your support message and remove them when they are no longer needed. They are not linked to app telemetry or used for marketing.</li>
+            <li><strong>Rate limiting:</strong> the chat function temporarily keeps a request count keyed by IP address in memory to prevent abuse. It is not used to identify you.</li>
+          </ul>
+
           <h2>Contact and changes</h2>
-          <p>This document is mirrored in the app under <strong>Privacy &amp; data</strong> and ships with the project. If the data handling changes, this page and the in-app screen are updated before release, and the version/date at the top changes. A support contact will be published with the Google Play listing before launch.</p>
+          <p>This document is mirrored in the app under <strong>Privacy &amp; data</strong> and ships with the project. If the data handling changes, this page and the in-app screen are updated before release, and the version/date at the top changes.</p>
+          <p>Questions about this policy or your data can be sent through the <button type="button" class="link-button" data-support-open>customer-service button</button> on any page: the AI assistant answers common questions 24/7, and you can leave a message for a person to reply to by email. A public support contact will also be published with the Google Play listing before launch.</p>
         </div>
 
         <div class="legal-foot">
-          <span>QuickRecharge / Power Mode · v8.0 · Last updated 23 Dec 2026</span>
+          <span>QuickRecharge / Power Mode · v8.0 · Last updated 25 Dec 2026</span>
           <span><a href="/terms.html">Terms of use</a> · <a href="/">Back to home</a></span>
         </div>
       </div>
@@ -167,7 +176,7 @@
   <footer class="site-footer">
     <div class="container footer-bottom">
       <p>© <span id="year">2026</span> QuickRecharge / Power Mode. QuickRecharge / Power Mode is an independent Android app. Google Play and the Google Play logo are trademarks of Google LLC. Android is a trademark of Google LLC. Apple and App Store are trademarks of Apple Inc.; QuickRecharge is not available on iOS.</p>
-      <p class="footer-version"><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p>
+      <p class="footer-version"><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <button type="button" class="footer-link footer-link-inline" data-support-open>Customer service</button></p>
     </div>
   </footer>
 </body>

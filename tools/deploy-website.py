@@ -3,7 +3,9 @@
 
 The site is deployed to the dedicated `quickrecharge-app` Netlify site only.
 The licence backend (`quickrecharge-license`) and other Netlify sites are never
-touched by this script.
+touched by this script. Static files come from `website/`; single-file Netlify
+Functions are zipped from `website-functions/*.js` and uploaded with the same
+draft deploy.
 
 Token: read from NETLIFY_AUTH_TOKEN, or the file path in NETLIFY_TOKEN_FILE,
 or the default files ~/.config/quickrecharge/netlify_token.txt then
@@ -15,6 +17,7 @@ with POST /sites/{site_id}/deploys/{deploy_id}/restore (the same flow the
 browser UI performs for a drag-and-drop deploy).
 """
 import hashlib
+import io
 import json
 import os
 import pathlib
@@ -23,9 +26,11 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 SITE_DIR = REPO / "website"
+FUNCTION_DIR = REPO / "website-functions"
 SITE_ID = os.environ.get("QUICKRECHARGE_WEBSITE_SITE_ID", "f414873d-48cf-4220-8340-80e618d40a33")
 EXPECTED_SITE_NAME = "quickrecharge-app"
 API = "https://api.netlify.com/api/v1"
@@ -93,6 +98,23 @@ def collect_files():
     return blobs
 
 
+def collect_functions():
+    """Zip each single-file Netlify Function from website-functions/."""
+    zips = {}
+    if not FUNCTION_DIR.exists():
+        return zips
+    for p in sorted(FUNCTION_DIR.glob("*.js")):
+        name = p.stem
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            info = zipfile.ZipInfo(p.name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            zf.writestr(info, p.read_bytes())
+        zips[name] = buf.getvalue()
+    return zips
+
+
 def main():
     site = api("GET", "/sites/" + SITE_ID)
     if site.get("name") != EXPECTED_SITE_NAME:
@@ -100,16 +122,29 @@ def main():
             f"Refusing to deploy: site {SITE_ID} is named {site.get('name')!r}, expected {EXPECTED_SITE_NAME!r}"
         )
     print(f"Deploying to {site['name']} ({site['id']})", flush=True)
+    ps = site.get("processing_settings") or {}
+    if ps.get("ignore_html_forms"):
+        api("PATCH", "/sites/" + SITE_ID, {"processing_settings": {"ignore_html_forms": False}})
+        print("Enabled Netlify form detection (ignore_html_forms=false); it applies to this deploy", flush=True)
 
     blobs = collect_files()
     files_meta = {"/" + rel: hashlib.sha1(data).hexdigest() for rel, data in blobs.items()}
-    print(f"Prepared {len(blobs)} files, {sum(len(b) for b in blobs.values())} bytes", flush=True)
+    zips = collect_functions()
+    functions_meta = {name: hashlib.sha256(data).hexdigest() for name, data in zips.items()}
+    print(
+        f"Prepared {len(blobs)} files ({sum(len(b) for b in blobs.values())} bytes) "
+        f"and {len(zips)} function(s): {', '.join(sorted(zips)) or 'none'}",
+        flush=True,
+    )
 
-    deploy = api("POST", f"/sites/{SITE_ID}/deploys", {"files": files_meta, "draft": True})
+    body = {"files": files_meta, "draft": True}
+    if functions_meta:
+        body["functions"] = functions_meta
+    deploy = api("POST", f"/sites/{SITE_ID}/deploys", body)
     deploy_id = deploy["id"]
     # Netlify returns `required` as SHA1 digests of blobs it does not already
-    # have. Upload only those; re-uploading unchanged files after Netlify has
-    # already processed the deploy returns HTTP 401.
+    # have, and `required_functions` as SHA256 digests for function zips.
+    # Upload only those; re-uploading unchanged files can fail.
     required = deploy.get("required")
     if required is None:
         required = list(files_meta.values())
@@ -124,6 +159,27 @@ def main():
     for rel in missing:
         path = urllib.parse.quote(rel, safe="/")
         api("PUT", f"/deploys/{deploy_id}/files/{path}", raw=blobs[rel])
+
+    required_functions = deploy.get("required_functions")
+    if required_functions is None:
+        required_functions = list(functions_meta.values())
+    function_hash_to_name = {digest: name for name, digest in functions_meta.items()}
+    unknown_functions = [d for d in required_functions if d not in function_hash_to_name]
+    if unknown_functions:
+        raise SystemExit(f"Deploy requested unknown function(s): {unknown_functions[:3]}")
+    missing_functions = [function_hash_to_name[d] for d in required_functions]
+    if zips:
+        print(
+            f"Draft deploy {deploy_id}: uploading {len(missing_functions)}/{len(zips)} function(s)",
+            flush=True,
+        )
+    for name in missing_functions:
+        api(
+            "PUT",
+            f"/deploys/{deploy_id}/functions/{urllib.parse.quote(name, safe='')}?runtime=js",
+            raw=zips[name],
+            headers={"Content-Type": "application/zip"},
+        )
 
     for attempt in range(90):
         d = api("GET", f"/sites/{SITE_ID}/deploys/{deploy_id}")

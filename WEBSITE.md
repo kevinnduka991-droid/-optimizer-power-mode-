@@ -5,30 +5,56 @@ Last updated: 25 Dec 2026. Version described: **v8.0 (code 12)**.
 **Live pre-launch preview (25 Dec 2026):** **https://quickreecharge.com**
 (`www.quickreecharge.com` redirects to the apex; the old
 https://quickrecharge-app.netlify.app still serves the same deploy). Source is
-the `website/` folder (static HTML/CSS/JS), deployed to the dedicated Netlify
-site `quickrecharge-app` (id `f414873d-48cf-4220-8340-80e618d40a33`, not the
+the `website/` folder (static HTML/CSS/JS) plus the single-file Netlify Function
+`website-functions/support-chat.js`, deployed to the dedicated Netlify site
+`quickrecharge-app` (id `f414873d-48cf-4220-8340-80e618d40a33`, not the
 `quickrecharge-license` backend) with `python3 tools/deploy-website.py`. The
-custom domain `quickreecharge.com` (bought on Spaceship, 24 Dec 2026) is
-attached to that site with `www.quickreecharge.com` as an alias; DNS is managed
-at Spaceship (`A @ 75.2.60.5`, `CNAME www quickrecharge-app.netlify.app`,
-TTL 3600) and Netlify holds a Let's Encrypt certificate for both names (valid
-to 25 Mar 2027). Canonical, Open Graph and Twitter URLs point to
+latest deploy is `6b2e746bc5ca53cfdd0bbbc8`. The custom domain
+`quickreecharge.com` (bought on Spaceship, 24 Dec 2026) is attached to that
+site with `www.quickreecharge.com` as an alias; DNS is managed at Spaceship
+(`A @ 75.2.60.5`, `CNAME www quickrecharge-app.netlify.app`, TTL 3600) and
+Netlify holds a Let's Encrypt certificate for both names (valid to 25 Mar
+2027). Canonical, Open Graph and Twitter URLs point to
 `https://quickreecharge.com/`. Live checks:
-`python3 tools/verify-website-live.py` (pages, security headers, canonical
-URLs, asset hashes, www/HTTP redirects). `config.js` keeps `playStoreUrl` and
-`supportEmail` empty until a real Google Play listing and support contact
-exist; the site shows the honest, non-clickable "Launching soon on Google
-Play" pill, `noindex, nofollow` plus a `robots.txt` Disallow while pre-launch,
-a strict CSP in `_headers`, self-hosted Inter (SIL OFL, licence in
-`assets/fonts/OFL.txt`) and real Setup / strict prompt screenshots captured on
-the Itel A673L. `privacy.html` mirrors `PRIVACY.md`; `terms.html` is a plain
-pre-launch draft. Still open: support contact email, `PLAY_STORE_URL` once the
-listing exists, a measured 10-hour result after the A/B run, more real
-screenshots (Active, Privacy & data, Keep it alive, Diagnostics), and the
-Android minimum-version question: this blueprint says "Android 8.0+" while
-`android/build.gradle` sets `minSdkVersion = 24` (API 24 is Android 7.0) —
-confirm which minimum to publish. (The free Netlify tier still injects its HUD
-script, which the strict CSP blocks and logs in devtools; no visual break.)
+`python3 tools/verify-website-live.py --check-chat` (pages, security headers,
+canonical URLs, asset hashes, www/HTTP redirects, chat validation + one real AI
+reply) passed all checks on 25 Dec 2026.
+
+Customer service is live on every page: a floating launcher opens an accessible
+chat panel with a 24/7 AI assistant (`/api/support-chat` -> Netlify Function),
+quick suggested questions, a built-in FAQ fallback, and **Message a human** via
+a hidden Netlify Forms sink (`quickreecharge-support`, also in every page's
+footer). Form submissions are stored in the Netlify dashboard and an email
+notification hook notifies the site owner (address not stored in the repo).
+The function prefers Netlify AI Gateway's injected `OPENAI_BASE_URL` /
+`OPENAI_API_KEY` or `NETLIFY_AI_GATEWAY_*` when present; because this free-plan
+account's production deploys are currently blocked by a Netlify credit notice
+(and the site runs from a published draft deploy), it uses the keyless public
+Kilo AI Gateway route to Upstage's Solar Mini model (`upstage/solar-mini-4-5-free`)
+automatically, with `SUPPORT_CHAT_MODEL` / `SUPPORT_CHAT_FALLBACK_*` overrides.
+No API key is stored in the repo or browser. `privacy.html` discloses the AI
+provider, Netlify Forms and rate limiting; `terms.html` notes AI replies are
+automated and may be wrong.
+
+`config.js` keeps `playStoreUrl` and `supportEmail` empty until a real Google
+Play listing and support contact exist; the site shows the honest,
+non-clickable "Launching soon on Google Play" pill, `noindex, nofollow` plus a
+`robots.txt` Disallow while pre-launch, a strict CSP in `_headers` allowing
+only same-origin connections/forms, self-hosted Inter (SIL OFL, licence in
+`assets/fonts/OFL.txt`), real Setup / strict prompt screenshots from the Itel
+A673L with status bars replaced by a generic `10:30` clock / signal / Wi-Fi /
+lime `30%` battery, and a regenerated 1200×630 `assets/og.png` with the
+headline "Make your battery last 10 hours longer." The FAQ and device copy are
+Android-wide (built for Android 8.0+ across major brands, with per-brand
+Keep it alive guides; own end-to-end testing still disclosed as Itel A673L /
+Android 15 only). Still open: public support email, `PLAY_STORE_URL` once the
+listing exists, inbox confirmation of the email hook, a measured 10-hour result
+after the A/B run, more real screenshots (Active, Privacy & data, Keep it alive,
+Diagnostics), and the Android minimum-version question: this blueprint says
+"Android 8.0+" while `android/build.gradle` sets `minSdkVersion = 24` (API 24
+is Android 7.0) — confirm which minimum to publish. (The free Netlify tier
+still injects its HUD script, which the strict CSP blocks and logs in devtools;
+no visual break.)
 
 This file is the blueprint and copy deck for the public marketing website. The
 website is an **advertiser / download funnel**, not a web version of the app:
@@ -273,9 +299,11 @@ listing is live. A `Get it on Google Play` placeholder plus this note is enough.
   locations. No accounts, no ads, no third-party analytics. The privacy policy
   explains everything stored on the phone.
 - **Which phones are supported?**
-  Android 8.0 or newer. It is tested end-to-end on the Itel A673L / Android 15.
-  Per-brand keep-alive instructions are built in for other makers, but those
-  brands are not yet tested by us.
+  Built for Android phones running Android 8.0 or newer, across all major
+  brands. Per-brand Keep it alive guides are built in for Samsung, Xiaomi,
+  Redmi, POCO, Tecno, Infinix, Itel, Oppo, Realme, OnePlus, Vivo, iQOO, Huawei,
+  Honor and stock Android. Our own end-to-end testing so far is on the Itel
+  A673L / Android 15; other brands are not yet tested by us.
 - **How much does it cost?**
   One-time purchase, shown on Google Play when the listing is live. No
   subscription, no account, no ads.
@@ -294,6 +322,30 @@ listing is live. A `Get it on Google Play` placeholder plus this note is enough.
   QuickRecharge is not available on iOS.`
 - Copyright year and version. No fake social proof, no newsletter form unless a
   real policy and storage exist.
+
+### 3.11 Customer service widget
+
+- A floating **Customer service** launcher appears on the landing, privacy and
+  terms pages; footer and FAQ "Customer service" / "Message a human" triggers
+  open the same panel.
+- **AI chat:** sends recent turns to same-origin `/api/support-chat`, answered
+  24/7 by the AI assistant. The function keeps the system prompt tied to
+  documented QuickRecharge facts (Android only, safe mode default, exact 30%
+  auto-start, honest 10-hour target, no invented prices). If the provider is
+  unreachable, the browser shows built-in quick answers for common questions
+  and points to the human form.
+- **Message a human:** name (optional), email and message post to Netlify
+  Forms `quickreecharge-support`; Netlify stores the submission and emails the
+  site owner via the `submission_created` hook. The form says email is used
+  only to reply and links the privacy policy. Honeypot field included.
+- **Abuse limits:** same-origin POST only, 20 kB body cap, max 10 turns /
+  1,500 chars per turn, 15 requests per 5 minutes per IP in function memory,
+  strict CSP (`connect-src 'self'; form-action 'self'`), and a short provider
+  timeout. No transcript is stored by the function.
+- **Disclosure:** privacy and terms describe the external AI provider
+  (currently Kilo AI Gateway / Upstage; Netlify AI Gateway if configured),
+  Netlify Forms, rate limiting, and that AI replies are automated and may be
+  wrong. This must stay true if the provider changes.
 
 ---
 
@@ -419,12 +471,19 @@ link disabled. A real public download link requires all of these:
 - [ ] No App Store button, no iPhone claims, no "web app" sign-in.
 - [x] Privacy policy page live at https://quickreecharge.com/privacy.html (use
       this URL in Play Console).
-- [ ] Real screenshots from the phone, properly compressed; no invented stats.
+- [x] Real Setup and strict-prompt screenshots from the Itel A673L, compressed
+      to WebP with generic `10:30` / `30%` status bars; no invented stats.
+- [x] Customer-service widget live: AI chat function, quick answers, built-in
+      fallback and Netlify Forms `quickreecharge-support` with email hook.
+      Live verifier (`--check-chat`) passed 25 Dec 2026; a test form submission
+      was stored then deleted; manual inbox confirmation is still open.
 - [ ] Mobile layout checked at 360 px wide and on a desktop; buttons have visible
       focus states; `prefers-reduced-motion` respected for any dot-matrix motion.
-- [ ] No third-party ad/analytics pixels; if lightweight analytics are added,
-      they must be disclosed and consistent with the privacy policy.
-- [ ] Social/OG preview image and title/description metadata.
+      (390 px mobile and desktop were checked for the support widget.)
+- [x] No third-party ad/analytics pixels; AI chat provider and Netlify Forms
+      are disclosed in `privacy.html`; strict CSP with same-origin connect/form.
+- [x] Social/OG preview image (1200×630, generic 30% setup phone + headline) and
+      title/description metadata live.
 - [ ] Measured battery claim (if any) links to the test method and is only
       published after a completed A/B run.
 
@@ -432,8 +491,9 @@ link disabled. A real public download link requires all of these:
 
 ## 6. Suggested technical shape
 
-- Static HTML/CSS/JS (or a static site generator) deployed to any static host.
-  No backend, no login, no database.
+- Static HTML/CSS/JS deployed to Netlify, plus one Netlify Function
+  (`website-functions/support-chat.js`) for same-origin AI chat and Netlify
+  Forms for human contact. No login, no database, no analytics scripts.
 - Keep one config block with `PLAY_STORE_URL`, final app name, support email and
   privacy-policy path.
 - When `PLAY_STORE_URL` is empty, render the honest "Launching soon on Google
@@ -442,4 +502,7 @@ link disabled. A real public download link requires all of these:
 - Add `MobileApplication` JSON-LD once a real listing exists (`operatingSystem:
   Android 8.0+`, `applicationCategory: UtilitiesApplication`, `installUrl`).
 - Keep the page fast and lightweight: one HTML page, optimised WebP/AVIF
-  screenshots, system fonts or two self-hosted fonts, no ad scripts.
+  screenshots, self-hosted Inter, no ad scripts. Deploy with
+  `python3 tools/deploy-website.py` (draft deploy + restore; free-plan accounts
+  may block non-draft production deploys) and verify with
+  `python3 tools/verify-website-live.py --check-chat`.

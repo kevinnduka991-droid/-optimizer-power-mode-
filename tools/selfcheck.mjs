@@ -1324,6 +1324,109 @@ check('App blocker status requires Android global accessibility to be on', () =>
   };
 });
 
+/* ------------------------------------------------------------ website */
+heading('Website pre-launch and support');
+check('Website keeps honest pre-launch copy and Android-wide phone answer', () => {
+  const html = read('website/index.html');
+  const config = read('website/config.js');
+  const faq = html.slice(html.indexOf('Which phones are supported?'), html.indexOf('How much does it cost?'));
+  return {
+    ok:
+      html.includes('Make your battery') &&
+      html.includes('10 hours longer') &&
+      html.includes('Launching soon on') &&
+      !html.includes('play.google.com/store') &&
+      /Android phones running Android 8\.0 or newer, across all major brands/.test(faq) &&
+      /Our own end-to-end testing so far is on Itel A673L \/ Android 15/.test(faq) &&
+      html.includes('data-support-open') &&
+      html.includes('name="quickreecharge-support"') &&
+      html.includes('showing 30% battery') &&
+      /playStoreUrl: ""/.test(config) &&
+      /supportEmail: ""/.test(config),
+    detail: 'generic Android support copy, 30% generic phone, support triggers, pre-launch placeholders',
+  };
+});
+
+check('Website CSP allows only same-origin chat/form calls and routes the function', () => {
+  const headers = read('website/_headers');
+  const redirects = read('website/_redirects');
+  const csp = headers.split('\n').find((line) => line.includes('Content-Security-Policy')) || '';
+  return {
+    ok:
+      csp.includes("default-src 'none'") &&
+      csp.includes("connect-src 'self'") &&
+      csp.includes("form-action 'self'") &&
+      !csp.includes('unsafe-inline') &&
+      !csp.includes('unsafe-eval') &&
+      redirects.includes('/api/support-chat /.netlify/functions/support-chat 200'),
+    detail: 'strict CSP with same-origin connect/form + /api/support-chat rewrite',
+  };
+});
+
+check('Customer-service widget offers AI chat, quick answers and human handoff', () => {
+  const app = read('website/app.js');
+  const fn = read('website-functions/support-chat.js');
+  const html = read('website/index.html');
+  return {
+    ok:
+      app.includes('/api/support-chat') &&
+      app.includes('localAnswer(') &&
+      app.includes('Message a human') &&
+      app.includes('quickreecharge-support') &&
+      app.includes('share personal details') &&
+      html.includes('data-support-open') &&
+      fn.includes('OPENAI_BASE_URL') &&
+      fn.includes('OPENAI_API_KEY') &&
+      fn.includes('ai-gateway.kilo.ai') &&
+      fn.includes('upstage/solar-mini-4-5-free') &&
+      fn.includes('/chat/completions') &&
+      fn.includes('never claim other brands or models were tested by us') &&
+      fn.includes('MAX_BODY_BYTES') &&
+      fn.includes('checkRateLimit') &&
+      fn.includes('isAllowedOrigin') &&
+      !/sk-[A-Za-z0-9]{16,}/.test(fn),
+    detail: 'AI chat via AI Gateway or keyless public fallback, local FAQ fallback, form fallback and abuse limits',
+  };
+});
+
+check('Privacy and terms pages describe website support chat and form honestly', () => {
+  const privacy = read('website/privacy.html');
+  const terms = read('website/terms.html');
+  return {
+    ok:
+      privacy.includes('Website customer service') &&
+      privacy.includes('Kilo AI Gateway') &&
+      privacy.includes('Upstage') &&
+      privacy.includes("Netlify's AI Gateway") &&
+      privacy.includes('Netlify Forms') &&
+      privacy.includes('data-support-open') &&
+      !privacy.includes('A support contact will be published with the Google Play listing before launch.') &&
+      terms.includes('Message a human') &&
+      terms.includes('data-support-open') &&
+      terms.includes('privacy policy') &&
+      terms.includes('Last updated: 25 Dec 2026'),
+    detail: 'website chat/form disclosures + customer-service link on both legal pages',
+  };
+});
+
+check('Website deploy and live verifier cover functions, chat, CSP and generic OG', () => {
+  const deploy = read('tools/deploy-website.py');
+  const verify = read('tools/verify-website-live.py');
+  const headers = read('website/_headers');
+  return {
+    ok:
+      deploy.includes('website-functions') &&
+      deploy.includes('required_functions') &&
+      deploy.includes('runtime=js') &&
+      verify.includes('/api/support-chat') &&
+      verify.includes('--check-chat') &&
+      verify.includes("connect-src 'self'") &&
+      verify.includes('showing 30% battery') &&
+      headers.includes("connect-src 'self'"),
+    detail: 'digest deploy uploads function zip; live checks cover chat route and 30% visual',
+  };
+});
+
 /* ---------------------------------------------------------------- README */
 heading('Documentation');
 check('README states the honest limits and the setup command', () => {

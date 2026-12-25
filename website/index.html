@@ -83,7 +83,7 @@
             <div class="chip-target"><span class="chip-dot" aria-hidden="true"></span>NO ALLOW LIST</div>
             <figure class="phone phone-hero">
               <div class="phone-screen">
-                <img src="/assets/setup-screen.webp" width="720" height="1600" alt="QuickRecharge Setup screen: safe mode is ready 3 of 3 on, strict app blocking is off by default, and system Battery Saver guidance is shown." fetchpriority="high" decoding="async">
+                <img src="/assets/setup-screen.webp" width="720" height="1600" alt="QuickRecharge Setup screen on an Android phone showing 30% battery: safe mode is ready 3 of 3 on, strict app blocking is off by default, and system Battery Saver guidance is shown." fetchpriority="high" decoding="async">
               </div>
             </figure>
             <div class="float-card card-start">
@@ -366,12 +366,12 @@
             <p class="lead">Ten hours is the target we design and tune for — not a guarantee. Phone batteries, signal strength, screen brightness and the apps you use all change the result. We run the same phone under similar conditions with Power Mode off and on, record the real drain data, and publish measured results with the method.</p>
             <div class="device-row">
               <div class="device-card">
-                <span class="mono-label">Tested end-to-end</span>
-                <strong>Itel A673L · Android 15</strong>
+                <span class="mono-label">Built for</span>
+                <strong>Android phones 8.0+</strong>
               </div>
               <div class="device-card">
-                <span class="mono-label">Still to test</span>
-                <strong>More phones &amp; brands</strong>
+                <span class="mono-label">Field-tested on</span>
+                <strong>Itel A673L · Android 15</strong>
               </div>
             </div>
             <p class="small-note">A full 10-hour A/B drain test is in progress. No runtime or savings claim is published until it is measured and checked.</p>
@@ -501,7 +501,7 @@
               <li><span>Google Play listing</span><span class="tick off-tick">Not live yet</span></li>
               <li><span>Payments &amp; licence</span><span class="tick off-tick">Not connected</span></li>
               <li><span>10-hour A/B drain test</span><span class="tick off-tick">In progress</span></li>
-              <li><span>Tested device</span><span class="tick neutral-tick">Itel A673L · Android 15</span></li>
+              <li><span>Android phones</span><span class="tick neutral-tick">Android 8.0+</span></li>
             </ul>
             <div class="launch-foot">Price when live: shown on Google Play. Android only — no iPhone or App Store version.</div>
           </aside>
@@ -544,7 +544,7 @@
           </details>
           <details>
             <summary>Which phones are supported?</summary>
-            <div class="faq-answer"><p>Android 8.0 or newer. It is tested end-to-end on the Itel A673L / Android 15. Per-brand keep-alive instructions are built in for other makers, but those brands are not yet tested by us.</p></div>
+            <div class="faq-answer"><p>QuickRecharge is built for Android phones running Android 8.0 or newer, across all major brands. Per-brand Keep it alive guides are built in for Samsung, Xiaomi, Redmi, POCO, Tecno, Infinix, Itel, Oppo, Realme, OnePlus, Vivo, iQOO, Huawei, Honor and stock Android. Our own end-to-end testing so far is on Itel A673L / Android 15.</p></div>
           </details>
           <details>
             <summary>How much does it cost?</summary>
@@ -556,7 +556,7 @@
           </details>
         </div>
 
-        <p class="faq-contact">Read the <a href="/privacy.html">privacy policy</a> for what stays on the phone and what optional sync uploads. A support contact will be published with the Google Play listing before launch.</p>
+        <p class="faq-contact">Need help? <button type="button" class="link-button" data-support-open>Chat with customer service</button> for instant answers 24/7, or leave a message for our team. Read the <a href="/privacy.html">privacy policy</a> for what stays on the phone and what optional sync uploads.</p>
       </div>
     </section>
   </main>
@@ -583,7 +583,7 @@
         <h3>Legal</h3>
         <a href="/privacy.html">Privacy policy</a>
         <a href="/terms.html">Terms of use</a>
-        <a href="/#help">Contact</a>
+        <button type="button" class="footer-link" data-support-open>Customer service</button>
       </div>
       <div class="footer-col">
         <h3>Download</h3>
@@ -596,5 +596,14 @@
       <p class="footer-version"><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p>
     </div>
   </footer>
+
+  <!-- Netlify Forms detection for the customer service contact form (submitted by app.js via fetch) -->
+  <form class="support-form-sink" name="quickreecharge-support" method="POST" action="/" data-netlify="true" netlify-honeypot="bot-field" hidden>
+    <input type="hidden" name="form-name" value="quickreecharge-support">
+    <input type="text" name="name">
+    <input type="email" name="email">
+    <textarea name="message"></textarea>
+    <input type="text" name="bot-field">
+  </form>
 </body>
 </html>

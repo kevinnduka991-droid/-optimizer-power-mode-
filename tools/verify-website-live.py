@@ -10,6 +10,7 @@ Exit code 0 only when every check passes.
 """
 import argparse
 import hashlib
+import json
 import pathlib
 import sys
 import time
@@ -64,13 +65,17 @@ SECURITY_HEADERS = [
 failures = []
 
 
-def fetch(base, path, method="GET", tries=3):
+def fetch(base, path, method="GET", tries=3, body=None, extra_headers=None):
     last = None
     for _ in range(tries):
+        headers = {"User-Agent": "quickrecharge-site-check"}
+        if extra_headers:
+            headers.update(extra_headers)
         req = urllib.request.Request(
             base + path,
+            data=body,
             method=method,
-            headers={"User-Agent": "quickrecharge-site-check"},
+            headers=headers,
         )
         try:
             with urllib.request.urlopen(req, timeout=45) as r:
@@ -92,6 +97,11 @@ def check(cond, message):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", default="https://quickreecharge.com")
+    parser.add_argument(
+        "--check-chat",
+        action="store_true",
+        help="also send one real question through the live AI chat function",
+    )
     args = parser.parse_args()
     base = args.base.rstrip("/")
 
@@ -118,12 +128,25 @@ def main():
                 'name="twitter:image" content="https://quickreecharge.com/assets/og.png"',
                 'name="robots" content="noindex, nofollow"',
                 "Launching soon on",
+                "Make your battery",
+                "10 hours longer",
+                "data-support-open",
+                'quickreecharge-support',
+                "Android phones 8.0+",
             ):
                 check(needle in text, f"/ missing {needle}")
             check(
                 "play.google.com/store" not in text,
                 "/ has a Play Store link while pre-launch",
             )
+            check(
+                'alt="QuickRecharge Setup screen on an Android phone showing 30% battery' in text,
+                "/ hero image alt does not mention the generic 30% battery phone",
+            )
+            csp = headers.get("Content-Security-Policy", "")
+            check("connect-src 'self'" in csp, "/ CSP must allow same-origin chat/fetch")
+            check("form-action 'self'" in csp, "/ CSP must allow same-origin support form")
+            check("default-src 'none'" in csp, "/ CSP lost its default-src 'none'")
         if path in ("/privacy.html", "/terms.html"):
             text = body.decode("utf-8", "replace")
             check(
@@ -134,6 +157,28 @@ def main():
                 f'rel="canonical" href="https://quickreecharge.com{path}"' in text,
                 f"{path} canonical wrong",
             )
+            check(
+                "data-support-open" in text,
+                f"{path} is missing the customer-service trigger",
+            )
+            check(
+                "A support contact will be published with the Google Play listing" not in text,
+                f"{path} still has stale placeholder contact copy",
+            )
+            if path == "/privacy.html":
+                check(
+                    "Website customer service" in text
+                    and "Kilo AI Gateway" in text
+                    and "Upstage" in text
+                    and "Netlify's AI Gateway" in text
+                    and "Netlify Forms" in text,
+                    "/privacy.html is missing website support disclosures",
+                )
+            if path == "/terms.html":
+                check(
+                    "Message a human" in text,
+                    "/terms.html is missing customer-service contact copy",
+                )
         if path in HASHED_ASSETS:
             local = LOCAL / path.lstrip("/")
             check(local.exists(), f"{path}: missing local file {local}")
@@ -155,6 +200,50 @@ def main():
     check('supportEmail: ""' in cfg, "/config.js supportEmail must stay empty pre-launch")
     robots = bodies.get("/robots.txt", b"").decode("utf-8", "replace")
     check("Disallow: /" in robots, "/robots.txt must disallow crawling pre-launch")
+
+    # Customer-service API route (Netlify Function via _redirects). A malformed
+    # chat request must fail validation before any AI credits are spent.
+    status, headers, body = fetch(
+        base,
+        "/api/support-chat",
+        method="POST",
+        body=b"{}",
+        extra_headers={"Content-Type": "application/json"},
+    )
+    print(f"{status} {len(body):7d} {headers.get('Content-Type', ''):34s} POST /api/support-chat (validation)")
+    check(status == 400, f"/api/support-chat validation returned HTTP {status}")
+    try:
+        payload = json.loads(body.decode("utf-8", "replace"))
+    except ValueError:
+        payload = {}
+    check(
+        payload == {"ok": False, "error": "empty_message"},
+        f"/api/support-chat validation payload unexpected: {payload!r}",
+    )
+    check(
+        "no-store" in headers.get("Cache-Control", ""),
+        "/api/support-chat must send Cache-Control: no-store",
+    )
+    status_get, _, _ = fetch(base, "/api/support-chat", method="GET")
+    check(status_get == 405, f"GET /api/support-chat should be 405, got {status_get}")
+
+    if args.check_chat:
+        question = {"messages": [{"role": "user", "content": "How does Power Mode work?"}]}
+        status, headers, body = fetch(
+            base,
+            "/api/support-chat",
+            method="POST",
+            body=json.dumps(question).encode(),
+            extra_headers={"Content-Type": "application/json"},
+        )
+        try:
+            payload = json.loads(body.decode("utf-8", "replace"))
+        except ValueError:
+            payload = {}
+        reply = payload.get("reply") if isinstance(payload, dict) else None
+        print(f"live AI chat: HTTP {status}, reply chars: {len(reply) if isinstance(reply, str) else 0}")
+        check(status == 200 and payload.get("ok") is True, f"live AI chat failed: HTTP {status} {payload!r}")
+        check(isinstance(reply, str) and len(reply.strip()) > 20, "live AI chat returned an empty/short reply")
 
     # Redirects: www -> apex, HTTP -> HTTPS.
     class NoRedirect(urllib.request.HTTPRedirectHandler):
