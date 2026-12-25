@@ -1,25 +1,34 @@
 # QuickRecharge / Power Mode — Website README
 
-Last updated: 24 Dec 2026. Version described: **v8.0 (code 12)**.
+Last updated: 25 Dec 2026. Version described: **v8.0 (code 12)**.
 
-**Live pre-launch preview (24 Dec 2026):** **https://quickrecharge-app.netlify.app**
-Source is the `website/` folder (static HTML/CSS/JS), deployed to the dedicated
-Netlify site `quickrecharge-app` (id `f414873d-48cf-4220-8340-80e618d40a33`,
-not the `quickrecharge-license` backend) with `python3 tools/deploy-website.py`.
-`config.js` keeps `playStoreUrl` and `supportEmail` empty until a real Google
-Play listing and support contact exist; the site shows the honest,
-non-clickable "Launching soon on Google Play" pill, `noindex, nofollow` plus a
-`robots.txt` Disallow while pre-launch, a strict CSP in `_headers`, self-hosted
-Inter (SIL OFL, licence in `assets/fonts/OFL.txt`) and real Setup / strict
-prompt screenshots captured on the Itel A673L. `privacy.html` mirrors
-`PRIVACY.md`; `terms.html` is a plain pre-launch draft. Still open: support
-contact email, `PLAY_STORE_URL` once the listing exists, a measured 10-hour
-result after the A/B run, a custom domain (the free Netlify tier injects a
-badge and its script logs CSP errors in devtools; no visual break), more real
+**Live pre-launch preview (25 Dec 2026):** **https://quickreecharge.com**
+(`www.quickreecharge.com` redirects to the apex; the old
+https://quickrecharge-app.netlify.app still serves the same deploy). Source is
+the `website/` folder (static HTML/CSS/JS), deployed to the dedicated Netlify
+site `quickrecharge-app` (id `f414873d-48cf-4220-8340-80e618d40a33`, not the
+`quickrecharge-license` backend) with `python3 tools/deploy-website.py`. The
+custom domain `quickreecharge.com` (bought on Spaceship, 24 Dec 2026) is
+attached to that site with `www.quickreecharge.com` as an alias; DNS is managed
+at Spaceship (`A @ 75.2.60.5`, `CNAME www quickrecharge-app.netlify.app`,
+TTL 3600) and Netlify holds a Let's Encrypt certificate for both names (valid
+to 25 Mar 2027). Canonical, Open Graph and Twitter URLs point to
+`https://quickreecharge.com/`. Live checks:
+`python3 tools/verify-website-live.py` (pages, security headers, canonical
+URLs, asset hashes, www/HTTP redirects). `config.js` keeps `playStoreUrl` and
+`supportEmail` empty until a real Google Play listing and support contact
+exist; the site shows the honest, non-clickable "Launching soon on Google
+Play" pill, `noindex, nofollow` plus a `robots.txt` Disallow while pre-launch,
+a strict CSP in `_headers`, self-hosted Inter (SIL OFL, licence in
+`assets/fonts/OFL.txt`) and real Setup / strict prompt screenshots captured on
+the Itel A673L. `privacy.html` mirrors `PRIVACY.md`; `terms.html` is a plain
+pre-launch draft. Still open: support contact email, `PLAY_STORE_URL` once the
+listing exists, a measured 10-hour result after the A/B run, more real
 screenshots (Active, Privacy & data, Keep it alive, Diagnostics), and the
 Android minimum-version question: this blueprint says "Android 8.0+" while
 `android/build.gradle` sets `minSdkVersion = 24` (API 24 is Android 7.0) —
-confirm which minimum to publish.
+confirm which minimum to publish. (The free Netlify tier still injects its HUD
+script, which the strict CSP blocks and logs in devtools; no visual break.)
 
 This file is the blueprint and copy deck for the public marketing website. The
 website is an **advertiser / download funnel**, not a web version of the app:
@@ -403,9 +412,13 @@ link disabled. A real public download link requires all of these:
       entitlement.
 
 ### Website
+- [x] Custom domain `https://quickreecharge.com` attached to Netlify with HTTPS
+      (Let's Encrypt, apex + www), canonical/OG URLs updated; verified 25 Dec
+      2026 with `python3 tools/verify-website-live.py`.
 - [ ] `PLAY_STORE_URL` filled with the real listing URL (currently placeholder).
 - [ ] No App Store button, no iPhone claims, no "web app" sign-in.
-- [ ] Privacy policy page live at the URL used in Play Console.
+- [x] Privacy policy page live at https://quickreecharge.com/privacy.html (use
+      this URL in Play Console).
 - [ ] Real screenshots from the phone, properly compressed; no invented stats.
 - [ ] Mobile layout checked at 360 px wide and on a desktop; buttons have visible
       focus states; `prefers-reduced-motion` respected for any dot-matrix motion.

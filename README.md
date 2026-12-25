@@ -693,21 +693,31 @@ backend only issues tokens to the device key that paid.
 
 ## 10. Website and store launch
 
-**Live pre-launch preview (24 Dec 2026):**
-**https://quickrecharge-app.netlify.app** — static marketing site source in
-`website/` (landing, `privacy.html` mirroring `PRIVACY.md`, `terms.html`,
-`config.js` with empty `playStoreUrl` / `supportEmail`, real Setup and strict
-prompt WebP screenshots from the Itel A673L, self-hosted Inter with OFL
-licence, `_headers` strict CSP and security headers, `_redirects`, `robots.txt`
-Disallow, 1200×630 `assets/og.png`). It is deployed to the dedicated Netlify
-site `quickrecharge-app` (not the licence backend) with
-`python3 tools/deploy-website.py` (token from `NETLIFY_AUTH_TOKEN` or
-`/tmp/opencode/netlify_token.txt`, never printed). Pre-launch state: honest
-"Launching soon on Google Play" pill (no dead button, no buy button or price),
-launch-status card showing Play/payments/10-hour A/B still open, and real
-screenshots only. Still open: support email, `PLAY_STORE_URL`, measured
-10-hour result, custom domain (free tier badge), more screenshots, and
-confirming Android 8.0+ copy vs `minSdkVersion = 24`.
+**Live pre-launch preview (25 Dec 2026):**
+**https://quickreecharge.com** (`www.quickreecharge.com` redirects to the apex;
+the old https://quickrecharge-app.netlify.app still serves the same deploy) —
+static marketing site source in `website/` (landing, `privacy.html` mirroring
+`PRIVACY.md`, `terms.html`, `config.js` with empty `playStoreUrl` /
+`supportEmail`, real Setup and strict prompt WebP screenshots from the Itel
+A673L, self-hosted Inter with OFL licence, `_headers` strict CSP and security
+headers, `_redirects`, `robots.txt` Disallow, 1200×630 `assets/og.png`). It is
+deployed to the dedicated Netlify site `quickrecharge-app` (not the licence
+backend) with `python3 tools/deploy-website.py` (token from
+`NETLIFY_AUTH_TOKEN` or `/tmp/opencode/netlify_token.txt`, never printed). The
+custom domain `quickreecharge.com` (bought on Spaceship, 24 Dec 2026) is
+attached to that site with `www.quickreecharge.com` as an alias; DNS is managed
+at Spaceship (`A @ 75.2.60.5`, `CNAME www quickrecharge-app.netlify.app`,
+TTL 3600; API key with `dnsrecords:read`/`dnsrecords:write` stored at
+`~/.config/quickrecharge/spaceship.env`, mode 600, never printed) and Netlify
+holds a Let's Encrypt certificate for both names (valid to 25 Mar 2027).
+Canonical, Open Graph and Twitter URLs point to `https://quickreecharge.com/`;
+live checks run with `python3 tools/verify-website-live.py` (pages, headers,
+canonical URLs, asset hashes, www/HTTP redirects — all passed 25 Dec 2026).
+Pre-launch state: honest "Launching soon on Google Play" pill (no dead button,
+no buy button or price), launch-status card showing Play/payments/10-hour A/B
+still open, and real screenshots only. Still open: support email,
+`PLAY_STORE_URL`, measured 10-hour result, more screenshots, and confirming
+Android 8.0+ copy vs `minSdkVersion = 24`.
 
 See **[`WEBSITE.md`](WEBSITE.md)** for:
 
@@ -837,9 +847,10 @@ supabase/
 test-plan/                xlsx builder (Python stdlib)
 preview/                  Offline interactive v8 UI preview
 website/                  Static public marketing site (live preview:
-                          https://quickrecharge-app.netlify.app)
+                          https://quickreecharge.com)
 tools/                    selfcheck.mjs (123 checks), backup-source.mjs, emulator-smoke.sh,
-                          drain-dashboard.py, deploy-website.py
+                          drain-dashboard.py, deploy-website.py,
+                          verify-website-live.py
 .github/workflows/        android-build.yml, android-emulator-smoke.yml
 measurements/2026-12-18/  Raw drain logs and analysis scripts from the 18 Dec short runs
 measurements/2026-12-22/  22–23 Dec 60-min matched-length pilot raw logs + README
@@ -884,7 +895,7 @@ setup.js                  One-command project + phone setup
    release keystore + AAB workflow, privacy policy URL, store listing assets,
    Accessibility declaration/demo video, Data safety and content rating; check
    closed-testing requirements. The website pre-launch preview is live at
-   https://quickrecharge-app.netlify.app (`website/`); keep `PLAY_STORE_URL`
+   https://quickreecharge.com (`website/`); keep `PLAY_STORE_URL`
    empty until the listing is live, then set it plus a real support email and
    the measured 10-hour result.
 5. **More phones and beta:** test at least two more brands, then 20–50 beta
