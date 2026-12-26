@@ -1341,6 +1341,8 @@ check('Website keeps honest pre-launch copy and Android-wide phone answer', () =
       html.includes('data-support-open') &&
       html.includes('name="quickreecharge-support"') &&
       html.includes('showing 30% battery') &&
+      html.includes('/assets/setup-screen.webp?v=20261226') &&
+      html.includes('/assets/prompt-screen.webp?v=20261226') &&
       /playStoreUrl: ""/.test(config) &&
       /supportEmail: ""/.test(config),
     detail: 'generic Android support copy, 30% generic phone, support triggers, pre-launch placeholders',

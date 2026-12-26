@@ -42,8 +42,8 @@ non-clickable "Launching soon on Google Play" pill, `noindex, nofollow` plus a
 `robots.txt` Disallow while pre-launch, a strict CSP in `_headers` allowing
 only same-origin connections/forms, self-hosted Inter (SIL OFL, licence in
 `assets/fonts/OFL.txt`), real Setup / strict prompt screenshots from the Itel
-A673L with status bars replaced by a generic `10:30` clock / signal / Wi-Fi /
-lime `30%` battery, and a regenerated 1200×630 `assets/og.png` with the
+A673L with status bars replaced by a generic `10:30` clock / signal /
+lime `30%` battery (no Wi-Fi icon), and a regenerated 1200×630 `assets/og.png` with the
 headline "Make your battery last 10 hours longer." The FAQ and device copy are
 Android-wide (built for Android 8.0+ across major brands, with per-brand
 Keep it alive guides; own end-to-end testing still disclosed as Itel A673L /
@@ -472,7 +472,7 @@ link disabled. A real public download link requires all of these:
 - [x] Privacy policy page live at https://quickreecharge.com/privacy.html (use
       this URL in Play Console).
 - [x] Real Setup and strict-prompt screenshots from the Itel A673L, compressed
-      to WebP with generic `10:30` / `30%` status bars; no invented stats.
+      to WebP with generic `10:30` / `30%` status bars and no Wi-Fi icon; no invented stats.
 - [x] Customer-service widget live: AI chat function, quick answers, built-in
       fallback and Netlify Forms `quickreecharge-support` with email hook.
       Live verifier (`--check-chat`) passed 25 Dec 2026; a test form submission
