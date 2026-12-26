@@ -43,14 +43,14 @@ built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 
 ---
 
-## 1. Status at a glance (25 Dec 2026)
+## 1. Status at a glance (26 Dec 2026)
 
 | Item | State |
 |---|---|
 | App | **QuickRecharge** (formerly Optimizer), v8.0 / code 12, React Native + Kotlin, Android 8.0+ (API 24+) |
 | Internal id | `com.optimizer` / `OptimizerModule` kept for now as the package/component placeholder; replace before Play submission |
-| Latest pushed code | **Website customer service live** (25 Dec 2026, commit `5cf5dc75`): AI chat support function with Netlify AI Gateway / keyless Kilo AI Gateway -> Upstage fallback, Netlify Forms human form + email hook, Android-wide FAQ, generic `10:30` / `30%` visuals and OG card, docs/tests updated. App code unchanged since **safe mode by default + optional strict app blocking** (23 Dec 2026, feature commit `266ae611`, import fix `a4ef2953`) |
-| Latest green CI | Run **`51795665008`** (commit `5cf5dc75`, website customer service) was green: TypeScript, **128 static checks**, **55 Kotlin unit tests**, **24 backend/website tests** (16 licence + 8 website support-chat/Netlify), debug APK, standalone release APK and standalone test APK. Earlier safe-mode run `51329904420` (commit `a4ef2953`) had 123 static checks, 55 Kotlin tests and 16 backend licence tests |
+| Latest pushed code | **Website phone visuals fixed** (26 Dec 2026, commit `936adbb8`): removed the Wi-Fi icon from the generic `10:30` / lime `30%` Setup and strict-prompt visuals, regenerated the 1200×630 OG card, and cache-busted image URLs (`?v=20261226`) because browsers had cached the old 45% asset. Website customer service was added 25 Dec (commit `5cf5dc75`): AI chat support function with Netlify AI Gateway / keyless Kilo AI Gateway -> Upstage fallback, Netlify Forms human form + email hook, Android-wide FAQ, docs/tests updated. App code unchanged since **safe mode by default + optional strict app blocking** (23 Dec 2026, feature commit `266ae611`, import fix `a4ef2953`) |
+| Latest green CI | Run **`51869136029`** (commit `936adbb8`, website visual fix) was green: TypeScript, **128 static checks**, **55 Kotlin unit tests**, **24 backend/website tests** (16 licence + 8 website support-chat/Netlify), debug APK, standalone release APK and standalone test APK. Earlier website/support run `51795665008` (commit `5cf5dc75`) and safe-mode run `51329904420` (commit `a4ef2953`) were green |
 | Virtual device smoke | Run **`50352885803`** green: AOSP emulators **API 24, 30 and 35** installed, launched, bound the accessibility service and passed the background-crash guard |
 | Stability (18–22 Dec 2026) | Background-service crashes no longer open a crash screen over another app; crash record committed synchronously; recovery dialog with **Copy**; `PromptGate` ignores repeated same-package window events; service callbacks guarded; lazy single `ReactHost`. **20 Dec:** app blocker status follows Android's global accessibility switch, and session runtime counts only on-battery minutes (charging pauses the clock and is never reported as achieved runtime). **22 Dec:** outbox priority ordering + `materialisePending()` before sample queue fix the live `sync_rejected` race. Phone verification in §5 |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
@@ -59,7 +59,7 @@ built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 | Ten-hour measurement | **Not complete — no ten-hour result.** 18 Dec short runs exist (clean 18.4-min Run A, 3.1-min partial Run B, 18.4-min full Run B; full Run B drew more current under unmatched conditions). **22–23 Dec 60-minute matched-length pilot** (Run A first 60 min vs Run B 60 min): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Still only a 60-minute pilot with differing starting capacity/time of day. **24–25 Dec 10-hour attempts are invalid and not used** (24 Dec Run A stayed at 100% because the vendor charger service reset `tran_aichg_disable_charger` to 0; Run B never became active; the 25 Dec corrected Run A was stopped by hand after ~2 min for website work). Full matched ten-hour A/B remains Stage 2 work (§3) |
 | Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified. Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
 | Payments | **Direct-APK backend hosted on Netlify at https://quickrecharge-license.netlify.app (hosting + signing live); payments not connected.** `DirectApkLicenseProvider` (Android Keystore device key + backend-signed token), `LicenseManager` async bridge, backend (`backend/`, 16 licence tests + 8 website support-chat tests) and migration `004_license_orders.sql` exist. `/health` currently reports `providerConfigured: false` and `storeReady: false`: **no payment provider is connected and migration 004 is not applied live**, so checkout refuses and release builds stay locked; debug/standaloneTest bypass for testing only. Nothing can be bought or restored live yet |
-| Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and honest "Launching soon on Google Play" state; see §10. `npm run check` now 128 checks, `npm run test:license` now 24 tests (16 licence + 8 website support/Netlify); live verifier `--check-chat` passes 25 Dec 2026 |
+| Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and honest "Launching soon on Google Play" state; see §10. `npm run check` now 128 checks, `npm run test:license` now 24 tests (16 licence + 8 website support/Netlify); live verifier `--check-chat` passes 26 Dec 2026 |
 | Launch | **Not ready to publish on Play Store today** as a usable paid app: payment provider, real release keystore/AAB, unique application id, Play Console listing and declarations are still required. Apple App Store is not possible (Android only) |
 | Phone after tests | See §8 — clean baseline restored after the 23 Dec safe-mode phone verification (Itel A673L, accessibility off, strict off, 45% USB charging) |
 
@@ -733,7 +733,8 @@ the old https://quickrecharge-app.netlify.app still serves the same deploy) —
 marketing site source in `website/` (landing, `privacy.html` mirroring
 `PRIVACY.md` with website-service disclosures, `terms.html`, `config.js` with
 empty `playStoreUrl` / `supportEmail`, real Setup and strict prompt WebP
-screenshots from the Itel A673L with generic `10:30` / `30%` status bars,
+screenshots from the Itel A673L with generic `10:30` / `30%` status bars
+(no Wi-Fi icon; cache-busted with `?v=20261226`),
 self-hosted Inter with OFL licence, `_headers` strict CSP with same-origin
 connect/form, `_redirects`, `robots.txt` Disallow, regenerated 1200×630
 `assets/og.png`) plus the single-file function
@@ -750,7 +751,7 @@ deployed to the dedicated Netlify site `quickrecharge-app` (not the licence
 backend) with `python3 tools/deploy-website.py` (token from
 `NETLIFY_AUTH_TOKEN`, `~/.config/quickrecharge/netlify_token.txt` or
 `/tmp/opencode/netlify_token.txt`, never printed; draft deploy + restore;
-latest deploy `6b2e746bc5ca53cfdd0bbbc8`). The
+latest deploy `6b2f03bffc97421ab70bb656`). The
 custom domain `quickreecharge.com` (bought on Spaceship, 24 Dec 2026) is
 attached to that site with `www.quickreecharge.com` as an alias; DNS is managed
 at Spaceship (`A @ 75.2.60.5`, `CNAME www quickrecharge-app.netlify.app`,
@@ -763,7 +764,7 @@ Android-wide across major brands (own testing still disclosed as Itel A673L /
 Android 15 only). Live checks run with
 `python3 tools/verify-website-live.py --check-chat` (pages, headers, canonical
 URLs, asset hashes, www/HTTP redirects, chat validation and a real AI reply —
-all passed 25 Dec 2026). Pre-launch state: honest "Launching soon on Google
+passed 25 and 26 Dec 2026; 26 Dec re-check after the no-Wi-Fi 30% visual fix and `?v=20261226` cache-bust). Pre-launch state: honest "Launching soon on Google
 Play" pill (no dead button, no buy button or price), launch-status card showing
 Play/payments/10-hour A/B still open, and real screenshots only. Still open:
 public support email, `PLAY_STORE_URL`, measured 10-hour result, more
