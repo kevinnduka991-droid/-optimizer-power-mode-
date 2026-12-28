@@ -2283,8 +2283,9 @@
 
   /*
    * Mirrors PowerPolicy.decide() in android/.../power/PowerPolicy.kt: the same
-   * projection, the same cut-offs (45 / 20 / 8) and the same brightness and
-   * timeout values the phone actually writes.
+   * projection, the same cut-offs (80 / 20 / 8) and the same brightness and
+   * timeout values the phone actually writes. On battery it stays in BALANCED
+   * or lower for the whole session and never relaxes to FULL brightness.
    */
   function policyFor(level, charging, startLevel, elapsed, target) {
     if (charging) {
@@ -2319,21 +2320,15 @@
         'projected ' + projected + 'm, target needs ' + targetLeft + 'm'
       );
     }
-    if (level <= 45) {
+    if (level <= 80) {
       return policyDecision(
-        'balanced', 'BALANCED', '#c9ff3d', 200, 45000, false,
-        'battery at ' + level + '%: balanced'
-      );
-    }
-    if (projected < targetLeft + 45) {
-      return policyDecision(
-        'balanced', 'BALANCED', '#c9ff3d', 200, 45000, false,
-        'projected ' + projected + 'm, target ' + targetLeft + 'm: margin is thin'
+        'saver', 'CONSERVE', '#ff9b6b', 135, 30000, true,
+        'battery at ' + level + '%: conserving for extra runtime'
       );
     }
     return policyDecision(
-      'full', 'FULL POWER', '#ddff8a', 255, 60000, false,
-      'on track: ' + projected + 'm projected'
+      'balanced', 'BALANCED', '#c9ff3d', 200, 45000, false,
+      'battery at ' + level + '%: balanced power control'
     );
   }
 
@@ -2392,7 +2387,7 @@
       {
         key: 'writeSettings',
         title: 'Screen control',
-        detail: 'Dims the screen and shortens timeout when the battery needs it.',
+        detail: 'Keeps a lower brightness cap and shorter timeout while Power Mode runs.',
         action: 'Allow'
       },
       {

@@ -48,13 +48,46 @@ class PowerPolicyTest {
     }
 
     @Test
-    fun healthyBatteryWithTimeToSpareIsFull() {
+    fun healthyBatteryStaysBalancedWhileDischarging() {
         // 3% lost over an hour: slow drain, plenty of projected time left.
+        // Power Mode still keeps balanced control instead of relaxing to FULL.
         val decision = PowerPolicy.decide(
             PolicyInput(batteryLevel = 92, startLevel = 95, elapsedMinutes = 60),
         )
-        assertEquals(PowerLevel.FULL, decision.level)
+        assertEquals(PowerLevel.BALANCED, decision.level)
+        assertEquals(200, decision.brightness)
+        assertEquals(45_000, decision.screenTimeoutMs)
         assertFalse(decision.trimBackground)
+        assertTrue(decision.reason.contains("balanced"))
+    }
+
+    @Test
+    fun fullBatteryDoesNotRelaxToFullBrightness() {
+        for (level in listOf(100, 95, 86, 81)) {
+            val decision = PowerPolicy.decide(
+                PolicyInput(
+                    batteryLevel = level,
+                    startLevel = (level + 1).coerceAtMost(100),
+                    elapsedMinutes = 60,
+                ),
+            )
+            assertEquals("level $level", PowerLevel.BALANCED, decision.level)
+            assertEquals(200, decision.brightness)
+        }
+    }
+
+    @Test
+    fun saverStartsAtEightyPercentEvenWithSlowDrain() {
+        // 5% lost over 60 minutes; projection is healthy (about 16 h) but the
+        // battery is at 80%, so the policy conserves for extra runtime.
+        val decision = PowerPolicy.decide(
+            PolicyInput(batteryLevel = 80, startLevel = 85, elapsedMinutes = 60),
+        )
+        assertEquals(PowerLevel.SAVER, decision.level)
+        assertEquals(135, decision.brightness)
+        assertEquals(30_000, decision.screenTimeoutMs)
+        assertTrue(decision.trimBackground)
+        assertTrue(decision.reason.contains("extra runtime"))
     }
 
     @Test
@@ -76,6 +109,28 @@ class PowerPolicyTest {
     }
 
     @Test
+    fun tenHourProgressionHoldsPowerControlThroughout() {
+        // Start at 100% with slow drain: BALANCED, then SAVER at 80%, then
+        // SAVER at 20%, then CRITICAL at 8% - never FULL on battery.
+        val levels = listOf(100, 80, 50, 20, 8).map { level ->
+            PowerPolicy.decide(
+                PolicyInput(batteryLevel = level, startLevel = 100, elapsedMinutes = 600),
+            )
+        }
+        assertEquals(
+            listOf(
+                PowerLevel.BALANCED,
+                PowerLevel.SAVER,
+                PowerLevel.SAVER,
+                PowerLevel.SAVER,
+                PowerLevel.CRITICAL,
+            ),
+            levels.map { it.level },
+        )
+        assertTrue(levels.all { it.level != PowerLevel.FULL })
+    }
+
+    @Test
     fun brightnessIsMonotonicAcrossLevels() {
         val critical = PowerPolicy.decide(
             PolicyInput(batteryLevel = 6, startLevel = 80, elapsedMinutes = 60),
@@ -85,12 +140,17 @@ class PowerPolicyTest {
             PolicyInput(batteryLevel = 19, startLevel = 20, elapsedMinutes = 60),
         )
         val balanced = PowerPolicy.decide(
-            // Mid battery, slow drain, plenty of projected time.
-            PolicyInput(batteryLevel = 40, startLevel = 42, elapsedMinutes = 60),
+            // High battery, slow drain, plenty of projected time.
+            PolicyInput(batteryLevel = 90, startLevel = 92, elapsedMinutes = 60),
         )
         val full = PowerPolicy.decide(
-            // Healthy battery, slow drain, well ahead of target.
-            PolicyInput(batteryLevel = 80, startLevel = 82, elapsedMinutes = 60),
+            // FULL only while charging; power control is paused.
+            PolicyInput(
+                batteryLevel = 90,
+                startLevel = 92,
+                elapsedMinutes = 60,
+                charging = true,
+            ),
         )
         assertEquals(PowerLevel.CRITICAL, critical.level)
         assertEquals(PowerLevel.SAVER, saver.level)
@@ -111,12 +171,16 @@ class PowerPolicyTest {
             PolicyInput(batteryLevel = 19, startLevel = 20, elapsedMinutes = 60),
         )
         val balanced = PowerPolicy.decide(
-            // Mid battery, slow drain, plenty of projected time.
-            PolicyInput(batteryLevel = 40, startLevel = 42, elapsedMinutes = 60),
+            // High battery, slow drain, plenty of projected time.
+            PolicyInput(batteryLevel = 90, startLevel = 92, elapsedMinutes = 60),
         )
         val full = PowerPolicy.decide(
-            // Healthy battery, slow drain, well ahead of target.
-            PolicyInput(batteryLevel = 80, startLevel = 82, elapsedMinutes = 60),
+            PolicyInput(
+                batteryLevel = 90,
+                startLevel = 92,
+                elapsedMinutes = 60,
+                charging = true,
+            ),
         )
         assertEquals(PowerLevel.CRITICAL, critical.level)
         assertEquals(PowerLevel.SAVER, saver.level)
@@ -145,11 +209,14 @@ class PowerPolicyTest {
     }
 
     @Test
-    fun elapsedBeyondTargetNeverProducesNegativePressure() {
+    fun elapsedBeyondTargetStillConserves() {
+        // Reaching the target must not switch Power Mode to full brightness;
+        // it keeps conserving while the session runs.
         val decision = PowerPolicy.decide(
             PolicyInput(batteryLevel = 90, startLevel = 100, elapsedMinutes = 900),
         )
-        assertEquals(PowerLevel.FULL, decision.level)
+        assertEquals(PowerLevel.BALANCED, decision.level)
+        assertEquals(200, decision.brightness)
     }
 
     @Test

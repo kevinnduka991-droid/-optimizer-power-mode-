@@ -49,7 +49,7 @@ const STEPS: Step[] = [
     label: 'Allow screen control',
     short: 'Lets Power Mode dim the screen and shorten timeout.',
     detail:
-      'Power Mode only lowers brightness and timeout when the battery needs it. It never sets them brighter or longer than your own values, and restores them when the session ends.',
+      'Power Mode lowers brightness and timeout while it runs to stretch battery life. It never sets them brighter or longer than your own values, and restores them when the session ends.',
     instructions: [
       'Turn on “Allow permission” for QuickRecharge',
       'Tap Back to return to QuickRecharge',
@@ -407,7 +407,7 @@ export function SetupGuide({
           <Text style={styles.readyBody}>
             {strictActive
               ? `Power Mode starts on its own at ${AUTO_START_LEVEL}% and manages screen and background apps. Apps opened or allowed in the last ${RECENT_WINDOW_MINUTES} minutes open freely; unused apps ask first. Calls, messages, keyboard, Settings and the home screen always work.`
-              : `Power Mode starts on its own at ${AUTO_START_LEVEL}%, lowers brightness and timeout when the battery needs it, and trims unused cached apps. Calls, messages, keyboard, Settings and the home screen always work. No accessibility service is required.`}
+              : `Power Mode starts on its own at ${AUTO_START_LEVEL}%, lowers brightness and timeout while it runs to stretch battery life, and trims unused cached apps. Calls, messages, keyboard, Settings and the home screen always work. No accessibility service is required.`}
           </Text>
           <PrimaryButton
             label="Open Power Mode dashboard"

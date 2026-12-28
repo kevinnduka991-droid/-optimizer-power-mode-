@@ -853,6 +853,26 @@ check('Policy status reports the settings actually on the phone', () => {
   };
 });
 
+check('Power policy stays conservative on battery and never relaxes to full brightness', () => {
+  const policy = read(`${JAVA}/power/PowerPolicy.kt`);
+  const tests = read(`${TEST}/power/PowerPolicyTest.kt`);
+  const preview = read('preview/index.html');
+  const decide = policy.slice(policy.indexOf('fun decide('), policy.indexOf('fun effectiveBrightness('));
+  const fullReturn = /return decision\(\s*PowerLevel\.FULL/.test(decide);
+  return {
+    ok:
+      policy.includes('SAVER_AT_OR_BELOW_LEVEL = 80') &&
+      policy.includes('CRITICAL_PROJECTED_MINUTES = 30') &&
+      !fullReturn &&
+      decide.includes('return decision(\n            PowerLevel.BALANCED,') &&
+      tests.includes('fullBatteryDoesNotRelaxToFullBrightness') &&
+      tests.includes('elapsedBeyondTargetStillConserves') &&
+      preview.includes('if (level <= 80)') &&
+      preview.includes('balanced power control'),
+    detail: 'BALANCED above 80%, SAVER at/below 80% or behind target, CRITICAL low; no unplugged FULL',
+  };
+});
+
 check('Ending Power Mode refreshes the watcher notification at once', () => {
   const module = read(`${JAVA}/OptimizerModule.kt`);
   const service = read(`${JAVA}/power/PowerService.kt`);

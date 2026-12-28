@@ -29,14 +29,22 @@ data class PolicyDecision(
 
 /**
  * Pure, Android-free decisions. This is the part that is easy to unit test,
- * and the part Kevin's real drain data will eventually tune.
+ * and the part Kevin's real drain data tunes.
  *
- * The model is deliberately conservative: it compares the battery's own
- * observed drain with the time left in the session, not a fixed table.
+ * Power Mode keeps conserving for the whole on-battery session. It no longer
+ * relaxes back to FULL brightness just because a 10-hour target looks easy:
+ * the valid 27–28 Dec 10-hour A/B showed that rule kept brightness at 220 for
+ * 92.7% of Run B and produced no savings. High battery holds BALANCED (200),
+ * from 80% down or whenever the projection is behind target it uses SAVER
+ * (135), and low battery or a very short projection uses CRITICAL (80).
  */
 object PowerPolicy {
     const val TARGET_MINUTES = 600
     const val MAX_BRIGHTNESS = 255
+    const val CRITICAL_BATTERY_LEVEL = 8
+    const val LOW_BATTERY_LEVEL = 20
+    const val SAVER_AT_OR_BELOW_LEVEL = 80
+    const val CRITICAL_PROJECTED_MINUTES = 30
 
     fun estimateRemainingMinutes(input: PolicyInput): Int {
         val level = input.batteryLevel.coerceIn(0, 100)
@@ -77,19 +85,19 @@ object PowerPolicy {
 
         val projected = estimateRemainingMinutes(input)
 
-        if (level <= 8) {
+        if (level <= CRITICAL_BATTERY_LEVEL) {
             return decision(
                 PowerLevel.CRITICAL,
                 "battery at $level%: reserve mode",
             )
         }
-        if (projected <= 30) {
+        if (projected <= CRITICAL_PROJECTED_MINUTES) {
             return decision(
                 PowerLevel.CRITICAL,
                 "projected ${projected}m left: reserve mode",
             )
         }
-        if (level <= 20) {
+        if (level <= LOW_BATTERY_LEVEL) {
             return decision(
                 PowerLevel.SAVER,
                 "battery at $level%: conserving",
@@ -101,21 +109,15 @@ object PowerPolicy {
                 "projected ${projected}m, target needs ${targetLeft}m",
             )
         }
-        if (level <= 45) {
+        if (level <= SAVER_AT_OR_BELOW_LEVEL) {
             return decision(
-                PowerLevel.BALANCED,
-                "battery at $level%: balanced",
-            )
-        }
-        if (projected < targetLeft + 45) {
-            return decision(
-                PowerLevel.BALANCED,
-                "projected ${projected}m, target ${targetLeft}m: margin is thin",
+                PowerLevel.SAVER,
+                "battery at $level%: conserving for extra runtime",
             )
         }
         return decision(
-            PowerLevel.FULL,
-            "on track: ${projected}m projected",
+            PowerLevel.BALANCED,
+            "battery at $level%: balanced power control",
         )
     }
 

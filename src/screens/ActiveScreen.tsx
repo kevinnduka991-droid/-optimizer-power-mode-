@@ -240,7 +240,7 @@ export function ActiveScreen({
             ? `Apps opened or allowed in the last ${status.recentWindowMinutes} minutes open freely. Opening any other app shows an Allow / Keep optimised window first — Allow adds it to the window, Keep optimised sends it Home.${blockerPaused ? ' Prompts are paused right now.' : ''}`
             : strictEnabled
               ? 'Strict mode is on, but Android accessibility is not active, so launches are not prompted. Turn on the QuickRecharge app blocker to finish strict setup.'
-              : 'Safe mode leaves app launches alone. Recent-use counting needs the optional accessibility service; without it the recent count may stay at zero. Power control still trims unused cached processes when needed.'}
+              : 'Safe mode leaves app launches alone. Recent-use counting needs the optional accessibility service; without it the recent count may stay at zero. Power control still trims unused cached processes when conserving.'}
         </Text>
       </Panel>
 
