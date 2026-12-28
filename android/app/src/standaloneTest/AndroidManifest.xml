@@ -1,4 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Test-only: lets the unplugged drain logger hold the screen on. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <application>
+        <!-- Test-only host control while the secure lock screen is up. Never in release/debug. -->
+        <receiver
+            android:name=".TestControlReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.optimizer.action.TEST_START_SESSION" />
+                <action android:name="com.optimizer.action.TEST_END_SESSION" />
+                <action android:name="com.optimizer.action.TEST_STATUS" />
+            </intent-filter>
+        </receiver>
+    </application>
 </manifest>

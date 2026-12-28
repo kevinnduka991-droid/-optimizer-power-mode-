@@ -27,9 +27,10 @@ QR_DIR = "/home/kevin/.config/quickrecharge"
 LOG_PATH = f"{QR_DIR}/drain_ab.log"
 ACTIVE_PATH = f"{QR_DIR}/drain_active"
 ORIG_PATH = f"{QR_DIR}/drain_orig_settings.txt"
-HISTORY_PATH = f"{QR_DIR}/drain_dashboard_history.jsonl"
+OUT_DIR = os.environ.get("QR_DRAIN_OUT", "/home/kevin/battery-optimisation/measurements/2026-12-28")
+A_DIR = os.environ.get("QR_DRAIN_A_DIR", "/home/kevin/battery-optimisation/measurements/2026-12-27")
+HISTORY_PATH = os.environ.get("QR_DRAIN_HISTORY", f"{QR_DIR}/drain_dashboard_history_2026-12-28.jsonl")
 ADB_LOCK_PATH = f"{QR_DIR}/adb_recover.lock"
-OUT_DIR = "/home/kevin/battery-optimisation/measurements/2026-12-27"
 PHONE_DIR = "/sdcard/Android/data/com.optimizer/files"
 CHG_NODE = "/sys/devices/platform/charger-manager/tran_aichg_disable_charger"
 FULL_UAH = 5_000_000
@@ -434,12 +435,17 @@ def fetch_phone_csv(label):
     return rows if rows else None
 
 
+def run_base_dir(label):
+    return A_DIR if label == "A" else OUT_DIR
+
+
 def update_runs(snap):
     with STATE_LOCK:
         for label in ("A", "B"):
             cache = STATE["runs"][label]
-            host = f"{OUT_DIR}/drain_{label}_sys.csv"
-            done_host = f"{OUT_DIR}/drain_{label}_done"
+            base = run_base_dir(label)
+            host = f"{base}/drain_{label}_sys.csv"
+            done_host = f"{base}/drain_{label}_done"
             if os.path.exists(host):
                 mtime = os.path.getmtime(host)
                 if cache["host_mtime"] != mtime:
@@ -521,7 +527,7 @@ def parse_segment(segment, service):
     # forced the pull/cleanup to be finished by hand after the orchestrator
     # aborted (the raw files are the source of truth, not the tail error line).
     host_files_complete = all(
-        os.path.exists(f"{OUT_DIR}/drain_{label}_{name}")
+        os.path.exists(f"{run_base_dir(label)}/drain_{label}_{name}")
         for label in ("A", "B") for name in ("sys.csv", "done")
     )
     finished_b = has("drain B finished:")
@@ -1536,7 +1542,7 @@ class Handler(BaseHTTPRequestHandler):
             if label not in ("A", "B"):
                 self._send(404, "not found", "text/plain")
                 return
-            host = f"{OUT_DIR}/drain_{label}_sys.csv"
+            host = f"{run_base_dir(label)}/drain_{label}_sys.csv"
             text = ""
             if os.path.exists(host):
                 text = read_tail(host, max_bytes=6_000_000)
