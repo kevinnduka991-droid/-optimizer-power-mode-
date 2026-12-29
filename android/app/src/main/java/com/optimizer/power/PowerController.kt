@@ -72,12 +72,21 @@ object PowerController {
                 Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
             )
             if (currentMode != Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL) {
-                Settings.System.putInt(
+                val wrote = Settings.System.putInt(
                     resolver,
                     Settings.System.SCREEN_BRIGHTNESS_MODE,
                     Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
                 )
-                changed++
+                val after = Settings.System.getInt(
+                    resolver,
+                    Settings.System.SCREEN_BRIGHTNESS_MODE,
+                    currentMode,
+                )
+                if (!wrote || after != Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL) {
+                    Diag.record(context, "brightness_mode_apply_failed")
+                } else {
+                    changed++
+                }
             }
 
             // Never brighter than the user's own setting.
@@ -91,12 +100,21 @@ object PowerController {
                 128,
             )
             if (kotlin.math.abs(currentBrightness - targetBrightness) > 1) {
-                Settings.System.putInt(
+                val wrote = Settings.System.putInt(
                     resolver,
                     Settings.System.SCREEN_BRIGHTNESS,
                     targetBrightness,
                 )
-                changed++
+                val after = Settings.System.getInt(
+                    resolver,
+                    Settings.System.SCREEN_BRIGHTNESS,
+                    currentBrightness,
+                )
+                if (!wrote || kotlin.math.abs(after - targetBrightness) > 1) {
+                    Diag.record(context, "brightness_apply_failed")
+                } else {
+                    changed++
+                }
             }
 
             // Never longer than the user's own timeout.
@@ -110,12 +128,21 @@ object PowerController {
                 60_000,
             )
             if (kotlin.math.abs(currentTimeout - targetTimeout) > 500) {
-                Settings.System.putInt(
+                val wrote = Settings.System.putInt(
                     resolver,
                     Settings.System.SCREEN_OFF_TIMEOUT,
                     targetTimeout,
                 )
-                changed++
+                val after = Settings.System.getInt(
+                    resolver,
+                    Settings.System.SCREEN_OFF_TIMEOUT,
+                    currentTimeout,
+                )
+                if (!wrote || kotlin.math.abs(after - targetTimeout) > 500) {
+                    Diag.record(context, "timeout_apply_failed")
+                } else {
+                    changed++
+                }
             }
         } catch (_: SecurityException) {
             Diag.record(context, "settings_write_denied")

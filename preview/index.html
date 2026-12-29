@@ -2088,7 +2088,7 @@
       <ol class="try">
         <li>Safe mode is the default: the three core rows are screen control, background running and notifications. Press “Simulate drop to 30%” — no accessibility needed.</li>
         <li>Start a session and use “Simulate unused app” in safe mode: apps open freely. Turn on strict mode (with the warning and simulated accessibility) to see the Allow for 30 min / Keep optimised overlay, then pause or resume prompts.</li>
-        <li>While on battery, Power Mode stays conservative for the whole session: BALANCED (brightness cap 200) above 80%, CONSERVE (135) at 80% or lower or when the drain projection trails the target, and RESERVE (80) at 8% or lower / 30 m projected or less. FULL brightness returns only while charging.</li>
+        <li>While on battery, Power Mode stays conservative for the whole session: BALANCED (brightness cap 30) above 80%, CONSERVE (15) at 80% or lower or when the drain projection trails the target, and RESERVE (10) at 8% or lower / 30 m projected or less. FULL brightness returns only while charging.</li>
         <li>End below 30%: auto-start pauses until the battery charges above 30%. Plug in the charger to watch control pause.</li>
         <li>Open Licence to see the honest locked release state: payments are not connected yet.</li>
       </ol>
@@ -2298,36 +2298,36 @@
     var projected = estimateRemaining(level, startLevel, elapsed, charging);
     if (level <= 8) {
       return policyDecision(
-        'critical', 'RESERVE', '#ff6b2c', 80, 15000, true,
+        'critical', 'RESERVE', '#ff6b2c', 10, 15000, true,
         'battery at ' + level + '%: reserve mode'
       );
     }
     if (projected <= 30) {
       return policyDecision(
-        'critical', 'RESERVE', '#ff6b2c', 80, 15000, true,
+        'critical', 'RESERVE', '#ff6b2c', 10, 15000, true,
         'projected ' + projected + 'm left: reserve mode'
       );
     }
     if (level <= 20) {
       return policyDecision(
-        'saver', 'CONSERVE', '#ff9b6b', 135, 30000, true,
+        'saver', 'CONSERVE', '#ff9b6b', 15, 30000, true,
         'battery at ' + level + '%: conserving'
       );
     }
     if (projected < targetLeft) {
       return policyDecision(
-        'saver', 'CONSERVE', '#ff9b6b', 135, 30000, true,
+        'saver', 'CONSERVE', '#ff9b6b', 15, 30000, true,
         'projected ' + projected + 'm, target needs ' + targetLeft + 'm'
       );
     }
     if (level <= 80) {
       return policyDecision(
-        'saver', 'CONSERVE', '#ff9b6b', 135, 30000, true,
+        'saver', 'CONSERVE', '#ff9b6b', 15, 30000, true,
         'battery at ' + level + '%: conserving for extra runtime'
       );
     }
     return policyDecision(
-      'balanced', 'BALANCED', '#c9ff3d', 200, 45000, false,
+      'balanced', 'BALANCED', '#c9ff3d', 30, 45000, false,
       'battery at ' + level + '%: balanced power control'
     );
   }

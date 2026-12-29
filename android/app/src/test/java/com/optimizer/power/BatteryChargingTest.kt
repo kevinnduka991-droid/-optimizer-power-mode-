@@ -1,5 +1,6 @@
 package com.optimizer.power
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,5 +36,21 @@ class BatteryChargingTest {
     fun notChargingAndUnknownAreNotChargingWhenUnplugged() {
         assertFalse(BatteryCharging.isPluggedOrCharging(plugged = 0, status = 4))
         assertFalse(BatteryCharging.isPluggedOrCharging(plugged = 0, status = -1))
+    }
+
+    @Test
+    fun liveCapacityWinsOverStaleStickyLevel() {
+        assertEquals(53, BatteryCharging.chooseLevel(100, 53))
+        assertEquals(53, BatteryCharging.chooseLevel(100, 0))
+        assertEquals(100, BatteryCharging.chooseLevel(100, 100))
+    }
+
+    @Test
+    fun invalidCapacityFallsBackToStickyLevel() {
+        assertEquals(77, BatteryCharging.chooseLevel(77, null))
+        assertEquals(77, BatteryCharging.chooseLevel(77, -1))
+        assertEquals(77, BatteryCharging.chooseLevel(77, 101))
+        assertEquals(100, BatteryCharging.chooseLevel(150, null))
+        assertEquals(0, BatteryCharging.chooseLevel(-5, null))
     }
 }

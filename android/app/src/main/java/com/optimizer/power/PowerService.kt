@@ -483,7 +483,10 @@ class PowerService : Service() {
         }
         val voltage = (intent?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) ?: 0) * 1000
         val temp = intent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
-        val status = when (intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1) {
+        val statusCode = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val plugged = intent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+        val chargingNow = BatteryCharging.isPluggedOrCharging(plugged, statusCode)
+        val status = when (statusCode) {
             BatteryManager.BATTERY_STATUS_CHARGING -> "Charging"
             BatteryManager.BATTERY_STATUS_DISCHARGING -> "Discharging"
             BatteryManager.BATTERY_STATUS_FULL -> "Full"
@@ -528,7 +531,7 @@ class PowerService : Service() {
                         startLevel = session.startLevel,
                         elapsedMinutes = elapsed,
                         targetMinutes = session.targetMinutes,
-                        charging = false,
+                        charging = chargingNow,
                     ),
                 ).level.name.lowercase()
             } catch (_: Throwable) {
@@ -541,7 +544,7 @@ class PowerService : Service() {
             0
         }
         val line = "$nowSec,$cap,$charge,$current,$voltage,$temp,$status," +
-            "$brightness,$brightnessMode,$timeout,$interactive,$policy,$active,false,$recent\n"
+            "$brightness,$brightnessMode,$timeout,$interactive,$policy,$active,$chargingNow,$recent\n"
         try {
             file.appendText(line)
         } catch (_: Throwable) {

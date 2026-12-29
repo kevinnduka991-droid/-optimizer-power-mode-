@@ -55,7 +55,7 @@ class PowerPolicyTest {
             PolicyInput(batteryLevel = 92, startLevel = 95, elapsedMinutes = 60),
         )
         assertEquals(PowerLevel.BALANCED, decision.level)
-        assertEquals(200, decision.brightness)
+        assertEquals(30, decision.brightness)
         assertEquals(45_000, decision.screenTimeoutMs)
         assertFalse(decision.trimBackground)
         assertTrue(decision.reason.contains("balanced"))
@@ -72,7 +72,7 @@ class PowerPolicyTest {
                 ),
             )
             assertEquals("level $level", PowerLevel.BALANCED, decision.level)
-            assertEquals(200, decision.brightness)
+            assertEquals(30, decision.brightness)
         }
     }
 
@@ -84,7 +84,7 @@ class PowerPolicyTest {
             PolicyInput(batteryLevel = 80, startLevel = 85, elapsedMinutes = 60),
         )
         assertEquals(PowerLevel.SAVER, decision.level)
-        assertEquals(135, decision.brightness)
+        assertEquals(15, decision.brightness)
         assertEquals(30_000, decision.screenTimeoutMs)
         assertTrue(decision.trimBackground)
         assertTrue(decision.reason.contains("extra runtime"))
@@ -216,7 +216,7 @@ class PowerPolicyTest {
             PolicyInput(batteryLevel = 90, startLevel = 100, elapsedMinutes = 900),
         )
         assertEquals(PowerLevel.BALANCED, decision.level)
-        assertEquals(200, decision.brightness)
+        assertEquals(30, decision.brightness)
     }
 
     @Test

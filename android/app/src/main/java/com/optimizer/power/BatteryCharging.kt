@@ -16,6 +16,15 @@ import android.os.Build
 object BatteryCharging {
     fun isPluggedOrCharging(plugged: Int, status: Int): Boolean =
         plugged != 0 || status == 2 || status == 5
+
+    /** Uses the live fuel-gauge capacity when valid, else the sticky level. */
+    fun chooseLevel(stickyLevel: Int, capacityLevel: Int?): Int {
+        return if (capacityLevel != null && capacityLevel in 0..100) {
+            capacityLevel
+        } else {
+            stickyLevel.coerceIn(0, 100)
+        }
+    }
 }
 
 /**
@@ -36,7 +45,22 @@ object BatteryReader {
                 @Suppress("DEPRECATION")
                 context.registerReceiver(null, filter)
             } ?: return null
-            fromIntent(intent)
+            val sticky = fromIntent(intent) ?: return null
+            // Android's battery-mock/test hook can freeze the sticky
+            // EXTRA_LEVEL while the real fuel gauge keeps moving (seen in the
+            // 28-29 Dec drain run: sticky stayed 100% while capacity fell to
+            // 53%, so SAVER never applied). Prefer the live capacity property
+            // when the device reports a valid percentage; fall back to the
+            // broadcast value otherwise.
+            val capacityLevel = try {
+                val manager = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+                manager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                    ?.takeIf { it in 0..100 }
+            } catch (_: Throwable) {
+                null
+            }
+            val level = BatteryCharging.chooseLevel(sticky.first, capacityLevel)
+            level to sticky.second
         } catch (_: Throwable) {
             null
         }

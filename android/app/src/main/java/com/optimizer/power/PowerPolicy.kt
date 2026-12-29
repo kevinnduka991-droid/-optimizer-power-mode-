@@ -31,12 +31,15 @@ data class PolicyDecision(
  * Pure, Android-free decisions. This is the part that is easy to unit test,
  * and the part Kevin's real drain data tunes.
  *
- * Power Mode keeps conserving for the whole on-battery session. It no longer
+ * Power Mode keeps conserving for the whole on-battery session. It never
  * relaxes back to FULL brightness just because a 10-hour target looks easy:
  * the valid 27–28 Dec 10-hour A/B showed that rule kept brightness at 220 for
- * 92.7% of Run B and produced no savings. High battery holds BALANCED (200),
+ * 92.7% of Run B and produced no savings. High battery holds BALANCED (30/255),
  * from 80% down or whenever the projection is behind target it uses SAVER
- * (135), and low battery or a very short projection uses CRITICAL (80).
+ * (15/255), and low battery or a very short projection uses CRITICAL (10/255).
+ * The 28–29 Dec run (BALANCED 200 / SAVER 135) projected only +3.2–3.5 h over
+ * the 27 Dec Run A baseline, so the brightness caps were lowered for v8.2 to
+ * target a much longer runtime in the same screen-on scenario.
  */
 object PowerPolicy {
     const val TARGET_MINUTES = 600
@@ -151,21 +154,21 @@ object PowerPolicy {
             )
             PowerLevel.BALANCED -> PolicyDecision(
                 level = level,
-                brightness = 200,
+                brightness = 30,
                 screenTimeoutMs = 45_000,
                 trimBackground = false,
                 reason = reason,
             )
             PowerLevel.SAVER -> PolicyDecision(
                 level = level,
-                brightness = 135,
+                brightness = 15,
                 screenTimeoutMs = 30_000,
                 trimBackground = true,
                 reason = reason,
             )
             PowerLevel.CRITICAL -> PolicyDecision(
                 level = level,
-                brightness = 80,
+                brightness = 10,
                 screenTimeoutMs = 15_000,
                 trimBackground = true,
                 reason = reason,

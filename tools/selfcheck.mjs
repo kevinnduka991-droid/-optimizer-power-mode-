@@ -663,6 +663,7 @@ check('Direct-APK licence backend has a Netlify adapter and live status page', (
 
 check('Standalone drain logger can run matched 10-hour A/B tests', () => {
   const service = read(`${JAVA}/power/PowerService.kt`);
+  const battery = read(`${JAVA}/power/BatteryCharging.kt`);
   const ok =
     service.includes('DEFAULT_DRAIN_SECONDS = 36_000L') &&
     service.includes('DRAIN_STOP_LEVEL = 5') &&
@@ -672,9 +673,12 @@ check('Standalone drain logger can run matched 10-hour A/B tests', () => {
     service.includes('prepareDrainState()') &&
     service.includes('resetDrainRun(arm)') &&
     service.includes('Store.session(this)') &&
+    service.includes('$chargingNow,$recent') &&
+    battery.includes('BATTERY_PROPERTY_CAPACITY') &&
+    battery.includes('fun chooseLevel(') &&
     !service.includes('1_110L') &&
     !service.includes('drain_B_sys.csv');
-  return {ok, detail: 'A or B label, 10 h default, 5% floor, fixed 10 s CSV, resume-safe'};
+  return {ok, detail: 'A or B label, 10 h default, 5% floor, fixed 10 s CSV, live capacity level, real charging column, resume-safe'};
 });
 
 check('Kotlin unit tests cover the 30% rule, recent window, strict mode and settings caps', () => {
@@ -844,12 +848,14 @@ check('Policy status reports the settings actually on the phone', () => {
       controller.includes('fun currentSettings') &&
       controller.includes('PowerPolicy.effectiveBrightness') &&
       controller.includes('PowerPolicy.effectiveTimeoutMs') &&
+      controller.includes('brightness_apply_failed') &&
+      controller.includes('timeout_apply_failed') &&
       policy.includes('fun effectiveBrightness') &&
       policy.includes('fun effectiveTimeoutMs') &&
       module.includes('PowerController.currentSettings(reactContext)') &&
       module.includes('applied?.brightness ?: decision.brightness') &&
       module.includes('applied?.timeout ?: decision.screenTimeoutMs'),
-    detail: 'controller clamps and the active screen reads live settings',
+    detail: 'controller clamps, verifies writes and the active screen reads live settings',
   };
 });
 
