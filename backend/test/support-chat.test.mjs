@@ -230,6 +230,9 @@ test('support chat calls Netlify AI Gateway with system facts and returns a repl
     assert.equal(body.model, 'gpt-4o-mini');
     assert.equal(body.messages[0].role, 'system');
     assert.match(body.messages[0].content, /never claim other brands or models were tested by us/i);
+    assert.match(body.messages[0].content, /14\.9% versus Power Mode off/);
+    assert.match(body.messages[0].content, /not 10 extra hours/);
+    assert.doesNotMatch(body.messages[0].content, /A\/B drain test is still in progress|last 10 hours longer/);
     assert.equal(body.messages[1].role, 'user');
     assert.equal(body.messages[1].content, 'How does Power Mode work?');
   } finally {

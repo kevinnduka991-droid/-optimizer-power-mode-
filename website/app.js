@@ -212,7 +212,7 @@
         return "The Google Play listing is not live yet. It will be linked here as soon as the release build passes the launch checklist, including a connected payment provider and a tested release build.";
       }
       if (/(10 hour|ten hour|10 hours|guarantee|last longer|runtime)/.test(q)) {
-        return "Ten hours is the design target, not a guarantee. Battery life varies by phone, signal, brightness and how you use it, and a full matched 10-hour A/B drain test is still in progress — measured results will be published with their method when ready.";
+        return "Ten hours is the design target, not a guarantee. In our first matched 10-hour A/B test on an Itel A673L (28–29 Dec 2026), Power Mode cut average current draw 14.9% versus Power Mode off and projected about 3.2–3.5 extra hours in that screen-on scenario — not 10 extra hours. Battery life varies by phone, signal, brightness and use; more pairs and other phones are still needed.";
       }
       if (/(phone|device|android|samsung|xiaomi|redmi|tecno|infinix|itel|oppo|vivo|huawei|honor|supported)/.test(q)) {
         return "QuickRecharge is built for Android phones running Android 8.0 or newer, across all major brands, with built-in Keep it alive guides for Samsung, Xiaomi, Redmi, POCO, Tecno, Infinix, Itel, Oppo, Realme, OnePlus, Vivo, iQOO, Huawei, Honor and stock Android. Our own end-to-end testing so far is on Itel A673L / Android 15.";

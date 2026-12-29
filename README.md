@@ -1,7 +1,7 @@
 # QuickRecharge / Power Mode — README
 
-**An Android app that makes your battery last longer.** Version **v8.0 (code 12)**,
-built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
+**An Android app that makes your battery last longer.** Version **v8.1 (code 13)**,
+built and tested on **18–29 Dec 2026** on an **Itel A673L / Android 15**.
 
 > **The honest promise:** the target is **ten hours**, and **no app can guarantee
 > ten hours**. QuickRecharge's job is to make the battery last measurably longer and
@@ -13,16 +13,24 @@ built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 > listing. See **[`WEBSITE.md`](WEBSITE.md)** for the public website blueprint,
 > marketing copy, store-listing copy and Play Store launch checklist.
 
-> **Current checkpoint — 23 Dec 2026.** Stage 1 remains closed: Supabase
+> **Current checkpoint — 29 Dec 2026.** Stage 1 remains closed: Supabase
 > migrations 001–003 are live, the **16-check** security script passed
 > **16/16**, T2 and T8 passed live on the Itel A673L, and the `v8` source
 > snapshot is stored and SHA-256 verified. **Safe mode default + optional
-> strict blocking is now phone-verified** on the Itel A673L / Android 15
-> using CI run `51329904420` standaloneTest APK (§5). **Stage 2 pilot:** a 60-minute
-> matched-length comparison on 22–23 Dec (Run A first 60 min vs Run B 60 min,
-> same phone, same in-app drain logger): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). It is **not**
-> a ten-hour result; starting capacity and time of day differed, thresholds
-> remain first guesses, and the full ten-hour A/B is still open.
+> strict blocking is phone-verified** on the Itel A673L / Android 15
+> using CI run `51329904420` standaloneTest APK (§5).
+> **Stage 2 matched 10-hour A/B:** the first valid 10-hour pair (27–28 Dec,
+> old v8.0 policy) showed no saving because the policy returned to brightness
+> 220 for 92.7% of Run B. The policy was rewritten in v8.1/code 13 to conserve
+> for the whole on-battery session. A fresh matched Run B on 28–29 Dec
+> (3,597 rows, 600.05 min, 100% → 53%) against the valid 27 Dec Run A baseline
+> (3,597 rows, 600.07 min, 100% → 44%) measured **14.9% lower mean current draw
+> (236.5 vs 277.9 mA)** and **16.5% lower charge-counter drain (234.5 vs
+> 281.0 mA)** — projecting ~21.1–21.3 h vs ~17.8–18.0 h (**+3.2–3.5 h** in this
+> screen-on scenario, **not 10 extra hours**). One pair only; time of day
+> differed, and SAVER did not apply brightness 135 until 61% (fix before the
+> next pair). Raw logs: `measurements/2026-12-27/` (old pair, preserved) and
+> `measurements/2026-12-28/`.
 > **Stage 5 direct-APK licence backend is now hosted on Netlify** at
 > **https://quickrecharge-license.netlify.app** (status page at `/`, JSON
 > health at `/health`). Hosting and the EC P-256 signing key are live, and the
@@ -30,38 +38,40 @@ built and tested on **18–22 Dec 2026** on an **Itel A673L / Android 15**.
 > **not sellable live:** migration 004 is not applied (`storeReady: false`), no
 > Paystack/provider credentials are connected (`providerConfigured: false`),
 > checkout honestly refuses with `503`, and release builds remain locked.
-> **Public website preview (25 Dec 2026):** https://quickreecharge.com is live
-> with the headline "Make your battery last 10 hours longer.", Android-wide FAQ
-> copy, generic 30% phone visuals/OG card, and a customer-service widget (AI
-> chat via `/api/support-chat` + **Message a human** via Netlify Forms).
-> Remaining open work is Stage 2's full ten-hour A/B and tuning, Stage 5's
-> migration + Paystack credentials + sandbox phone test, and multi-brand/beta/
-> Play launch. Credentials live only in
+> **Public website pre-launch preview:** https://quickreecharge.com is live
+> with the honest headline "Make your battery last longer.", the measured
+> 10-hour result with its limits (14.9% less draw, ~3.2–3.5 extra projected
+> hours, not 10 extra hours), Android-wide FAQ copy, generic 30% phone
+> visuals/OG card, and a customer-service widget (AI chat via
+> `/api/support-chat` + **Message a human** via Netlify Forms).
+> Remaining open work is Stage 2's SAVER brightness fix + repeat pairs + real-use
+> and multi-brand tuning, Stage 5's migration + Paystack credentials + sandbox
+> phone test, and multi-brand/beta/Play launch. Credentials live only in
 > `~/.config/quickrecharge/supabase.env` and
 > `~/.config/quickrecharge/license-backend.env` (`chmod 600`); never paste the
 > service-role key, Paystack key or signing private key into chat or the repo.
 
 ---
 
-## 1. Status at a glance (26 Dec 2026)
+## 1. Status at a glance (29 Dec 2026)
 
 | Item | State |
 |---|---|
-| App | **QuickRecharge** (formerly Optimizer), v8.0 / code 12, React Native + Kotlin, Android 8.0+ (API 24+) |
+| App | **QuickRecharge** (formerly Optimizer), v8.1 / code 13, React Native + Kotlin, Android 8.0+ (API 24+) |
 | Internal id | `com.optimizer` / `OptimizerModule` kept for now as the package/component placeholder; replace before Play submission |
-| Latest pushed code | **Website phone visuals fixed** (26 Dec 2026, commit `936adbb8`): removed the Wi-Fi icon from the generic `10:30` / lime `30%` Setup and strict-prompt visuals, regenerated the 1200×630 OG card, and cache-busted image URLs (`?v=20261226`) because browsers had cached the old 45% asset. Website customer service was added 25 Dec (commit `5cf5dc75`): AI chat support function with Netlify AI Gateway / keyless Kilo AI Gateway -> Upstage fallback, Netlify Forms human form + email hook, Android-wide FAQ, docs/tests updated. App code unchanged since **safe mode by default + optional strict app blocking** (23 Dec 2026, feature commit `266ae611`, import fix `a4ef2953`) |
-| Latest green CI | Run **`51869136029`** (commit `936adbb8`, website visual fix) was green: TypeScript, **128 static checks**, **55 Kotlin unit tests**, **24 backend/website tests** (16 licence + 8 website support-chat/Netlify), debug APK, standalone release APK and standalone test APK. Earlier website/support run `51795665008` (commit `5cf5dc75`) and safe-mode run `51329904420` (commit `a4ef2953`) were green |
+| Latest pushed code | **PowerPolicy rewritten + standaloneTest control receiver** (28 Dec 2026, commits `063c3a95` + `8520dae9`): Power Mode now stays in BALANCED/SAVER/CRITICAL for the whole on-battery session (FULL only while charging) instead of relaxing to FULL brightness; version 8.1/code 13. Earlier website work: phone visuals fixed 26 Dec (`936adbb8`), customer service added 25 Dec (`5cf5dc75`) |
+| Latest green CI | Run **`52381992685`** (commit `8520dae9`, v8.1 policy + receiver) was green: TypeScript, **129 static checks**, **58 Kotlin unit tests**, **24 backend/website tests**, debug APK, standalone release APK and standalone test APK. Docs/site result update is the next commit; earlier green run `51869136029` covered the website visual fix |
 | Virtual device smoke | Run **`50352885803`** green: AOSP emulators **API 24, 30 and 35** installed, launched, bound the accessibility service and passed the background-crash guard |
 | Stability (18–22 Dec 2026) | Background-service crashes no longer open a crash screen over another app; crash record committed synchronously; recovery dialog with **Copy**; `PromptGate` ignores repeated same-package window events; service callbacks guarded; lazy single `ReactHost`. **20 Dec:** app blocker status follows Android's global accessibility switch, and session runtime counts only on-battery minutes (charging pauses the clock and is never reported as achieved runtime). **22 Dec:** outbox priority ordering + `materialisePending()` before sample queue fix the live `sync_rejected` race. Phone verification in §5 |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
 | Core loop | Verified on Itel A673L: earlier 4/4 mandatory-accessibility setup and prompt Allow/Keep/Home/screen-off flow, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data. **23 Dec safe-mode default / optional strict flow phone-verified on CI `51329904420` standaloneTest APK** (accessibility-off 3/3 setup, exact-30 auto-start, safe launch, strict warning/opt-in, Allow/Keep, pause/resume via notification/tile/Setup/Active, tile silent-enable guard, Battery Saver settings launch, 220/0/15000 restore; details §5) |
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
-| Ten-hour measurement | **Not complete — no ten-hour result.** 18 Dec short runs exist (clean 18.4-min Run A, 3.1-min partial Run B, 18.4-min full Run B; full Run B drew more current under unmatched conditions). **22–23 Dec 60-minute matched-length pilot** (Run A first 60 min vs Run B 60 min): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Still only a 60-minute pilot with differing starting capacity/time of day. **24–25 Dec 10-hour attempts are invalid and not used** (24 Dec Run A stayed at 100% because the vendor charger service reset `tran_aichg_disable_charger` to 0; Run B never became active; the 25 Dec corrected Run A was stopped by hand after ~2 min for website work). Full matched ten-hour A/B remains Stage 2 work (§3) |
+| Ten-hour measurement | **Matched 10-hour pair completed (one pair; repeat pending).** **27–28 Dec:** first valid 10-hour pair under the old v8.0 policy showed no saving (100→44% both; mean current −277.9 vs −279.8 mA) because brightness stayed 220 for 92.7% of Run B. Policy rewritten in v8.1/code 13. **28–29 Dec v8.1 Run B vs 27 Dec Run A baseline:** both CSVs 3,597 rows / ~600 min, 0 charging/positive-current/counter-rise rows; B 100→53% vs A 100→44%; mean `current_now` **236.5 vs 277.9 mA = 14.9% lower**; charge counter **234.5 vs 281.0 mA = 16.5% lower**; projections **21.14 vs 17.99 h (+3.15 h)** and **21.32 vs 17.80 h (+3.52 h)**. Applied brightness was 200 for 492 min and 135 for 108 min; SAVER failed to drop to 135 at 80% until a battery-reset refresh at 08:20 (fix before next run). One pair, time-of-day differed, screen-on scenario only — **not a 10-hour increase and not general proof** (§3, `measurements/2026-12-28/`) |
 | Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified. Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
 | Payments | **Direct-APK backend hosted on Netlify at https://quickrecharge-license.netlify.app (hosting + signing live); payments not connected.** `DirectApkLicenseProvider` (Android Keystore device key + backend-signed token), `LicenseManager` async bridge, backend (`backend/`, 16 licence tests + 8 website support-chat tests) and migration `004_license_orders.sql` exist. `/health` currently reports `providerConfigured: false` and `storeReady: false`: **no payment provider is connected and migration 004 is not applied live**, so checkout refuses and release builds stay locked; debug/standaloneTest bypass for testing only. Nothing can be bought or restored live yet |
-| Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and honest "Launching soon on Google Play" state; see §10. `npm run check` now 128 checks, `npm run test:license` now 24 tests (16 licence + 8 website support/Netlify); live verifier `--check-chat` passes 26 Dec 2026 |
+| Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and honest "Launching soon on Google Play" state; see §10. Headline is now "Make your battery last longer." and the measured 10-hour result + limits are published. `npm run check` now 129 checks, `npm run test:license` now 24 tests (16 licence + 8 website support/Netlify); live verifier `--check-chat` passes (rechecked after the 29 Dec result deploy) |
 | Launch | **Not ready to publish on Play Store today** as a usable paid app: payment provider, real release keystore/AAB, unique application id, Play Console listing and declarations are still required. Apple App Store is not possible (Android only) |
-| Phone after tests | See §8 — clean baseline restored after the 23 Dec safe-mode phone verification (Itel A673L, accessibility off, strict off, 45% USB charging) |
+| Phone after tests | See §8 — clean baseline restored after the 28–29 Dec v8.1 drain run (Itel A673L, brightness 32, screen off, v8.1/code 13 standaloneTest installed, charging/guard/mock cleared, accessibility off, strict off, no session) |
 
 ---
 
@@ -101,8 +111,52 @@ uncrackable on a rooted phone.
 
 The test phone is an **Itel A673L / Android 15** with a 5,000 mAh design battery.
 Raw logs are kept in [`measurements/2026-12-18/`](measurements/2026-12-18/) (18 Dec
-short runs) and [`measurements/2026-12-22/`](measurements/2026-12-22/) (22–23 Dec
-60-minute pilot).
+short runs), [`measurements/2026-12-22/`](measurements/2026-12-22/) (22–23 Dec
+60-minute pilot), [`measurements/2026-12-27/`](measurements/2026-12-27/) (first
+valid 10-hour A/B under the old policy, preserved) and
+[`measurements/2026-12-28/`](measurements/2026-12-28/) (v8.1 policy Run B).
+
+### 28–29 Dec 2026 matched 10-hour A/B — rewritten Power Policy (v8.1)
+
+After the 27–28 Dec pair showed no saving under the old policy (see
+`measurements/2026-12-27/README.md`), `PowerPolicy` was rewritten to conserve
+for the whole on-battery session: BALANCED (200 / 45 s, no trim) above 80%,
+SAVER (135 / 30 s + trim) at ≤80% or when projected runtime trails the target,
+CRITICAL (80 / 15 s + trim) at ≤8% or ≤30 m projected, and FULL only while
+charging. Version bumped to v8.1 / code 13. The gated standaloneTest logger
+protocol was unchanged (15-column CSV, 10 s rows, screen wake lock, hardware
+charging disabled via sysfs, safe mode with strict blocking off).
+
+- **Run A (Power Mode OFF, reused untouched from 27–28 Dec):** 3,597 rows,
+  20:35:43–06:35:47 WAT, 600.07 min, 100% → 44%, brightness 220 throughout,
+  mean `current_now` −277.9 mA, charge counter 4,995,000 → 2,185,000 µAh
+  (−2,810 mAh; 281.0 mA endpoint), regression slope 288.7 mA. SHA-256
+  `fe412e99…`.
+- **Run B (Power Mode ON, v8.1):** 3,597 rows, 28 Dec 23:58:55 → 29 Dec
+  09:58:58 WAT, 600.05 min, 100% → 53%, brightness 200 for 2,950 rows
+  (492.1 min) and 135 for 647 rows (107.8 min); timeout stayed 15000 ms
+  (original timeout, never lengthened). Mean `current_now` −236.5 mA, charge
+  counter 5,000,000 → 2,655,000 µAh (−2,345 mAh; 234.5 mA endpoint),
+  regression slope 245.3 mA. Every row `active=true`, `charging=false`,
+  `interactive=true`, `Discharging`; max gap 11 s; 0 positive-current rows,
+  0 counter increases. SHA-256 `7ef6f136…`.
+- **Result:** mean current magnitude **41.5 mA / 14.9% lower** in B;
+  charge-counter endpoint **46.5 mA / 16.5% lower**; regression slope
+  **43.4 mA / 15.0% lower**; capacity drop 47% vs 56% over 10 h. Projections:
+  **21.14 h vs 17.99 h (+3.15 h, +17.5%)** from mean current;
+  **21.32 h vs 17.80 h (+3.52 h, +19.8%)** from charge counter. This is a real
+  measured saving in this screen-on scenario — **not a 10-hour increase**.
+- **Observed policy timeline:** 23:58–00:07 SAVER 135 (8.7 min), 00:07–04:27
+  BALANCED 200 (259.8 min, 100→81%), 04:27–08:19 SAVER policy but applied
+  brightness stayed **200** (232.0 min, 80→61%), 08:20–09:58 SAVER 135
+  (98.9 min, 61→53%). The SAVER brightness change did not apply at 80%; it
+  changed at 08:20:02 when the host-reboot resume path ran `dumpsys battery
+  reset` and triggered a refresh. Fix that control-application gap before the
+  next pair.
+- **Limits:** one pair only; time of day differed (A overnight, B night +
+  morning); wake-lock screen-on scenario; battery mock froze voltage/temp until
+  08:20; trimming impact not isolated; SAVER brightness gap above. Full
+  write-up in [`measurements/2026-12-28/README.md`](measurements/2026-12-28/README.md).
 
 ### 22–23 Dec 2026 matched-length 60-minute pilot
 
@@ -279,7 +333,7 @@ claim.
 |---|---|---|
 | 0 | Baseline truth: v8 compiled, release lock, core flows | **Done on Itel A673L / Android 15** |
 | 1 | Core loop hardening: 30% auto-start, suppression, boot, prompt lifecycle, UI truth, live Supabase | **Exit met 22 Dec 2026** — live migrations 001–003, 16/16 security checks, T2/T8 passed live, `v8` source snapshot uploaded/verified |
-| 2 | Measure and tune: 10-hour A/B drain, thresholds from data | **Started — 18 Dec short runs (Run A 18.4 min, partial B 3.1 min, full B 18.4 min; full B drew more current) plus 22–23 Dec 60-min matched-length pilot (Run A first 60 min vs Run B 60 min: both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower).); full ten-hour A/B not complete; thresholds unchanged** |
+| 2 | Measure and tune: 10-hour A/B drain, thresholds from data | **One completed matched 10-hour pair under v8.1 — repeat pairs pending.** Old v8.0 policy pair (27–28 Dec) showed no saving; `PowerPolicy` rewritten to conserve for the whole on-battery session. New Run B 28–29 Dec vs valid Run A baseline: mean current **236.5 vs 277.9 mA (14.9% lower)**; charge counter **234.5 vs 281.0 mA (16.5% lower)**; 100→53% vs 100→44%; projections +3.15–3.52 h in this screen-on scenario. One pair, time of day differed, SAVER brightness application gap to fix — **not a 10-hour increase and not general proof** |
 | 3 | Trust and privacy: crash reporting, privacy policy, Delete my data | **Built, CI green, phone-verified on standalone test builds; live cloud upload/offline queue/retry verified 22 Dec; live in-app cloud device-row delete not yet exercised** |
 | 4 | OEM resilience: watcher health, per-brand guide, restart path | **Built, CI green, Itel watcher health/restart verified; multi-brand survival unverified/unavailable** |
 | 5 | Payments: real provider, restore, reinstall/re-download | **In progress — direct-APK provider + backend + Netlify hosting + migration 004 + 16 automated backend tests; backend and signing key hosted at https://quickrecharge-license.netlify.app, but migration 004 not live, Paystack not connected, release stays locked** |
@@ -482,10 +536,15 @@ claim.
 
 ### Not verified / blocked — treat as unknown until tested
 
-1. **Full ten-hour A/B drain:** the 18 Dec full Run B (~18 min) drew more
-   current than Run A, and the 22–23 Dec pilot is only 60 minutes with
-   differing starting capacity/time of day (both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower).). No
-   ten-hour A/B exists; thresholds are still first guesses.
+1. **Ten-hour A/B drain:** one matched v8.1 pair is complete (28–29 Dec:
+   Run B mean 236.5 mA vs Run A 277.9 mA, 14.9% lower; charge counter 234.5
+   vs 281.0 mA, 16.5% lower; 53% vs 44% remaining; projected +3.2–3.5 h in
+   that screen-on scenario). It is **not** a 10-hour increase and does not prove
+   other phones or real usage: time of day differed, SAVER brightness did not
+   drop from 200 to 135 until 61% (control-application gap to fix), voltage/temp
+   were frozen under the battery mock until 08:20, and only one pair exists.
+   Thresholds remain first guesses; repeat pairs, real-use tests and other
+   brands are still required.
 2. **Boot/update watcher restart on the latest build:** verified earlier on
    build `50201843523`; not re-run on the newest cloud build `0b35090c` because
    the phone has a PIN lock (do not reboot without Kevin present).
@@ -549,7 +608,9 @@ cd .. && npm start
 ### Artifacts from GitHub Actions
 
 Workflow: `.github/workflows/android-build.yml`. Latest green code run
-`51177126927` (commit `ae6abba9`) produces:
+`52381992685` (commit `8520dae9`, v8.1 policy + standaloneTest control
+receiver; 129 static checks, 58 Kotlin tests, 24 backend/website tests)
+produces:
 
 - **`optimizer-release-apk-standalone`** — embedded JS, debug-signed release
   APK, **locked on the paywall** because no payment provider is connected. Not
@@ -630,25 +691,28 @@ needed. Full details: [`PRIVACY.md`](PRIVACY.md).
 
 ## 8. Phone cleanup after the tests
 
-Final state after the 23 Dec 2026 safe-mode verification — **CLEAN**
-(verified over adb on 23 Dec 2026, Itel A673L / Android 15, CI
-`51329904420` standaloneTest build `v8.0` / code 12):
+Final state after the 28–29 Dec 2026 v8.1 drain run — **CLEAN** (verified
+over adb on 29 Dec 2026, Itel A673L / Android 15, CI `52381992685`
+standaloneTest build `v8.1` / code 13):
 
-Brightness **220** manual (mode **0**), screen timeout **15000 ms**,
-`stay_on_while_plugged_in=0`, DND off (`zen_mode=0`), airplane mode off;
-accessibility **off** (`accessibility_enabled=0`,
-`enabled_accessibility_services=null`, no bound/enabled services);
-**strict mode off (safe default)** and the test Quick Settings tile removed;
-battery simulation reset (`dumpsys battery reset`) with real battery
-**45%, USB powered, status charging (2)**; watcher `PowerService` running,
-no active session, no overlay/prompt, `/sdcard/ui.xml` removed. The
-`com.optimizer` v8.0/code 12 standaloneTest build remains installed.
+Brightness **32** manual (mode **0**), screen timeout **15000 ms**,
+lock-screen timeout `null`, `stay_on_while_plugged_in=0`, DND off
+(`zen_mode=0`), airplane mode off; accessibility **off**
+(`accessibility_enabled=0`, `enabled_accessibility_services=null`);
+**strict mode off (safe default)**; battery simulation reset with the real
+gauge at **53%, discharging**, screen asleep; hardware charger re-enabled
+(`tran_aichg_disable_charger=0`); drain guard stopped, `drain_arm` and
+`drain_B_*` files removed, no active session, no overlay, `/sdcard/ui.xml`
+removed. The `com.optimizer` v8.1/code 13 standaloneTest build remains
+installed; the leftover session from the resumed orchestrator path was ended
+via the test control receiver and settings restored exactly.
 
-Earlier (22 Dec 2026 live tests) the CI `50942665065` build was uninstalled
-and baseline was brightness 59, auto mode (1), timeout 15000, accessibility
-off; the phone is now on the newer 23 Dec safe-mode build above. Phone
-battery/charger test settings (`svc power stayon usb`, airplane-mode toggling
-for T8) were undone.
+Earlier clean state after the 23 Dec 2026 safe-mode verification was
+brightness 220, timeout 15000, strict off, accessibility off/unbound, real
+battery 45% USB charging; that build was replaced by the v8.1 install above.
+Earlier 22 Dec phone baseline (brightness 59, auto mode, timeout 15000) is
+historical; phone battery/charger test settings (`svc power stayon usb`,
+airplane-mode toggling for T8) were undone.
 
 ---
 
@@ -759,17 +823,22 @@ TTL 3600; API key with `dnsrecords:read`/`dnsrecords:write` stored at
 `~/.config/quickrecharge/spaceship.env`, mode 600, never printed) and Netlify
 holds a Let's Encrypt certificate for both names (valid to 25 Mar 2027).
 Canonical, Open Graph and Twitter URLs point to `https://quickreecharge.com/`.
-The headline is "Make your battery last 10 hours longer."; FAQ/device copy is
-Android-wide across major brands (own testing still disclosed as Itel A673L /
-Android 15 only). Live checks run with
+The headline is **"Make your battery last longer."** and the site publishes the
+first matched 10-hour result with its limits (**14.9% lower average current draw
+vs Power Mode off; projected ~3.2–3.5 extra hours in that screen-on scenario —
+not 10 extra hours; one phone, one pair**). FAQ/device copy is Android-wide
+across major brands (own testing still disclosed as Itel A673L / Android 15
+only). The support-chat system prompt and local FAQ answer were updated to the
+measured result, and the OG image was regenerated without the old headline and
+cache-busted (`?v=20261229`). Live checks run with
 `python3 tools/verify-website-live.py --check-chat` (pages, headers, canonical
-URLs, asset hashes, www/HTTP redirects, chat validation and a real AI reply —
-passed 25 and 26 Dec 2026; 26 Dec re-check after the no-Wi-Fi 30% visual fix and `?v=20261226` cache-bust). Pre-launch state: honest "Launching soon on Google
-Play" pill (no dead button, no buy button or price), launch-status card showing
-Play/payments/10-hour A/B still open, and real screenshots only. Still open:
-public support email, `PLAY_STORE_URL`, measured 10-hour result, more
-screenshots, inbox confirmation of the email hook, and confirming Android 8.0+
-copy vs `minSdkVersion = 24`.
+URLs, asset hashes, www/HTTP redirects, measured-result and no-old-claim checks,
+chat validation and a real AI reply — passed 25–29 Dec 2026). Pre-launch state:
+honest "Launching soon on Google Play" pill (no dead button, no buy button or
+price), launch-status card shows **matched 10-hour A/B (one pair): 14.9% less
+draw** with Play/payments still open, and real screenshots only. Still open:
+public support email, `PLAY_STORE_URL`, more screenshots, inbox confirmation of
+the email hook, and confirming Android 8.0+ copy vs `minSdkVersion = 24`.
 
 See **[`WEBSITE.md`](WEBSITE.md)** for:
 
@@ -804,12 +873,12 @@ See **[`WEBSITE.md`](WEBSITE.md)** for:
 
 ```bash
 npm run typecheck      # TypeScript, no emit
-npm run check          # 128 static consistency checks (selfcheck.mjs)
+npm run check          # 129 static consistency checks (selfcheck.mjs)
 npm run test:license   # 24 tests: 16 licence backend + 8 website support-chat/Netlify (node:test)
 npm run test-plan      # rebuild optimizer-test-plan.xlsx (Python stdlib only)
 npm run preview        # interactive v8 preview at http://localhost:8080
 
-cd android && ./gradlew testDebugUnitTest   # 55 Kotlin JVM tests (JDK 17)
+cd android && ./gradlew testDebugUnitTest   # 58 Kotlin JVM tests (JDK 17)
 ```
 
 ### Virtual-device compatibility test
@@ -904,12 +973,14 @@ test-plan/                xlsx builder (Python stdlib)
 preview/                  Offline interactive v8 UI preview
 website/                  Public marketing site + customer-service widget
                           (live preview: https://quickreecharge.com)
-tools/                    selfcheck.mjs (128 checks), backup-source.mjs, emulator-smoke.sh,
+tools/                    selfcheck.mjs (129 checks), backup-source.mjs, emulator-smoke.sh,
                           drain-dashboard.py, deploy-website.py,
                           verify-website-live.py
 .github/workflows/        android-build.yml, android-emulator-smoke.yml
 measurements/2026-12-18/  Raw drain logs and analysis scripts from the 18 Dec short runs
 measurements/2026-12-22/  22–23 Dec 60-min matched-length pilot raw logs + README
+measurements/2026-12-27/  First valid 10-hour A/B under old v8.0 policy (no saving; preserved)
+measurements/2026-12-28/  v8.1 matched Run B raw log + README (14.9% less current draw)
 screenshots/              Real app screenshots captured on Itel A673L
 WEBSITE.md                Marketing website blueprint, copy deck, store listing
 PRIVACY.md                Privacy policy mirrored in-app
@@ -921,31 +992,24 @@ setup.js                  One-command project + phone setup
 
 ## 13. Next actions (in order)
 
-0. **23 Dec safe-mode build verified on Itel A673L / Android 15** (CI
-   `51329904420` standaloneTest APK): accessibility-off 3/3 setup, exact-30
-   auto-start, strict warning/opt-in, Allow/Keep, pause/resume from
-   notification/QSS tile/Setup/Active, tile no-silent-enable, Battery Saver
-   settings launch and exact 220/0/15000 restore all passed; T1 in
-   `optimizer-test-plan.xlsx` and §5/§8 updated. Phone is left clean and
-   charging at 45% — ready for the full matched ten-hour A/B run.
-1. **Stage 1 is closed (22 Dec 2026):** live Supabase migrations 001–003,
+0. **One matched 10-hour v8.1 pair is complete (28–29 Dec 2026):** validated
+   3,597-row Run B (100→53%) vs reused 27 Dec Run A baseline (100→44%) on Itel
+   A673L / Android 15. Mean current **236.5 vs 277.9 mA (14.9% lower)**,
+   charge counter **234.5 vs 281.0 mA (16.5% lower)**, projected **+3.15–3.52 h**
+   in this screen-on scenario. **Not a 10-hour increase and not general proof.**
+   Raw logs and limits in `measurements/2026-12-28/README.md`; old-policy pair
+   preserved in `measurements/2026-12-27/`. Phone restored and left safe.
+1. **Stage 2 next:** fix why SAVER `policy=saver` kept applied brightness 200
+   from 80% down to 61% (it only changed at 08:20 when the host-resume path ran
+   `dumpsys battery reset`); investigate before the next pair. Run at least one
+   more matched pair (ideally same time of day) and then real-use / multi-brand
+   tests; tune thresholds from data and publish only measured results with
+   method and limits. Do not claim "last 10 hours longer".
+2. **Stage 1 remains closed (22 Dec 2026):** live Supabase migrations 001–003,
    16/16 security checks, T2/T8 live passed, and `v8` source snapshot stored
    and fingerprint-verified. Remaining trust gap: exercise the in-app Delete
    my data cloud row live when convenient. Never paste the service-role key or
    access token into chat.
-2. **Complete the ten-hour A/B drain comparison** with full runs from the same
-   starting level, matched conditions and multiple pairs. The 18 Dec full Run B
-   drew more current than A; the 22–23 Dec 60-minute pilot found: both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower).
-   The 24–25 Dec 10-hour attempts were invalid (24 Dec Run A stayed at 100% /
-   charge counter pinned because the vendor charger service reset
-   `tran_aichg_disable_charger`; 24 Dec Run B never became active; 25 Dec
-   corrected Run A was stopped after ~2 min for website work). The corrected
-   orchestrator reasserts the charger-disable node, checks a ≥2,000 µAh
-   charge-counter drop in the first 3 minutes, and verifies the Active screen /
-   `active=true` rows; it still needs a full run once the phone is reconnected.
-   Treat the pilot as directional only and tune thresholds only from matched
-   data; publish only measured results. The 15-column analysis scripts have now
-   been run on real 22 Dec logs (`measurements/2026-12-22/`).
 3. **Stage 5 payments:** the direct-APK route is chosen and its provider,
    backend and tests are built; the backend and status page are hosted on
    Netlify at **https://quickrecharge-license.netlify.app**. Next apply
@@ -959,9 +1023,10 @@ setup.js                  One-command project + phone setup
    Accessibility declaration/demo video, Data safety and content rating; check
    closed-testing requirements. The website pre-launch preview is live at
    https://quickreecharge.com (`website/`) with customer service live (AI chat
-   + human form/email hook); keep `PLAY_STORE_URL` empty until the listing is
-   live, then set it plus a public support email and the measured 10-hour
-   result. Confirm the form-notification email is arriving in the owner inbox.
+   + human form/email hook) and the measured result published honestly; keep
+   `PLAY_STORE_URL` empty until the listing is live, then set it plus a public
+   support email. Confirm the form-notification email is arriving in the owner
+   inbox.
 5. **More phones and beta:** test at least two more brands, then 20–50 beta
    users; watch second-session rate, 7-day retention, measured drain gain and
    crash-free sessions.

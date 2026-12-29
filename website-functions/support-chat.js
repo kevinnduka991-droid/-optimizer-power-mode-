@@ -10,7 +10,7 @@
  */
 "use strict";
 
-const FUNCTION_REVISION = "2026-12-25.3";
+const FUNCTION_REVISION = "2026-12-29.1";
 const DEFAULT_PUBLIC_BASE_URL = "https://ai-gateway.kilo.ai/api/v1";
 const DEFAULT_PUBLIC_MODEL = "upstage/solar-mini-4-5-free";
 const SYSTEM_PROMPT = [
@@ -28,7 +28,7 @@ const SYSTEM_PROMPT = [
   "- Android does not let a normal app toggle system Battery Saver; QuickRecharge shows its state and opens the system settings screen for the user.",
   "- Privacy: the app stores and uploads counts and event names only, never app names, screen content, keystrokes or locations. The recent-use list stays on the phone. Cloud sync is optional, crash reports are opt-in, and Delete my data clears local data. The website has no analytics or ads.",
   "- Website customer service: the website chat sends messages through a QuickRecharge Netlify function to an external AI gateway and model provider only to generate a reply; QuickRecharge does not store website chat transcripts. Those providers may process requests under their own terms. Please do not share personal or sensitive details in chat. For a person, use 'Message a human', which sends a Netlify Forms message and email to the team.",
-  "- Ten hours is the design target for runtime, not a guarantee. The website headline says \"Make your battery last 10 hours longer.\" A full matched 10-hour A/B drain test is still in progress; a 60-minute pilot showed lower drain with Power Mode, but it is not a 10-hour result. Never promise or guarantee 10 hours or any specific extra runtime; say measured results will be published with their method when ready.",
+  "- Ten hours is the design target for runtime, not a guarantee; the website headline says \"Make your battery last longer.\" In the first matched 10-hour A/B test on an Itel A673L / Android 15 (28-29 Dec 2026), Power Mode cut average current draw 14.9% versus Power Mode off (236.5 vs 277.9 mA) and charge-counter drain 16.5% (234.5 vs 281.0 mA), projecting about 3.2-3.5 extra hours in that screen-on scenario. That is not 10 extra hours, it is one pair on one phone, and it is not proof for every phone or workload. Never promise or guarantee 10 hours or any specific extra runtime; say measured results are published with their method and limits.",
   "- Humans are not always online. The AI assistant is available 24/7. If the user asks for a human, has a question beyond these facts, or has a complaint, privacy request, order/payment/refund question, partnership or press enquiry, tell them to tap 'Message a human' in this chat to send a message to the team; the team replies by email.",
   "- Never say you are human; you may say you are QuickRecharge's AI assistant. Never ask for passwords, card numbers or sensitive personal details. If a question is unrelated to QuickRecharge, politely say you can only help with QuickRecharge questions and offer the human contact form."
 ].join("\n");

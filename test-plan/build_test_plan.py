@@ -552,8 +552,8 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
             "Run B lasts measurably longer than Run A and both logs are complete. Record the real difference; do not round in your favour. Ten hours is the target, never a guarantee. If Run B is not longer, or the difference is small, that is the finding.",
             "One log is incomplete, the phone charged mid-run, usage was different, or only the best run is reported.",
             "Release gate",
-            "Blocked",
-            "Stage 2 partial: 18 Dec 2026 short runs on Itel A673L (Run A 18.4 min, partial B 3.1 min, full B 18.4 min; full B drew 70.4 mA / 18.0% more mean current under unmatched conditions, so no savings shown). 22–23 Dec 2026 60-min matched-length pilot (same phone, same gated in-app drain logger): Run A first 60 min (360 rows, 59.9 min, 34→24%, brightness 220, mean −454.1 mA, charge counter 485.0 mAh) vs Run B 60 min (360 rows, 59.9 min, physical cap 14→8%, brightness clamped 220→135, mock battery 20%, mean -290.4 mA, charge counter 295.0 mAh). Result: both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Starting capacity/time of day differed (B also had the blocker accessibility service bound under the old mandatory Setup 4/4 gate; strict blocking is now optional); CSV policy column `critical` in 87 rows and `saver` in 273 rows, applied brightness stayed 135. No ten-hour A/B exists and thresholds remain first guesses; raw logs and numbers below.",
+            "Partial pass — one v8.1 pair",
+            "27–29 Dec 2026 completed matched 10-hour pair on Itel A673L / Android 15 (same 3,597-row/10 s logger protocol, 100% start, 0 charging/counter-rise/positive-current rows): Run A (27 Dec, Power Mode OFF, v8.0) 3,597 rows / 600.07 min, 100→44%, brightness 220, mean current −277.9 mA, counter 2,810 mAh (281.0 mA endpoint). Run B (28–29 Dec, Power Mode ON, rewritten v8.1 policy) 3,597 rows / 600.05 min, 100→53%, brightness 200 for 492 min and 135 for 108 min, mean current −236.5 mA, counter 2,345 mAh (234.5 mA endpoint). Result: B drew 41.5 mA / 14.9% less mean current and 46.5 mA / 16.5% less charge-counter current; projections 17.99→21.14 h (+3.15 h) and 17.80→21.32 h (+3.52 h). Old-policy Run B (27 Dec) gave no saving and is preserved. Limits: one pair only, time of day differed, screen-on wake-lock scenario, mock frozen voltage/temp for most of B, SAVER brightness stayed 200 from 80% to 61% until battery reset refreshed it. This supports ~3.2–3.5 extra hours in this scenario, NOT 'last 10 hours longer'; repeat pairs, other phones and real-use tests remain. Raw logs in measurements/2026-12-27 and 2026-12-28.",
         ],
         124,
     ),
@@ -734,12 +734,69 @@ def _pilot_rows():
     ]
 
 
+def _ten_hour_rows():
+    return [
+        [
+            "A 10 h",
+            "27–28 Dec 2026 20:35:43–06:35:47 WAT (600.07 min, 3,597 rows). Power Mode OFF, v8.0/code 12 standaloneTest APK; brightness 220 manual, timeout 15000 ms, screen held on by drain logger wake lock, hardware charging disabled via sysfs. Reused baseline from measurements/2026-12-27/drain_A_sys.csv.",
+            "100% -> 44%",
+            "No",
+            "Off (baseline)",
+            "220",
+            "Yes",
+            "Active screen; drain logger wake lock",
+            "current_now mean -277.9 mA (median -255.0, min -1001, max -192, SD 69.2); charge counter 4,995,000 -> 2,185,000 = 2,810 mAh (281.0 mA endpoint); regression 288.7 mA; projections 17.99 h (current) / 17.80 h (counter). All 3,597 rows policy=off, active=false, interactive=true, Discharging; max gap 11 s, 0 positive-current/counter-rise rows.",
+            "",
+        ],
+        [
+            "B 10 h old",
+            "27–28 Dec 2026 10:40:37–20:40:39 WAT (600.03 min, 3,597 rows). Old v8.0 policy Run B (preserved; not used for the v8.1 comparison): brightness 220 for 92.7% of the run because the old policy returned to FULL once the 600-min target looked easy.",
+            "100% -> 44%",
+            "No",
+            "FULL/BALANCED/SAVER (old policy)",
+            "220 (556 min), 200 (35 min), 135 (9 min)",
+            "Yes",
+            "Active screen; drain logger wake lock",
+            "current_now mean -279.8 mA (median -252.0, min -933, max -141, SD 91.0); charge counter 5,000,000 -> 2,195,000 = 2,805 mAh (280.5 mA endpoint); regression 293.3 mA. Result: no saving (+0.7% mean current, -0.2% counter endpoint); led to the v8.1 PowerPolicy rewrite. Raw log in measurements/2026-12-27/drain_B_sys.csv.",
+            "",
+        ],
+        [
+            "B 10 h v8.1",
+            "28–29 Dec 2026 23:58:55–09:58:58 WAT (600.05 min, 3,597 rows). Rewritten v8.1/code 13 PowerPolicy Run B (standaloneTest, commit 063c3a95): safe mode, strict off, brightness baseline 220, timeout 15000 ms, screen wake lock, hardware charging disabled via sysfs. Raw log in measurements/2026-12-28/drain_B_sys.csv.",
+            "100% -> 53%",
+            "No",
+            "BALANCED 1558 rows; SAVER 2039 rows",
+            "200 for 492.1 min (2,950 rows); 135 for 107.8 min (647 rows)",
+            "Yes",
+            "Active screen; drain logger wake lock",
+            "current_now mean -236.5 mA (median -214.0, min -940, max -145, SD 72.0); charge counter 5,000,000 -> 2,655,000 = 2,345 mAh (234.5 mA endpoint); regression 245.3 mA; projections 21.14 h (current) / 21.32 h (counter). All 3,597 rows active=true, interactive=true, Discharging; max gap 11 s, 0 positive-current/counter-rise rows. Note: SAVER kept brightness at 200 from 80% to 61% until 08:20:02 battery-reset refresh; fix before next run.",
+            "",
+        ],
+        [
+            "Result 10 h",
+            "Matched 10-hour pair, v8.1: mean current magnitude 236.5 mA B vs 277.9 mA A = 41.5 mA / 14.9% lower; charge-counter endpoint 234.5 vs 281.0 mA = 46.5 mA / 16.5% lower; regression slope 245.3 vs 288.7 mA = 43.4 mA / 15.0% lower; capacity 100→53% vs 100→44%. Projections: +3.15 h (+17.5%) from current, +3.52 h (+19.8%) from counter. Real measured saving in this one screen-on scenario, but NOT a 10-hour increase and not proof for other phones/workloads; repeat pairs and real-use/multi-brand tests remain. Fix SAVER brightness application and do not claim 'last 10 hours longer'.",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ],
+    ]
+
+
 drain_rows.append(title_row("MEASURED SHORT RUNS — ITEL A673L / ANDROID 15 — 18 DEC 2026", 10, 28))
 for row in _measured_rows():
     drain_rows.append(body_row(row, 78))
 
 drain_rows.append(title_row("MEASURED 60-MINUTE MATCHED-LENGTH PILOT — ITEL A673L / ANDROID 15 — 22–23 DEC 2026", 10, 28))
 for row in _pilot_rows():
+    drain_rows.append(body_row(row, 78))
+
+drain_rows.append(title_row("MEASURED MATCHED 10-HOUR A/B — ITEL A673L / ANDROID 15 — 27–29 DEC 2026", 10, 28))
+for row in _ten_hour_rows():
     drain_rows.append(body_row(row, 78))
 
 # ---------------------------------------------------------------------------
