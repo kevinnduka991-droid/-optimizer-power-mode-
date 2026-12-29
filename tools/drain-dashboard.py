@@ -27,9 +27,9 @@ QR_DIR = "/home/kevin/.config/quickrecharge"
 LOG_PATH = f"{QR_DIR}/drain_ab.log"
 ACTIVE_PATH = f"{QR_DIR}/drain_active"
 ORIG_PATH = f"{QR_DIR}/drain_orig_settings.txt"
-OUT_DIR = os.environ.get("QR_DRAIN_OUT", "/home/kevin/battery-optimisation/measurements/2026-12-28")
+OUT_DIR = os.environ.get("QR_DRAIN_OUT", "/home/kevin/battery-optimisation/measurements/2026-12-29")
 A_DIR = os.environ.get("QR_DRAIN_A_DIR", "/home/kevin/battery-optimisation/measurements/2026-12-27")
-HISTORY_PATH = os.environ.get("QR_DRAIN_HISTORY", f"{QR_DIR}/drain_dashboard_history_2026-12-28.jsonl")
+HISTORY_PATH = os.environ.get("QR_DRAIN_HISTORY", f"{QR_DIR}/drain_dashboard_history_2026-12-29.jsonl")
 ADB_LOCK_PATH = f"{QR_DIR}/adb_recover.lock"
 PHONE_DIR = "/sdcard/Android/data/com.optimizer/files"
 CHG_NODE = "/sys/devices/platform/charger-manager/tran_aichg_disable_charger"
@@ -540,6 +540,8 @@ def parse_segment(segment, service):
     armed_a = has("armed A:") or has("resume: phone reports drain_arm='A")
     level100 = has("> = 100") or has(">= 100")
     finished_a = has("drain A finished:") or has("Run A already completed and validated") or has("validate A: rows=")
+    reused_a = has("Run A already completed and validated")
+    skipped_topup = has("without topping up") or has("starting from current level")
     arming_b = has("B: UI confirms Session running") or has("drain B discharge check:") or has("drain B NOT DISCHARGING")
     online = has("online via adb")
     err_patterns = [
@@ -584,6 +586,8 @@ def parse_segment(segment, service):
         "finished_b": finished_b,
         "arming_b": arming_b,
         "online": online,
+        "reused_a": reused_a,
+        "skipped_topup": skipped_topup,
     }
 
 
@@ -697,7 +701,11 @@ def build_payload():
             remaining = max(0, TARGET_SEC - elapsed)
             eta_seconds = remaining
             progress = min(100, elapsed / TARGET_SEC * 100)
-            phase["detail"] = f"Elapsed {elapsed/60:.1f} min of 600 min. Live CSV rows: {len(rows_b)}."
+            bright = ",".join(str(x) for x in sorted({r["brightness"] for r in rows_b}))
+            phase["detail"] = (
+                f"Elapsed {elapsed/60:.1f} min of 600 min. Live CSV rows: {len(rows_b)}. "
+                f"Started at {rows_b[0]['cap']}% · brightness {bright}."
+            )
     elif code == "complete":
         progress = 100
     phase["eta_seconds"] = eta_seconds
@@ -706,8 +714,8 @@ def build_payload():
     # timeline
     step_labels = [
         ("charge_a", "Charge for Run A"),
-        ("run_a", "Run A · Power Mode OFF"),
-        ("charge_b", "Recharge for Run B"),
+        ("run_a", "Run A · Power Mode OFF" + (" (reused baseline)" if seg_info.get("reused_a") else "")),
+        ("charge_b", "Recharge for Run B" + (" · skipped" if seg_info.get("skipped_topup") else "")),
         ("run_b", "Run B · Power Mode ON"),
         ("results", "Measured results"),
     ]
@@ -720,6 +728,8 @@ def build_payload():
             st = "done" if i < active_idx else ("active" if i == active_idx else "pending")
         else:
             st = "pending"
+        if key == "charge_b" and seg_info.get("skipped_topup") and st == "done":
+            st = "skipped"
         p = None
         if key == "charge_a" and phone.get("online"):
             p = phone.get("cap") if code in ("charging_a", "arming_a") else (100 if st == "done" else None)
@@ -731,7 +741,9 @@ def build_payload():
             elif st == "done":
                 p = 100
         elif key == "charge_b":
-            if st == "done":
+            if st == "skipped":
+                p = None
+            elif st == "done":
                 p = 100
             elif st == "active" and phone.get("online"):
                 p = phone.get("cap")
@@ -955,6 +967,7 @@ button.btn:disabled{opacity:.35;cursor:not-allowed}
 .step.done .st{color:var(--lime2)}
 .step.active{border-color:rgba(200,255,61,.65);box-shadow:0 0 0 1px rgba(200,255,61,.15),0 0 26px rgba(200,255,61,.09);background:linear-gradient(180deg,rgba(200,255,61,.09),rgba(14,21,11,.8))}
 .step.active .st{color:var(--lime)}
+.step.skipped .st{color:var(--orange)}
 .step .mini{height:4px;background:#1a2513;border-radius:999px;overflow:hidden;margin-top:8px}
 .step .mini i{display:block;height:100%;background:var(--lime);border-radius:999px}
 .kv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
