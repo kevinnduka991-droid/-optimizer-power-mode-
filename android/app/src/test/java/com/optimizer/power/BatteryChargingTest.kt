@@ -41,7 +41,7 @@ class BatteryChargingTest {
     @Test
     fun liveCapacityWinsOverStaleStickyLevel() {
         assertEquals(53, BatteryCharging.chooseLevel(100, 53))
-        assertEquals(53, BatteryCharging.chooseLevel(100, 0))
+        assertEquals(0, BatteryCharging.chooseLevel(100, 0))
         assertEquals(100, BatteryCharging.chooseLevel(100, 100))
     }
 
