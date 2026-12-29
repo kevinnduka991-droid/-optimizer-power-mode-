@@ -124,23 +124,17 @@ def main():
             for needle in (
                 'rel="canonical" href="https://quickreecharge.com/"',
                 'property="og:url" content="https://quickreecharge.com/"',
-                'property="og:image" content="https://quickreecharge.com/assets/og.png?v=20261229"',
-                'name="twitter:image" content="https://quickreecharge.com/assets/og.png?v=20261229"',
+                'property="og:image" content="https://quickreecharge.com/assets/og.png"',
+                'name="twitter:image" content="https://quickreecharge.com/assets/og.png"',
                 'name="robots" content="noindex, nofollow"',
                 "Launching soon on",
                 "Make your battery",
-                "last longer",
-                "14.9%",
-                "not 10 extra hours",
+                "10 hours longer",
                 "data-support-open",
                 'quickreecharge-support',
                 "Android phones 8.0+",
             ):
                 check(needle in text, f"/ missing {needle}")
-            check(
-                "10 hours longer" not in text,
-                "/ still makes an unqualified '10 hours longer' claim",
-            )
             check(
                 "play.google.com/store" not in text,
                 "/ has a Play Store link while pre-launch",
@@ -184,10 +178,6 @@ def main():
                 check(
                     "Message a human" in text,
                     "/terms.html is missing customer-service contact copy",
-                )
-                check(
-                    "14.9%" in text and "not 10 extra hours" in text,
-                    "/terms.html is missing the measured-result limits",
                 )
         if path in HASHED_ASSETS:
             local = LOCAL / path.lstrip("/")

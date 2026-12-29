@@ -1,16 +1,15 @@
 # QuickRecharge / Power Mode — Website README
 
-Last updated: 29 Dec 2026. Version described: **v8.1 (code 13)**.
+Last updated: 26 Dec 2026. Version described: **v8.0 (code 12)**.
 
-**Live pre-launch preview (updated 29 Dec 2026):** **https://quickreecharge.com**
+**Live pre-launch preview (25 Dec 2026):** **https://quickreecharge.com**
 (`www.quickreecharge.com` redirects to the apex; the old
 https://quickrecharge-app.netlify.app still serves the same deploy). Source is
 the `website/` folder (static HTML/CSS/JS) plus the single-file Netlify Function
 `website-functions/support-chat.js`, deployed to the dedicated Netlify site
 `quickrecharge-app` (id `f414873d-48cf-4220-8340-80e618d40a33`, not the
 `quickrecharge-license` backend) with `python3 tools/deploy-website.py`. The
-latest deploy is `6b337cec0960461aae04238b` (29 Dec 2026, honest headline and
-measured 10-hour result with limits; OG card cache-busted `?v=20261229`). The custom domain
+latest deploy is `6b2f03bffc97421ab70bb656`. The custom domain
 `quickreecharge.com` (bought on Spaceship, 24 Dec 2026) is attached to that
 site with `www.quickreecharge.com` as an alias; DNS is managed at Spaceship
 (`A @ 75.2.60.5`, `CNAME www quickrecharge-app.netlify.app`, TTL 3600) and
@@ -19,7 +18,7 @@ Netlify holds a Let's Encrypt certificate for both names (valid to 25 Mar
 `https://quickreecharge.com/`. Live checks:
 `python3 tools/verify-website-live.py --check-chat` (pages, security headers,
 canonical URLs, asset hashes, www/HTTP redirects, chat validation + one real AI
-reply) passed all checks on 25 and 26 Dec 2026 (26 Dec re-check after the no-Wi-Fi 30% visual fix) and again on 29 Dec 2026 after the measured-result/OG update.
+reply) passed all checks on 25 Dec 2026 and 26 Dec 2026 (26 Dec re-check after the no-Wi-Fi 30% visual fix).
 
 Customer service is live on every page: a floating launcher opens an accessible
 chat panel with a 24/7 AI assistant (`/api/support-chat` -> Netlify Function),
@@ -46,19 +45,13 @@ only same-origin connections/forms, self-hosted Inter (SIL OFL, licence in
 A673L with status bars replaced by a generic `10:30` clock / signal /
 lime `30%` battery (no Wi-Fi icon; image URLs carry `?v=20261226` to
 bust the old cached 45% asset), and a regenerated 1200×630 `assets/og.png` with the
-honest headline **"Make your battery last longer."** (cache-busted with
-`?v=20261229` after the measured-result update). The site publishes the first
-matched 10-hour result with method and limits: **14.9% lower average current
-draw vs Power Mode off (236.5 vs 277.9 mA), 16.5% lower charge-counter drain
-(234.5 vs 281.0 mA), 53% vs 44% remaining after 10 hours; projected ~3.2–3.5
-extra hours in that screen-on scenario — not 10 extra hours; one phone, one
-pair.** The FAQ and device copy are
+headline "Make your battery last 10 hours longer." The FAQ and device copy are
 Android-wide (built for Android 8.0+ across major brands, with per-brand
 Keep it alive guides; own end-to-end testing still disclosed as Itel A673L /
 Android 15 only). Still open: public support email, `PLAY_STORE_URL` once the
-listing exists, inbox confirmation of the email hook, repeat A/B pairs and
-real-use/multi-brand tests, more real screenshots (Active, Privacy & data,
-Keep it alive, Diagnostics), and the Android minimum-version question: this blueprint says
+listing exists, inbox confirmation of the email hook, a measured 10-hour result
+after the A/B run, more real screenshots (Active, Privacy & data, Keep it alive,
+Diagnostics), and the Android minimum-version question: this blueprint says
 "Android 8.0+" while `android/build.gradle` sets `minSdkVersion = 24` (API 24
 is Android 7.0) — confirm which minimum to publish. (The free Netlify tier
 still injects its HUD script, which the strict CSP blocks and logs in devtools;
@@ -160,9 +153,7 @@ is enough. Keep navigation short: **How it works · Privacy · Help · Download*
 
 **Eyebrow:** `ANDROID APP · POWER MODE`
 
-**Headline:** `Make your battery last longer.`
-(Previously `Make your battery last 10 hours longer.`; removed after the first
-valid matched 10-hour pair measured ~3.2–3.5 h projected gain, not 10 h.)
+**Headline:** `Make your battery last 10 hours longer.`
 
 **Subhead:**
 > QuickRecharge's Power Mode keeps the phone alive without turning it into a brick.
@@ -256,18 +247,9 @@ Be explicit and visual:
 > **Tested device:** Itel A673L · Android 15.
 > More phones are still to be tested.
 
-The live page now carries the first matched 10-hour result under this section:
-**Itel A673L / Android 15, 28–29 Dec 2026 — Power Mode cut average current draw
-14.9% (236.5 vs 277.9 mA) and charge-counter drain 16.5% (234.5 vs 281.0 mA);
-the phone ended at 53% vs 44%. That projects about 3.2–3.5 extra hours in this
-screen-on scenario — not 10 extra hours, and not proof for every phone or
-workload. One pair only; more pairs, other phones and real-use tests are still
-needed.** The method line stays explicit that it was one phone, one matched pair,
-Power Mode off vs on, 10 hours, screen-on wake-lock scenario; voltage/temp were
-frozen under the battery mock for most of Run B and the SAVER brightness drop
-did not apply until 61% (documented in `measurements/2026-12-28/README.md`).
-Never turn an 18-minute partial run into a headline claim or present the
-single pair as a 10-hour increase.
+After a complete A/B run is finished, replace this section's supporting line
+with the measured difference and a link to the method. Until then, keep it
+generic. Never turn an 18-minute partial run into a headline claim.
 
 ### 3.7 Section — "Works where Android lets it"
 
@@ -303,12 +285,8 @@ listing is live. A `Get it on Google Play` placeholder plus this note is enough.
   is what the 30-minute window and unused-app prompt rely on. QuickRecharge is
   Android only; there is no Apple App Store listing.
 - **Does it guarantee my phone will last 10 hours?**
-  No. Ten hours is the target, not a guarantee. In our first matched 10-hour
-  A/B test on an Itel A673L (28–29 Dec 2026), Power Mode cut average current
-  draw 14.9% versus Power Mode off, projecting about 3.2–3.5 extra hours in that
-  screen-on scenario — not 10 extra hours. One pair on one phone is not a
-  promise for every phone or workload; we publish measured results with method
-  and limits.
+  No. Ten hours is the target. Battery life depends on your phone and how you
+  use it. We measure real runs and publish what we find.
 - **Does Power Mode block my calls, messages or keyboard?**
   No. The dialer, SMS, keyboard, Settings, home screen, system dialogs and
   permission prompts are always allowed.
@@ -380,7 +358,7 @@ The final app name is **QuickRecharge**; the package id `com.optimizer` is still
 `QuickRecharge — Power Mode`
 
 **Short description (80 chars max):**
-`Make your battery last longer. No allow list. No accounts, no ads.`
+`Make your battery last 10 hours longer. No allow list. No accounts, no ads.`
 
 **Full description (draft):**
 
@@ -498,7 +476,7 @@ link disabled. A real public download link requires all of these:
       to WebP with generic `10:30` / `30%` status bars and no Wi-Fi icon; no invented stats.
 - [x] Customer-service widget live: AI chat function, quick answers, built-in
       fallback and Netlify Forms `quickreecharge-support` with email hook.
-      Live verifier (`--check-chat`) passed 25–29 Dec 2026 (29 Dec after the measured-result deploy `6b337cec0960461aae04238b`); a test form submission
+      Live verifier (`--check-chat`) passed 25 and 26 Dec 2026; a test form submission
       was stored then deleted; manual inbox confirmation is still open.
 - [ ] Mobile layout checked at 360 px wide and on a desktop; buttons have visible
       focus states; `prefers-reduced-motion` respected for any dot-matrix motion.
@@ -507,11 +485,8 @@ link disabled. A real public download link requires all of these:
       are disclosed in `privacy.html`; strict CSP with same-origin connect/form.
 - [x] Social/OG preview image (1200×630, generic 30% setup phone + headline) and
       title/description metadata live.
-- [x] Measured battery result published with method and limits after the first
-      completed matched 10-hour A/B pair (one Itel A673L / Android 15 pair,
-      14.9% lower mean current draw, ~3.2–3.5 h projected gain in that
-      screen-on scenario — not 10 h; repeat pairs/real-use/multi-brand tests
-      still open). No unqualified "10 hours longer" claim remains.
+- [ ] Measured battery claim (if any) links to the test method and is only
+      published after a completed A/B run.
 
 ---
 

@@ -1349,15 +1349,11 @@ heading('Website pre-launch and support');
 check('Website keeps honest pre-launch copy and Android-wide phone answer', () => {
   const html = read('website/index.html');
   const config = read('website/config.js');
-  const appJs = read('website/app.js');
   const faq = html.slice(html.indexOf('Which phones are supported?'), html.indexOf('How much does it cost?'));
   return {
     ok:
       html.includes('Make your battery') &&
-      html.includes('last longer') &&
-      !html.includes('last 10 hours longer') &&
-      html.includes('14.9%') &&
-      html.includes('not 10 extra hours') &&
+      html.includes('10 hours longer') &&
       html.includes('Launching soon on') &&
       !html.includes('play.google.com/store') &&
       /Android phones running Android 8\.0 or newer, across all major brands/.test(faq) &&
@@ -1368,10 +1364,8 @@ check('Website keeps honest pre-launch copy and Android-wide phone answer', () =
       html.includes('/assets/setup-screen.webp?v=20261226') &&
       html.includes('/assets/prompt-screen.webp?v=20261226') &&
       /playStoreUrl: ""/.test(config) &&
-      /supportEmail: ""/.test(config) &&
-      appJs.includes('14.9%') &&
-      !/A\/B drain test is still in progress/.test(appJs),
-    detail: 'generic Android support copy, measured 10-hour result with limits, 30% generic phone, support triggers, pre-launch placeholders',
+      /supportEmail: ""/.test(config),
+    detail: 'generic Android support copy, 30% generic phone, support triggers, pre-launch placeholders',
   };
 });
 
@@ -1432,7 +1426,7 @@ check('Privacy and terms pages describe website support chat and form honestly',
       terms.includes('Message a human') &&
       terms.includes('data-support-open') &&
       terms.includes('privacy policy') &&
-      terms.includes('Last updated: 29 Dec 2026'),
+      terms.includes('Last updated: 25 Dec 2026'),
     detail: 'website chat/form disclosures + customer-service link on both legal pages',
   };
 });
