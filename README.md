@@ -38,12 +38,10 @@ built and tested on **18–29 Dec 2026** on an **Itel A673L / Android 15**.
 > **not sellable live:** migration 004 is not applied (`storeReady: false`), no
 > Paystack/provider credentials are connected (`providerConfigured: false`),
 > checkout honestly refuses with `503`, and release builds remain locked.
-> **Public website pre-launch preview:** https://quickreecharge.com is live
-> with the honest headline "Make your battery last longer.", the measured
-> 10-hour result with its limits (14.9% less draw, ~3.2–3.5 extra projected
-> hours, not 10 extra hours), Android-wide FAQ copy, generic 30% phone
-> visuals/OG card, and a customer-service widget (AI chat via
-> `/api/support-chat` + **Message a human** via Netlify Forms).
+> **Public website pre-launch preview:** https://quickreecharge.com stays as
+> previously left by Kevin (restored deploy `6b2f03bffc97421ab70bb656`). The
+> website and its files were not to be changed during the result work; all
+> website edits were reverted and the live site rolled back to that deploy.
 > Remaining open work is Stage 2's SAVER brightness fix + repeat pairs + real-use
 > and multi-brand tuning, Stage 5's migration + Paystack credentials + sandbox
 > phone test, and multi-brand/beta/Play launch. Credentials live only in
@@ -69,7 +67,7 @@ built and tested on **18–29 Dec 2026** on an **Itel A673L / Android 15**.
 | Ten-hour measurement | **Matched 10-hour pair completed (one pair; repeat pending).** **27–28 Dec:** first valid 10-hour pair under the old v8.0 policy showed no saving (100→44% both; mean current −277.9 vs −279.8 mA) because brightness stayed 220 for 92.7% of Run B. Policy rewritten in v8.1/code 13. **28–29 Dec v8.1 Run B vs 27 Dec Run A baseline:** both CSVs 3,597 rows / ~600 min, 0 charging/positive-current/counter-rise rows; B 100→53% vs A 100→44%; mean `current_now` **236.5 vs 277.9 mA = 14.9% lower**; charge counter **234.5 vs 281.0 mA = 16.5% lower**; projections **21.14 vs 17.99 h (+3.15 h)** and **21.32 vs 17.80 h (+3.52 h)**. Applied brightness was 200 for 492 min and 135 for 108 min; SAVER failed to drop to 135 at 80% until a battery-reset refresh at 08:20 (fix before next run). One pair, time-of-day differed, screen-on scenario only — **not a 10-hour increase and not general proof** (§3, `measurements/2026-12-28/`) |
 | Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified. Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
 | Payments | **Direct-APK backend hosted on Netlify at https://quickrecharge-license.netlify.app (hosting + signing live); payments not connected.** `DirectApkLicenseProvider` (Android Keystore device key + backend-signed token), `LicenseManager` async bridge, backend (`backend/`, 16 licence tests + 8 website support-chat tests) and migration `004_license_orders.sql` exist. `/health` currently reports `providerConfigured: false` and `storeReady: false`: **no payment provider is connected and migration 004 is not applied live**, so checkout refuses and release builds stay locked; debug/standaloneTest bypass for testing only. Nothing can be bought or restored live yet |
-| Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and honest "Launching soon on Google Play" state; see §10. Headline is now "Make your battery last longer." and the measured 10-hour result + limits are published. `npm run check` now 129 checks, `npm run test:license` now 24 tests (16 licence + 8 website support/Netlify); live verifier `--check-chat` passes (rechecked after the 29 Dec result deploy) |
+| Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and "Launching soon on Google Play" state; **restored unchanged** to deploy `6b2f03bffc97421ab70bb656` after the unrequested result edits were reverted (owner instruction: do not touch the website). `npm run check` 129 checks, `npm run test:license` 24 tests (16 licence + 8 website support/Netlify); live verifier passed 25–26 Dec 2026 on the restored site |
 | Launch | **Not ready to publish on Play Store today** as a usable paid app: payment provider, real release keystore/AAB, unique application id, Play Console listing and declarations are still required. Apple App Store is not possible (Android only) |
 | Phone after tests | See §8 — clean baseline restored after the 28–29 Dec v8.1 drain run (Itel A673L, brightness 32, screen off, v8.1/code 13 standaloneTest installed, charging/guard/mock cleared, accessibility off, strict off, no session) |
 
@@ -815,7 +813,7 @@ deployed to the dedicated Netlify site `quickrecharge-app` (not the licence
 backend) with `python3 tools/deploy-website.py` (token from
 `NETLIFY_AUTH_TOKEN`, `~/.config/quickrecharge/netlify_token.txt` or
 `/tmp/opencode/netlify_token.txt`, never printed; draft deploy + restore;
-latest deploy `6b337cec0960461aae04238b`, 29 Dec 2026). The
+latest/restored deploy `6b2f03bffc97421ab70bb656`, 26 Dec 2026). The
 custom domain `quickreecharge.com` (bought on Spaceship, 24 Dec 2026) is
 attached to that site with `www.quickreecharge.com` as an alias; DNS is managed
 at Spaceship (`A @ 75.2.60.5`, `CNAME www quickrecharge-app.netlify.app`,
@@ -823,22 +821,15 @@ TTL 3600; API key with `dnsrecords:read`/`dnsrecords:write` stored at
 `~/.config/quickrecharge/spaceship.env`, mode 600, never printed) and Netlify
 holds a Let's Encrypt certificate for both names (valid to 25 Mar 2027).
 Canonical, Open Graph and Twitter URLs point to `https://quickreecharge.com/`.
-The headline is **"Make your battery last longer."** and the site publishes the
-first matched 10-hour result with its limits (**14.9% lower average current draw
-vs Power Mode off; projected ~3.2–3.5 extra hours in that screen-on scenario —
-not 10 extra hours; one phone, one pair**). FAQ/device copy is Android-wide
-across major brands (own testing still disclosed as Itel A673L / Android 15
-only). The support-chat system prompt and local FAQ answer were updated to the
-measured result, and the OG image was regenerated without the old headline and
-cache-busted (`?v=20261229`). Live checks run with
+The website is **unchanged from the owner's version** (deploy
+`6b2f03bffc97421ab70bb656`, 26 Dec 2026; headline "Make your battery last
+10 hours longer."). All unrequested 29 Dec website edits were reverted from the
+repo and the live site was restored to that deploy. Live checks run with
 `python3 tools/verify-website-live.py --check-chat` (pages, headers, canonical
-URLs, asset hashes, www/HTTP redirects, measured-result and no-old-claim checks,
-chat validation and a real AI reply — passed 25–29 Dec 2026). Pre-launch state:
-honest "Launching soon on Google Play" pill (no dead button, no buy button or
-price), launch-status card shows **matched 10-hour A/B (one pair): 14.9% less
-draw** with Play/payments still open, and real screenshots only. Still open:
-public support email, `PLAY_STORE_URL`, more screenshots, inbox confirmation of
-the email hook, and confirming Android 8.0+ copy vs `minSdkVersion = 24`.
+URLs, asset hashes, www/HTTP redirects, chat validation and a real AI reply —
+last passed on the owner's version 25–26 Dec 2026). Still open: public support
+email, `PLAY_STORE_URL`, more screenshots, inbox confirmation of the email hook,
+and confirming Android 8.0+ copy vs `minSdkVersion = 24`.
 
 See **[`WEBSITE.md`](WEBSITE.md)** for:
 

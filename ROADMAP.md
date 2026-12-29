@@ -186,7 +186,7 @@ Work:
 - Prepare the Google Play Accessibility declaration and a short demo video for optional strict app blocking (make clear safe mode needs no accessibility, strict mode is off by default behind a warning, can be paused 30 minutes and reads no screen content).
 - Finish the privacy policy, store listing, support path and direct-APK fallback.
 - Run the release checklist on a clean phone.
-- Launch readiness gaps today: no payment provider, release is debug-signed APK (no upload keystore/AAB), application id `com.optimizer` is a placeholder, no Play Console listing/asset/declaration set, and the ten-hour measurement has only one v8.1 pair (repeat pairs, real-use and multi-brand tests still needed; it shows ~3.2–3.5 h projected gain in one screen-on scenario, not 10 h). The pre-launch website publishes the measured result with limits; Apple App Store is impossible for this Android-only product.
+- Launch readiness gaps today: no payment provider, release is debug-signed APK (no upload keystore/AAB), application id `com.optimizer` is a placeholder, no Play Console listing/asset/declaration set, and the ten-hour measurement has only one v8.1 pair (repeat pairs, real-use and multi-brand tests still needed; it shows ~3.2–3.5 h projected gain in one screen-on scenario, not 10 h). The pre-launch website is restored unchanged to the owner's deploy `6b2f03bffc97421ab70bb656` (owner instruction: do not touch the website); Apple App Store is impossible for this Android-only product.
 
 **Exit:** beta targets met, store submission ready, measured claim published honestly with method/limits, no unverified promise in the listing. Before beta: fix SAVER brightness application gap and repeat the matched 10-hour A/B.
 
