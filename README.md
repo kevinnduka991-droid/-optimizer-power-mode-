@@ -60,7 +60,7 @@ built and tested on **18–29 Dec 2026** on an **Itel A673L / Android 15**.
 | App | **QuickRecharge** (formerly Optimizer), v8.1 / code 13, React Native + Kotlin, Android 8.0+ (API 24+) |
 | Internal id | `com.optimizer` / `OptimizerModule` kept for now as the package/component placeholder; replace before Play submission |
 | Latest pushed code | **PowerPolicy rewritten + standaloneTest control receiver** (28 Dec 2026, commits `063c3a95` + `8520dae9`): Power Mode now stays in BALANCED/SAVER/CRITICAL for the whole on-battery session (FULL only while charging) instead of relaxing to FULL brightness; version 8.1/code 13. Earlier website work: phone visuals fixed 26 Dec (`936adbb8`), customer service added 25 Dec (`5cf5dc75`) |
-| Latest green CI | Run **`52381992685`** (commit `8520dae9`, v8.1 policy + receiver) was green: TypeScript, **129 static checks**, **58 Kotlin unit tests**, **24 backend/website tests**, debug APK, standalone release APK and standalone test APK. Docs/site result update is the next commit; earlier green run `51869136029` covered the website visual fix |
+| Latest green CI | Run **`52491012901`** (commit `1ade08b`, matched 10-hour result + honest website/legal/docs update + test plan) was green: TypeScript, **129 static checks**, **58 Kotlin unit tests**, **24 backend/website tests**, debug APK, standalone release APK and standalone test APK. Prior code run `52381992685` (commit `8520dae9`, v8.1 policy + receiver) was also green; earlier `51869136029` covered the website visual fix |
 | Virtual device smoke | Run **`50352885803`** green: AOSP emulators **API 24, 30 and 35** installed, launched, bound the accessibility service and passed the background-crash guard |
 | Stability (18–22 Dec 2026) | Background-service crashes no longer open a crash screen over another app; crash record committed synchronously; recovery dialog with **Copy**; `PromptGate` ignores repeated same-package window events; service callbacks guarded; lazy single `ReactHost`. **20 Dec:** app blocker status follows Android's global accessibility switch, and session runtime counts only on-battery minutes (charging pauses the clock and is never reported as achieved runtime). **22 Dec:** outbox priority ordering + `materialisePending()` before sample queue fix the live `sync_rejected` race. Phone verification in §5 |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
@@ -815,7 +815,7 @@ deployed to the dedicated Netlify site `quickrecharge-app` (not the licence
 backend) with `python3 tools/deploy-website.py` (token from
 `NETLIFY_AUTH_TOKEN`, `~/.config/quickrecharge/netlify_token.txt` or
 `/tmp/opencode/netlify_token.txt`, never printed; draft deploy + restore;
-latest deploy `6b2f03bffc97421ab70bb656`). The
+latest deploy `6b337cec0960461aae04238b`, 29 Dec 2026). The
 custom domain `quickreecharge.com` (bought on Spaceship, 24 Dec 2026) is
 attached to that site with `www.quickreecharge.com` as an alias; DNS is managed
 at Spaceship (`A @ 75.2.60.5`, `CNAME www quickrecharge-app.netlify.app`,

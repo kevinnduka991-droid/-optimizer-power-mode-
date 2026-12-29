@@ -2,14 +2,15 @@
 
 Last updated: 29 Dec 2026. Version described: **v8.1 (code 13)**.
 
-**Live pre-launch preview (25 Dec 2026):** **https://quickreecharge.com**
+**Live pre-launch preview (updated 29 Dec 2026):** **https://quickreecharge.com**
 (`www.quickreecharge.com` redirects to the apex; the old
 https://quickrecharge-app.netlify.app still serves the same deploy). Source is
 the `website/` folder (static HTML/CSS/JS) plus the single-file Netlify Function
 `website-functions/support-chat.js`, deployed to the dedicated Netlify site
 `quickrecharge-app` (id `f414873d-48cf-4220-8340-80e618d40a33`, not the
 `quickrecharge-license` backend) with `python3 tools/deploy-website.py`. The
-latest deploy is `6b2f03bffc97421ab70bb656`. The custom domain
+latest deploy is `6b337cec0960461aae04238b` (29 Dec 2026, honest headline and
+measured 10-hour result with limits; OG card cache-busted `?v=20261229`). The custom domain
 `quickreecharge.com` (bought on Spaceship, 24 Dec 2026) is attached to that
 site with `www.quickreecharge.com` as an alias; DNS is managed at Spaceship
 (`A @ 75.2.60.5`, `CNAME www quickrecharge-app.netlify.app`, TTL 3600) and
@@ -18,7 +19,7 @@ Netlify holds a Let's Encrypt certificate for both names (valid to 25 Mar
 `https://quickreecharge.com/`. Live checks:
 `python3 tools/verify-website-live.py --check-chat` (pages, security headers,
 canonical URLs, asset hashes, www/HTTP redirects, chat validation + one real AI
-reply) passed all checks on 25 Dec 2026 and 26 Dec 2026 (26 Dec re-check after the no-Wi-Fi 30% visual fix).
+reply) passed all checks on 25 and 26 Dec 2026 (26 Dec re-check after the no-Wi-Fi 30% visual fix) and again on 29 Dec 2026 after the measured-result/OG update.
 
 Customer service is live on every page: a floating launcher opens an accessible
 chat panel with a 24/7 AI assistant (`/api/support-chat` -> Netlify Function),
@@ -497,7 +498,7 @@ link disabled. A real public download link requires all of these:
       to WebP with generic `10:30` / `30%` status bars and no Wi-Fi icon; no invented stats.
 - [x] Customer-service widget live: AI chat function, quick answers, built-in
       fallback and Netlify Forms `quickreecharge-support` with email hook.
-      Live verifier (`--check-chat`) passed 25 and 26 Dec 2026; a test form submission
+      Live verifier (`--check-chat`) passed 25–29 Dec 2026 (29 Dec after the measured-result deploy `6b337cec0960461aae04238b`); a test form submission
       was stored then deleted; manual inbox confirmation is still open.
 - [ ] Mobile layout checked at 360 px wide and on a desktop; buttons have visible
       focus states; `prefers-reduced-motion` respected for any dot-matrix motion.
