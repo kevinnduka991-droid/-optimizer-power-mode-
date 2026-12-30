@@ -36,23 +36,32 @@ built and tested on **18–30 Dec 2026** on an **Itel A673L / Android 15**.
 > gap) and old-policy pair (27–28 Dec, no saving) are preserved. Raw logs:
 > `measurements/2026-12-27/`, `measurements/2026-12-28/` and
 > `measurements/2026-12-29/`.
-> **Stage 5 direct-APK licence backend is now hosted on Netlify** at
-> **https://quickrecharge-license.netlify.app** (status page at `/`, JSON
-> health at `/health`). Hosting and the EC P-256 signing key are live, and the
-> backend has 16 automated tests (including 3 Netlify adapter tests). Still
-> **not sellable live:** migration 004 is not applied (`storeReady: false`), no
-> Paystack/provider credentials are connected (`providerConfigured: false`),
-> checkout honestly refuses with `503`, and release builds remain locked.
+> **Stage 5 direct-APK licence backend is live** at
+> **https://quickrecharge-license.netlify.app** (status page `/`, JSON
+> `/health`; deploy `6b3584c3d280d196a07ca4f9`). Migration `004` is **applied
+> live**, Paystack is configured in **test mode**, and `/health` reports
+> `providerConfigured: true`, `storeReady: true` and placeholder `₦500`.
+> Release APKs built by CI (run `52718344448`, commit `8f746aa`) embed the
+> backend URL, server public signing key and price label. **Phone-verified
+> 30 Dec 2026 on Itel A673L / Android 15:** fresh install locked → Buy ₦500 →
+> hosted Paystack test checkout → paid webhook → Restore purchase unlocked;
+> offline relaunch stayed unlocked; backend admin revoke → Refresh licence
+> locked; uninstall/reinstall stayed locked with a new device key.
+> **Still not sellable with real money:** Paystack **test** key only; Kevin's
+> final price and "free for 1 month for first downloaders" promo are undecided
+> (₦500 is a placeholder); a real Paystack `refund.processed` delivery was
+> queued but not observed (admin revoke was used); release is debug-signed
+> with placeholder id `com.optimizer`.
 > **Public website pre-launch preview:** https://quickreecharge.com stays as
 > previously left by Kevin (restored deploy `6b2f03bffc97421ab70bb656`). The
 > website and its files were not to be changed during the result work; all
 > website edits were reverted and the live site rolled back to that deploy.
 > Remaining open work is Stage 2's repeat pairs + real-use and multi-brand
-> tuning, Stage 5's migration + Paystack credentials + sandbox phone test, and
-> multi-brand/beta/Play launch. Credentials live only in
-> `~/.config/quickrecharge/supabase.env` and
-> `~/.config/quickrecharge/license-backend.env` (`chmod 600`); never paste the
-> service-role key, Paystack key or signing private key into chat or the repo.
+> tuning, Stage 5's live key/real refund/final price+promo/release signing,
+> and multi-brand/beta/Play launch. Credentials live only in mode-600 files
+> under `~/.config/quickrecharge/` (`supabase.env`, `license-backend.env`,
+> `paystack.env`, `supabase-pat.env`); never paste the service-role key,
+> Paystack key, PAT or signing private key into chat or the repo.
 
 ---
 
@@ -62,8 +71,8 @@ built and tested on **18–30 Dec 2026** on an **Itel A673L / Android 15**.
 |---|---|
 | App | **QuickRecharge** (formerly Optimizer), v8.2 / code 14, React Native + Kotlin, Android 8.0+ (API 24+) |
 | Internal id | `com.optimizer` / `OptimizerModule` kept for now as the package/component placeholder; replace before Play submission |
-| Latest pushed code | **v8.2 policy + live fuel-gauge capacity + verified settings writes** (29 Dec 2026, commits `cc234d0` + test fix `bb1b57f` + dashboard `810d6bd`): prefers the live capacity property when the sticky battery broadcast is frozen under the mock, reads back brightness/timeout writes and logs failures, records the real charging state in the CSV, and lowers caps to BALANCED 30 / SAVER 15 / CRITICAL 10; version 8.2/code 14. Earlier website work: phone visuals fixed 26 Dec (`936adbb8`), customer service added 25 Dec (`5cf5dc75`) |
-| Latest green CI | Run **`52511740081`** (commit `810d6bd`, v8.2 code + dashboard) was green: TypeScript, **129 static checks**, **60 Kotlin unit tests**, **24 backend/website tests**, debug APK, standalone release APK and standalone test APK. Prior v8.2 code run `52502956414` (commit `bb1b57f`) was also green; `52502214697` (commit `cc234d0`) failed only on the stale `BatteryChargingTest` expectation fixed in `bb1b57f`; earlier `52491012901` covered the v8.1 result/docs |
+| Latest pushed code | **Stage 5 test-mode launch wiring** (30 Dec 2026, commits `8f746aa` + `016fcb9`): release CI build embeds the live licence backend URL, server public signing key and `₦500` placeholder price label; Paywall connected-state copy fix; Paystack refund reference parser hardened + tests; preview updated. Built on v8.2 code (`cc234d0` + `bb1b57f` + `810d6bd`, version 8.2/code 14). Website untouched at owner deploy `6b2f03bffc97421ab70bb656` |
+| Latest green CI | Run **`52718344448`** (commit `8f746aa`, release APK with embedded licence backend URL + public signing key + price label) was green: TypeScript, **129 static checks**, **60 Kotlin unit tests**, **24 backend/website tests**, debug APK, standalone release APK and standalone test APK. Commit `016fcb9` (paywall copy fix + refund parser) rebuilt in run `52853061370`. Phone-verified release APK is from `52718344448`; artifact `/home/kevin/quickrecharge-artifacts/52718344448/app-release.apk`, SHA-256 `4cfd972327df0d7922c7b68db788620873f421725e163ac08003bd216542c90d`. Earlier green runs: `52689380547` (v8.2 docs), `52511740081`, `52502956414`, `52491012901` |
 | Virtual device smoke | Run **`50352885803`** green: AOSP emulators **API 24, 30 and 35** installed, launched, bound the accessibility service and passed the background-crash guard |
 | Stability (18–22 Dec 2026) | Background-service crashes no longer open a crash screen over another app; crash record committed synchronously; recovery dialog with **Copy**; `PromptGate` ignores repeated same-package window events; service callbacks guarded; lazy single `ReactHost`. **20 Dec:** app blocker status follows Android's global accessibility switch, and session runtime counts only on-battery minutes (charging pauses the clock and is never reported as achieved runtime). **22 Dec:** outbox priority ordering + `materialisePending()` before sample queue fix the live `sync_rejected` race. Phone verification in §5 |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
@@ -71,10 +80,10 @@ built and tested on **18–30 Dec 2026** on an **Itel A673L / Android 15**.
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
 | Ten-hour measurement | **Matched 10-hour pair completed under v8.2 (one pair; repeat pending).** **27–28 Dec:** old v8.0 policy pair showed no saving (100→44% both; mean current −277.9 vs −279.8 mA) because brightness stayed 220 for 92.7% of Run B. **28–29 Dec:** v8.1 Run B improved mean current 14.9% (236.5 vs 277.9 mA) and counter 16.5% (234.5 vs 281.0 mA), projecting +3.2–3.5 h, but SAVER failed to apply brightness 135 at 80% (fixed in v8.2). **29–30 Dec v8.2 Run B vs 27 Dec Run A baseline:** Run B 3,596 rows / 600.05 min / 100→69%, brightness 15 (1,312 rows) and 30 (2,284 rows), 0 charging/positive-current/counter-rise rows; Run A 3,597 rows / 600.07 min / 100→44%, brightness 220. Mean `current_now` **160.7 vs 277.9 mA = 42.2% lower**; charge counter **155.0 vs 281.0 mA = 44.8% lower**; regression slope **167.2 vs 288.7 mA = 42.1% lower**; projections **31.11 vs 17.99 h (+13.12 h)**, **32.26 vs 17.80 h (+14.47 h)** and **29.91 vs 17.32 h (+12.59 h)**. One pair only; time of day differed, mock froze voltage/temp the whole run, screen-on wake-lock scenario, trimming not isolated, started via test receiver because phone was PIN-locked — supports more than 10 extra projected hours **in this scenario only, not as a general guarantee** (§3, `measurements/2026-12-29/`) |
 | Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified. Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
-| Payments | **Direct-APK backend hosted on Netlify at https://quickrecharge-license.netlify.app (hosting + signing live); payments not connected.** `DirectApkLicenseProvider` (Android Keystore device key + backend-signed token), `LicenseManager` async bridge, backend (`backend/`, 16 licence tests + 8 website support-chat tests) and migration `004_license_orders.sql` exist. `/health` currently reports `providerConfigured: false` and `storeReady: false`: **no payment provider is connected and migration 004 is not applied live**, so checkout refuses and release builds stay locked; debug/standaloneTest bypass for testing only. Nothing can be bought or restored live yet |
+| Payments | **Direct-APK checkout live in Paystack TEST mode at https://quickrecharge-license.netlify.app.** Migration `004_license_orders.sql` applied live (RLS, service-role only; anon 401); `/health` returns `providerConfigured: true`, `storeReady: true`, `priceLabel: "₦500"` (placeholder). Release APK CI `52718344448` (commit `8f746aa`, rebuilt `016fcb9` with corrected copy) embeds backend URL + server public signing key + price label. **Phone-verified 30 Dec 2026 (Itel A673L):** fresh install locked → Paystack test payment → signed webhook paid → Restore purchase unlocked (device-bound token); offline relaunch stayed unlocked; backend admin revoke → Refresh locked; uninstall/reinstall stayed locked. Webhook URL typo (`)` suffix) fixed via Paystack API and event resent 200; endpoint now subscribed to `charge.success` + `refund.processed`. **Not live for real money yet:** test key only, final price/promo undecided, live `refund.processed` not observed (test refund pending; admin revoke used), release debug-signed. Debug/standaloneTest bypass for testing only |
 | Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and "Launching soon on Google Play" state; **restored unchanged** to deploy `6b2f03bffc97421ab70bb656` after the unrequested result edits were reverted (owner instruction: do not touch the website). `npm run check` 129 checks, `npm run test:license` 24 tests (16 licence + 8 website support/Netlify); live verifier passed 25–26 Dec 2026 on the restored site |
-| Launch | **Not ready to publish on Play Store today** as a usable paid app: payment provider, real release keystore/AAB, unique application id, Play Console listing and declarations are still required. Apple App Store is not possible (Android only) |
-| Phone after tests | See §8 — clean baseline restored after the 29–30 Dec v8.2 drain run (Itel A673L, brightness 32, screen off, v8.2/code 14 standaloneTest installed, charging/guard/mock cleared, accessibility off, strict off, no session; no physical charger connected at final check, battery ~63% discharging) |
+| Launch | **Not ready to publish on Play Store or take real money today:** direct-APK checkout works in **Paystack test mode** with placeholder ₦500 (final price + first-month promo undecided, live Paystack key not configured, real `refund.processed` delivery not observed); real release keystore/AAB, unique application id, Play Console listing and declarations are still required. Apple App Store is not possible (Android only) |
+| Phone after tests | See §8 — 30 Dec Stage 5 test left the **release APK** (CI `52718344448`, v8.2/code 14, debug-signed) installed and locked after the reinstall test; brightness 32/mode 0, timeout 15000 ms, accessibility off, strict off, no session, mock reset; Chrome stopped, phone on USB charging at ~27% (AC false) |
 
 ---
 
@@ -93,7 +102,7 @@ and no six-app cap**.
 | Auto power control | On battery Power Mode stays in BALANCED (brightness cap 30) above 80%, SAVER (15) at or below 80% or whenever projected runtime is behind the target, and CRITICAL (10) at or below 8% or with 30 m projected or less. It never relaxes to FULL while discharging (FULL only pauses control while charging). Lowers brightness (never brighter than the user's own setting), shortens screen timeout, trims cached background processes in SAVER/CRITICAL. Reads live fuel-gauge capacity when available under a frozen battery mock, verifies brightness/timeout writes and records failure diagnostics. Restores the user's exact brightness mode, brightness and timeout on End, when charging, and via the notification **End** action. |
 | Truthful UI | Active screen shows the values actually applied on the phone (clamped via `PowerPolicy.effectiveBrightness` / `effectiveTimeoutMs` and `PowerController.currentSettings`), the real level name and `TRIMMING` / `NORMAL` for background state. Ending immediately refreshes the 30% notification. |
 | Always allowed | Dialer, SMS, keyboard/IME, Settings, launcher, System UI, permission dialogs and system overlays are never blocked or prompted. |
-| Licence gate | One-time-purchase paywall and entitlement storage. Direct-APK backend and signing key are hosted on Netlify, but **Payments are not connected and migration 004 is not live**: release builds with no backend URL + signing key use `UnavailableLicenseProvider` and stay locked with “Payments are not connected yet”; debug and standaloneTest show DEV/bypass for testing. No accounts, ads or subscriptions. |
+| Licence gate | One-time-purchase paywall and device-bound entitlement token. Release builds built with the hosted backend URL + server public signing key show the direct-APK Paystack checkout (currently **test mode**, placeholder `₦500`), Restore purchase and Refresh licence; payment is verified server-side by signed webhook, then the app proves its Android Keystore key to claim an offline-verifiable token. Release builds without those build settings use `UnavailableLicenseProvider` and stay locked with “Payments are not connected yet”. Reinstall destroys the device key and requires a new licence; debug and standaloneTest show DEV/bypass for testing. No accounts, ads or subscriptions. |
 | Session clock | 30-dot matrix, one dot per 20 minutes at the 10-hour target. Counts only **on-battery** minutes while Power Mode is active: charging pauses power control and the clock, and the session summary marks when charging occurred (so charging time is never shown as runtime achieved). The session keeps running after the target is reached. |
 | Diagnostics | Local log of event names and counts, readable labels + raw codes, capped at 200 events. Never stores app/package names, screen content, keystrokes or locations. “Send log” shares/queues counts only. |
 | Privacy & data screen | Plain-language list of what is stored on the phone and what can leave it, cloud status (`Local only` when unconfigured), crash-report opt-in, and **Delete my data**. |
@@ -399,7 +408,7 @@ claim.
 | 2 | Measure and tune: 10-hour A/B drain, thresholds from data | **One completed matched 10-hour pair under v8.2 — repeat pairs pending.** Old v8.0 policy pair (27–28 Dec) showed no saving; v8.1 pair (28–29 Dec) cut mean current 14.9% but exposed a SAVER brightness-application gap; v8.2 fixed it (live capacity + verified writes) and lowered caps to 30/15/10. New Run B 29–30 Dec vs valid Run A baseline: mean current **160.7 vs 277.9 mA (42.2% lower)**; charge counter **155.0 vs 281.0 mA (44.8% lower)**; 100→69% vs 100→44%; projections **+12.6–14.5 h** in this screen-on wake-lock scenario. One pair, time of day differed, mock froze voltage/temp all run, trimming not isolated — supports >10 extra projected hours **in this scenario only, not a general guarantee** |
 | 3 | Trust and privacy: crash reporting, privacy policy, Delete my data | **Built, CI green, phone-verified on standalone test builds; live cloud upload/offline queue/retry verified 22 Dec; live in-app cloud device-row delete not yet exercised** |
 | 4 | OEM resilience: watcher health, per-brand guide, restart path | **Built, CI green, Itel watcher health/restart verified; multi-brand survival unverified/unavailable** |
-| 5 | Payments: real provider, restore, reinstall/re-download | **In progress — direct-APK provider + backend + Netlify hosting + migration 004 + 16 automated backend tests; backend and signing key hosted at https://quickrecharge-license.netlify.app, but migration 004 not live, Paystack not connected, release stays locked** |
+| 5 | Payments: real provider, restore, reinstall/re-download | **Test-mode exit met 30 Dec 2026** — backend live on Netlify with migration 004 applied + Paystack test key (`/health` true/true, placeholder ₦500); release APK phone-tested: purchase via hosted test checkout + webhook → Restore unlock, offline relaunch stays unlocked, admin revoke → Refresh locks, uninstall/reinstall locked with new key. **Pending:** live Paystack key, real `refund.processed` delivery observed, final price + first-month promo, release keystore/app id |
 | 6 | Onboarding / UX polish: setup clarity, safe-mode default, optional strict blocking + prompt pause, Battery Saver guidance, notification End action | **23 Dec safe-mode change has green CI `51329904420` (TypeScript, 123 static checks, 55 JVM tests, 16 backend tests, APKs) and is now phone-verified on Itel A673L / Android 15** (accessibility-off 3/3 setup, exact-30 auto-start, strict warning/opt-in, Allow/Keep, pause/resume via notification/tile/Setup/Active, tile no-silent-enable, Battery Saver settings launch, exact restore; §5) |
 | 7 | Beta and launch: real users, store policy, support, measured claims | **Not started — needs Play Console/account, signing, payment provider, beta testers; Apple App Store not possible** |
 
@@ -627,19 +636,27 @@ claim.
 5. **Other brands / OEM battery managers:** Xiaomi, Oppo, Vivo, Samsung, Huawei,
    Tecno/Infinix (beyond this one Itel) are untested; per-brand steps are guides
    only.
-6. **Live payments / true reinstall-proof entitlement:** the direct-APK
-   provider, backend and migration 004 are built and tested, and the backend is
-   hosted on Netlify at https://quickrecharge-license.netlify.app (with a live
-   `/health` status page). However migration 004 is not applied live, no
-   Paystack/provider credentials are configured and the phone purchase test has
-   not run. Release builds use `UnavailableLicenseProvider` and stay locked;
-   nothing can be bought or restored live. No client-only licence check is
-   uncrackable on a rooted phone.
+6. **Live payments / true reinstall-proof entitlement:** direct-APK provider,
+   backend and migration `004` are live in **Paystack test mode** at
+   https://quickrecharge-license.netlify.app; `/health` reports
+   `providerConfigured: true` and `storeReady: true` with placeholder `₦500`.
+   Phone-tested 30 Dec 2026 on Itel A673L (release APK CI `52718344448`):
+   fresh install locked → hosted test payment → signed webhook paid → Restore
+   purchase unlocked; offline relaunch stayed unlocked; backend admin revoke →
+   Refresh licence locked; uninstall/reinstall stayed locked with a new device
+   key. Live backend checks also passed (402 before paid, 401 bad signature,
+   duplicate webhook idempotent, revoked claim 403). **Still open:** live
+   Paystack key (not test), real `refund.processed` delivery end-to-end (a
+   test refund was queued pending; admin revoke used instead; endpoint now
+   subscribed + parser hardened), final price and first-month promo decision
+   (₦500 placeholder), release keystore + final app id. No client-only
+   licence check is uncrackable on a rooted phone.
 7. **5-user unaided setup test and 20–50 user beta:** not run (no participants
    or distribution).
 8. **Play Store release readiness:** no upload keystore/AAB, no Play Console
-   listing/declarations, application id placeholder, no payment provider.
-   **Apple App Store:** impossible — Android-only by platform design.
+   listing/declarations, application id placeholder. Payments work only in
+   Paystack test mode with placeholder ₦500; live key, final price/promo and
+   real refund webhook pending. **Apple App Store:** impossible — Android-only by platform design.
 9. **Earlier v7.4/historical items:** v7.4 was verified on Itel A100; Supabase
    migrations 001/002 and the 12-check security script were tested earlier
    against a project.
@@ -681,8 +698,10 @@ Workflow: `.github/workflows/android-build.yml`. Latest green code run
 produces:
 
 - **`optimizer-release-apk-standalone`** — embedded JS, debug-signed release
-  APK, **locked on the paywall** because no payment provider is connected. Not
-  an upload-ready Play artifact.
+  APK configured for the hosted licence backend (CI injects backend URL,
+  public signing key and `₦500` price label); **locked until a verified licence
+  is present**, unlocking only in Paystack test mode today. Not an
+  upload-ready Play artifact (debug-signed, placeholder application id).
 - **`optimizer-debug-apk`** — loads JS from Metro; licence DEV bypass for
   testing; debug-only cleartext allowed only for localhost/127.0.0.1/10.0.2.2.
 - **`optimizer-standalone-test-apk`** — internal drain-test build: embedded JS
@@ -711,8 +730,9 @@ Supabase tables: telemetry uses `profiles`, `devices`, `sessions`,
 `battery_samples`, `diagnostic_logs`, plus private `source_snapshots` and
 `source_files` (seven tables, RLS on all). Migration 004 adds
 `license_orders` for the direct-APK licence backend only (service-role access,
-RLS, no client grants, no email/card columns); it is **not applied live yet**
-and the app never reads it. `sessions.allowed_app_count` is constrained to
+RLS, no client grants, no email/card columns); it is **applied live**
+(30 Dec 2026: service-role select 200, anon select 401) and the app never
+reads it directly. `sessions.allowed_app_count` is constrained to
 **0–500** by migration 003; one active session per device; closed sessions
 immutable; completed sessions need `end_level`; diagnostic payloads with
 package fields rejected; `rls_auto_enable` revoked from the public API.
@@ -722,9 +742,10 @@ Apply migrations in order in the Supabase SQL editor:
 1. `supabase/migrations/001_schema.sql`
 2. `supabase/migrations/002_security_hardening.sql`
 3. `supabase/migrations/003_v8_unlimited_apps.sql`
-4. `supabase/migrations/004_license_orders.sql` — **file exists, not applied
-   live yet.** It adds the service-role-only `license_orders` table for the
-   direct-APK licence backend; the app never reads it directly.
+4. `supabase/migrations/004_license_orders.sql` — **applied live 30 Dec 2026.**
+   It adds the service-role-only `license_orders` table for the direct-APK
+   licence backend; the app never reads it directly (service-role select 200,
+   anon select 401).
 
 Then enable **Authentication → Providers → Anonymous sign-ins**.
 
@@ -823,42 +844,50 @@ Built (code + automated tests; **backend hosting/signing live on Netlify, paymen
   idempotent paid marking, challenge TTL, device signature verification,
   admin/refund revocation and a service-role Supabase order store. **16
   `node:test` tests pass locally** (`npm run test:license`), including 3 tests
-  for the Netlify Functions adapter and landing status page. **Hosted on
-  Netlify at https://quickrecharge-license.netlify.app** with the EC P-256
-  signing key configured and `/health` live (`service`, `providerConfigured`,
-  `storeReady`, `productId`, `priceLabel`; no secrets).
+  for the Netlify Functions adapter and landing status page. **Live on
+  Netlify at https://quickrecharge-license.netlify.app** (deploy
+  `6b3584c3d280d196a07ca4f9`) with the EC P-256 signing key configured,
+  migration 004 applied, Paystack test key and `/health` reporting
+  `providerConfigured: true`, `storeReady: true`, `productId`,
+  `priceLabel: "₦500"` (no secrets).
 - `supabase/migrations/004_license_orders.sql`: service-role-only
-  `license_orders` table (RLS, no client grants, no email/card columns). File
-  added; **not applied live yet** (`/health` shows `storeReady: false`).
+  `license_orders` table (RLS, no client grants, no email/card columns).
+  **Applied live 30 Dec 2026** (service-role select 200, anon select 401).
 - Netlify deployment (`netlify/`): legacy Functions adapter wrapping the same
   licence handler, `_redirects` for `/health`, `/v1/*` and `/checkout/*`, and
-  a dark status page that loads `/health` and honestly shows which pieces are
-  still pending. Price defaults to the placeholder `₦500` (`50000` NGN minor
-  units) until Kevin confirms the real price.
+  a dark status page that loads `/health`. Deploying with the free-plan workaround
+  (draft deploy + function zip upload + restore) was used again 30 Dec 2026
+  for the refund-parser fix. Price is the placeholder `₦500` (`50000` NGN
+  minor units) until Kevin confirms the real price/promo.
+- Paystack webhook endpoint `WHK_20259d1d` points at
+  `https://quickrecharge-license.netlify.app/v1/webhook/paystack` (the
+  dashboard value had a trailing `)` that caused 404s; fixed via API 30 Dec)
+  and subscribes to 16 events including `charge.success` and
+  `refund.processed`. Refund parser accepts `data.transaction.reference`,
+  `data.transaction_reference`, `data.reference` and nested `data.data`
+  references.
 - Entitlement token stored in private `SharedPreferences`, kept across Delete
   my data. Debug (`BuildConfig.DEBUG`) and standaloneTest bypass for testing
   only.
 
-Still required before selling:
+Still required before selling (real money):
 
-- Apply migration 004 live and add Paystack test/live credentials
-  (`PAYMENT_PROVIDER=paystack`, `PAYSTACK_SECRET_KEY`) to the existing Netlify
-  site; confirm `/health` shows `providerConfigured: true` and
-  `storeReady: true`. The signing key pair and URL are already hosted; put only
-  the **public** signing key (`LICENSE_SIGNING_PUBLIC_KEY` in
-  `~/.config/quickrecharge/license-backend.env`) into the release build as
-  `QUICKRECHARGE_LICENSE_PUBLIC_KEY` with
-  `QUICKRECHARGE_LICENSE_BACKEND_URL=https://quickrecharge-license.netlify.app`.
-  See [`backend/README.md`](backend/README.md).
-- Test the full flow on a phone with sandbox keys: purchase unlocks, Refresh
-  licence verifies, reinstall/new download stays locked, same-install restore
-  works, refund/revocation clears the token, and offline/errors are honest.
-- Never put the service-role key, Paystack secret key, signing private key or
-  admin token in the app, repo or chat.
+- Replace the Paystack **test** secret key with a live key in Netlify env and
+  run a live verification, confirming the live webhook endpoint URL and
+  `refund.processed` subscription.
+- Observe a real Paystack `refund.processed` delivery mark an order `revoked`
+  and have the app's Refresh licence lock; a test refund was queued but stayed
+  `pending`, so admin revoke was used for the phone lock test.
+- Decide final price and the "free for 1 month for first downloaders" promo;
+  update backend `PRICE_AMOUNT`/`PRICE_LABEL` and rebuild the release with the
+  chosen `QUICKRECHARGE_PRICE_LABEL`.
+- Replace the debug release keystore and placeholder `com.optimizer` id before
+  distribution; keep the public signing key only in the app build.
+- Never put the service-role key, Paystack secret key, signing private key,
+  admin token or Supabase PAT in the app, repo or chat.
 
-Do not claim reinstall-proof licensing is active until this deployment and
-phone test are done. A rooted phone can still patch its own client checks; the
-backend only issues tokens to the device key that paid.
+A rooted phone can still patch its own client checks; the backend only issues
+tokens to the device key that paid.
 
 ---
 
@@ -928,8 +957,8 @@ See **[`WEBSITE.md`](WEBSITE.md)** for:
   core cross-app prompt mechanism.
 - **Google Play:** needs a Play Console developer account, a real release
   keystore and AAB, a unique final application id (current `com.optimizer` is a
-  placeholder), a connected payment provider (otherwise every user is stuck on
-  the locked paywall), hosted privacy policy/support contact, store assets and
+  placeholder), a live Paystack key + final price/promo (test mode now works on
+  direct APKs), hosted privacy policy/support contact, store assets and
   the Accessibility declaration; new personal Play accounts also have Google's
   closed-testing requirement to satisfy. See `WEBSITE.md` §5 for the full list.
 
@@ -996,7 +1025,7 @@ checks). Test results on the Itel A673L:
 | T4 Auto-start at 30% | **Pass** | Full matrix incl. boot on build `50201843523`; exact-30, tag, charging wait re-verified on `50272935406`; watcher callbacks guarded in final build `50317441914` |
 | T5 Manual End below 30% | **Pass** | Suppression, no restart, re-arm above 30, manual Start while suppressed verified |
 | T6 Screen control and policy | **Pass** | Clamped live values, restore, force-stop recovery verified; notification End action verified on build `50286786755` |
-| T7 Licence gate | **Pass (earlier release), new build not phone-reverified** | Debug/standaloneTest bypass verified; release locked paywall verified on run `50170570704`. Paywall and provider changed for Stage 5, but unconfigured release builds still use `UnavailableLicenseProvider` (static checks + JVM tests in CI `51177126927`); the new locked release APK and direct-APK checkout still need a phone test once deployed |
+| T7 Licence gate | **Pass (Paystack test mode; admin revoke)** | 30 Dec 2026, Itel A673L, release APK CI `52718344448`: fresh install locked (`BUY ONCE · ₦500`, Direct checkout device-bound); Paystack test payment order `e1703971-a396-49ef-964d-a6b0a08c18ac` → webhook paid (after fixing a trailing `)` in the Paystack webhook URL) → Restore purchase unlocked; airplane-mode force-stop relaunch stayed unlocked; backend admin revoke (`POST /v1/admin/revoke`, not a real refund) → Refresh licence locked ("refunded or revoked"); uninstall + reinstall stayed locked with a new device key (Restore: no paid licence for this install). Live backend API script passed 402-before-paid, 401-bad-signature, signed paid webhook, duplicate idempotent, claim token, revoked 403. Still unverified: live Paystack key/real money, real `refund.processed` delivery (test refund queued pending), and the copy-fix build `52853061370` phone check |
 | T8 Diagnostics, cloud and privacy | **Pass** (cloud delete not separately exercised) | Live 22 Dec: diagnostics payload keys only `at,count,event,schema` (no package/app/screen strings); 7 battery samples and diagnostics uploaded; offline SEND LOG queued 1 item (38 rows, `sync_offline`) and drained after going online (`sync_flushed`, cloud logs 24 → 38 unique rows, no duplicates); new build `0b35090c` uploaded session + 7 samples + 24 diagnostics with no `sync_rejected`; background crash guard verified on builds `50317441914`/`50569060969`; on-device Delete my data path verified earlier on `50286786755`; live in-app cloud device-row delete not exercised |
 | T9 Ten-hour drain comparison | **Partial pass — one v8.2 pair** | 29–30 Dec 2026 matched 10-hour pair on Itel A673L / Android 15 (same 10 s logger, 100% start, 0 charging/positive-current/counter-rise rows): Run A reused 27 Dec baseline 3,597 rows / 600.07 min / 100→44% / brightness 220 / mean −277.9 mA / counter 281.0 mA endpoint; Run B v8.2 3,596 rows / 600.05 min / 100→69% / brightness 15 or 30 / mean −160.7 mA / counter 155.0 mA endpoint; 42.2% less mean current, 44.8% less charge-counter drain, regression 167.2 vs 288.7 mA; projections 31.11 vs 17.99 h (+13.12 h), 32.26 vs 17.80 h (+14.47 h), 29.91 vs 17.32 h (+12.59 h). One pair only, time of day differed, mock froze voltage/temp all run, screen-on wake-lock scenario, trimming not isolated, PIN-locked start via receiver — more than 10 projected extra hours **in this scenario only, not a general guarantee**; repeat pairs/real-use/multi-brand pending. Full write-up `measurements/2026-12-29/README.md` (§3) |
 
@@ -1083,14 +1112,21 @@ setup.js                  One-command project + phone setup
    and fingerprint-verified. Remaining trust gap: exercise the in-app Delete
    my data cloud row live when convenient. Never paste the service-role key or
    access token into chat.
-3. **Stage 5 payments:** the direct-APK route is chosen and its provider,
-   backend and tests are built; the backend and status page are hosted on
-   Netlify at **https://quickrecharge-license.netlify.app**. Next apply
-   migration 004, connect Paystack keys, confirm `/health` shows both
-   `storeReady` and `providerConfigured` true, build the release with the
-   backend URL + public signing key, then test
-   purchase/restore/reinstall/refund on a phone before removing the
-   permanently locked release state.
+3. **Stage 5 payments (test-mode exit met 30 Dec 2026):** backend live at
+   **https://quickrecharge-license.netlify.app** (deploy
+   `6b3584c3d280d196a07ca4f9`), migration 004 applied live, Paystack **test**
+   key configured, `/health` shows `providerConfigured: true` and
+   `storeReady: true` with placeholder `₦500`. Release APK CI `52718344448`
+   (commit `8f746aa`) embeds the backend URL + public signing key + price
+   label; copy fix `016fcb9` rebuilt in CI. Phone-verified on Itel A673L:
+   purchase via hosted test checkout + signed webhook → Restore unlock;
+   offline relaunch stays unlocked; backend admin revoke → Refresh locks;
+   uninstall/reinstall stays locked with new device key. **Next:** decide
+   final price + first-month promo and update backend/build price; swap to a
+   live Paystack key and verify a live payment; observe a real
+   `refund.processed` event revoke an order and lock the app (test refund was
+   queued pending; admin revoke used instead); replace debug release keystore
+   + placeholder application id.
 4. **Play Store preparation:** final app name + icon, unique application id,
    release keystore + AAB workflow, privacy policy URL, store listing assets,
    Accessibility declaration/demo video, Data safety and content rating; check

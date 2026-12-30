@@ -52,11 +52,13 @@ app's delete call removes the device row and cascades to its sessions, battery
 samples and diagnostic logs. The anonymous auth entry itself (a random UUID)
 is not removed by the app's publishable key.
 
-## Licence checkout (only when direct-APK checkout is configured)
+## Licence checkout (configured direct-APK release builds)
 
-Payments are **not connected** in current release builds, so nothing below
-happens today. If a future build supplies a licence backend URL and signing
-key, the one-time purchase works without an app account:
+Release builds built with the hosted licence backend URL and signing public
+key use the one-time purchase without an app account. The live backend runs
+**Paystack in test mode** with a placeholder `₦500` price pending Kevin's final
+price/promo decision; builds without those build settings stay locked and
+charge nothing. In a configured build:
 
 - Tapping **Buy** sends this install's public device key (EC P-256), its
   SHA-256 fingerprint and the product id to the licence backend. The private
@@ -72,8 +74,10 @@ key, the one-time purchase works without an app account:
   proves possession of its device key by signing a short-lived server
   challenge and receives a signed entitlement token. The token is stored in
   the app's private storage as the purchase entitlement and verified offline.
-- Refunds or chargebacks mark the order revoked on the licence backend; the
-  next **Refresh licence** / **Restore purchase** check clears the local token.
+- Refunds or chargebacks mark the order revoked on the licence backend
+  (Paystack `refund.processed` webhook or the backend admin revoke endpoint);
+  the next **Refresh licence** / **Restore purchase** check clears the local
+  token. Offline tokens do not expire by themselves.
 - Licence orders stay on the licence backend as proof of purchase and refund
   accounting. They are not removed by **Delete my data** and contain no app
   usage or email data. Uninstalling removes the Android Keystore key, so a
