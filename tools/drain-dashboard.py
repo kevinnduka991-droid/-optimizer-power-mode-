@@ -530,7 +530,7 @@ def parse_segment(segment, service):
         os.path.exists(f"{run_base_dir(label)}/drain_{label}_{name}")
         for label in ("A", "B") for name in ("sys.csv", "done")
     )
-    finished_b = has("drain B finished:")
+    finished_b = has("drain B finished:") or host_files_complete
     complete = (
         has("=== orchestrator finished ===")
         or has("=== orchestrator finished (resumed B) ===")

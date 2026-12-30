@@ -1,7 +1,7 @@
 # QuickRecharge / Power Mode — README
 
-**An Android app that makes your battery last longer.** Version **v8.1 (code 13)**,
-built and tested on **18–29 Dec 2026** on an **Itel A673L / Android 15**.
+**An Android app that makes your battery last longer.** Version **v8.2 (code 14)**,
+built and tested on **18–30 Dec 2026** on an **Itel A673L / Android 15**.
 
 > **The honest promise:** the target is **ten hours**, and **no app can guarantee
 > ten hours**. QuickRecharge's job is to make the battery last measurably longer and
@@ -13,24 +13,29 @@ built and tested on **18–29 Dec 2026** on an **Itel A673L / Android 15**.
 > listing. See **[`WEBSITE.md`](WEBSITE.md)** for the public website blueprint,
 > marketing copy, store-listing copy and Play Store launch checklist.
 
-> **Current checkpoint — 29 Dec 2026.** Stage 1 remains closed: Supabase
+> **Current checkpoint — 30 Dec 2026.** Stage 1 remains closed: Supabase
 > migrations 001–003 are live, the **16-check** security script passed
 > **16/16**, T2 and T8 passed live on the Itel A673L, and the `v8` source
 > snapshot is stored and SHA-256 verified. **Safe mode default + optional
 > strict blocking is phone-verified** on the Itel A673L / Android 15
 > using CI run `51329904420` standaloneTest APK (§5).
-> **Stage 2 matched 10-hour A/B:** the first valid 10-hour pair (27–28 Dec,
-> old v8.0 policy) showed no saving because the policy returned to brightness
-> 220 for 92.7% of Run B. The policy was rewritten in v8.1/code 13 to conserve
-> for the whole on-battery session. A fresh matched Run B on 28–29 Dec
-> (3,597 rows, 600.05 min, 100% → 53%) against the valid 27 Dec Run A baseline
-> (3,597 rows, 600.07 min, 100% → 44%) measured **14.9% lower mean current draw
-> (236.5 vs 277.9 mA)** and **16.5% lower charge-counter drain (234.5 vs
-> 281.0 mA)** — projecting ~21.1–21.3 h vs ~17.8–18.0 h (**+3.2–3.5 h** in this
-> screen-on scenario, **not 10 extra hours**). One pair only; time of day
-> differed, and SAVER did not apply brightness 135 until 61% (fix before the
-> next pair). Raw logs: `measurements/2026-12-27/` (old pair, preserved) and
-> `measurements/2026-12-28/`.
+> **Stage 2 matched 10-hour A/B (v8.2/code 14):** v8.2 fixed the v8.1
+> brightness-application gap (live fuel-gauge capacity under the battery mock,
+> verified settings writes, real `charging` CSV flag) and lowered the policy
+> brightness caps to BALANCED 30 / SAVER 15 / CRITICAL 10. A fresh matched Run B
+> on 29–30 Dec (3,596 rows, 600.05 min, 100% → 69%) against the valid 27 Dec
+> Run A baseline (3,597 rows, 600.07 min, 100% → 44%) measured **42.2% lower
+> mean current draw (160.7 vs 277.9 mA)**, **44.8% lower charge-counter drain
+> (155.0 vs 281.0 mA)** and **42.1% lower regression slope (167.2 vs 288.7 mA)**
+> — projecting ~29.9–32.3 h vs ~17.3–18.0 h (**+12.6–14.5 h in this one
+> screen-on wake-lock scenario**). It is one pair only: time of day differed,
+> battery-mock voltage/temp were frozen for the whole run, trimming was not
+> isolated, the phone was secure-locked so the session started via the test
+> receiver, and it is **not a general guarantee for real use or other phones**.
+> The earlier v8.1 pair (28–29 Dec, +3.2–3.5 h projected, with the brightness
+> gap) and old-policy pair (27–28 Dec, no saving) are preserved. Raw logs:
+> `measurements/2026-12-27/`, `measurements/2026-12-28/` and
+> `measurements/2026-12-29/`.
 > **Stage 5 direct-APK licence backend is now hosted on Netlify** at
 > **https://quickrecharge-license.netlify.app** (status page at `/`, JSON
 > health at `/health`). Hosting and the EC P-256 signing key are live, and the
@@ -42,34 +47,34 @@ built and tested on **18–29 Dec 2026** on an **Itel A673L / Android 15**.
 > previously left by Kevin (restored deploy `6b2f03bffc97421ab70bb656`). The
 > website and its files were not to be changed during the result work; all
 > website edits were reverted and the live site rolled back to that deploy.
-> Remaining open work is Stage 2's SAVER brightness fix + repeat pairs + real-use
-> and multi-brand tuning, Stage 5's migration + Paystack credentials + sandbox
-> phone test, and multi-brand/beta/Play launch. Credentials live only in
+> Remaining open work is Stage 2's repeat pairs + real-use and multi-brand
+> tuning, Stage 5's migration + Paystack credentials + sandbox phone test, and
+> multi-brand/beta/Play launch. Credentials live only in
 > `~/.config/quickrecharge/supabase.env` and
 > `~/.config/quickrecharge/license-backend.env` (`chmod 600`); never paste the
 > service-role key, Paystack key or signing private key into chat or the repo.
 
 ---
 
-## 1. Status at a glance (29 Dec 2026)
+## 1. Status at a glance (30 Dec 2026)
 
 | Item | State |
 |---|---|
-| App | **QuickRecharge** (formerly Optimizer), v8.1 / code 13, React Native + Kotlin, Android 8.0+ (API 24+) |
+| App | **QuickRecharge** (formerly Optimizer), v8.2 / code 14, React Native + Kotlin, Android 8.0+ (API 24+) |
 | Internal id | `com.optimizer` / `OptimizerModule` kept for now as the package/component placeholder; replace before Play submission |
-| Latest pushed code | **PowerPolicy rewritten + standaloneTest control receiver** (28 Dec 2026, commits `063c3a95` + `8520dae9`): Power Mode now stays in BALANCED/SAVER/CRITICAL for the whole on-battery session (FULL only while charging) instead of relaxing to FULL brightness; version 8.1/code 13. Earlier website work: phone visuals fixed 26 Dec (`936adbb8`), customer service added 25 Dec (`5cf5dc75`) |
-| Latest green CI | Run **`52491012901`** (commit `1ade08b`, matched 10-hour result + honest website/legal/docs update + test plan) was green: TypeScript, **129 static checks**, **58 Kotlin unit tests**, **24 backend/website tests**, debug APK, standalone release APK and standalone test APK. Prior code run `52381992685` (commit `8520dae9`, v8.1 policy + receiver) was also green; earlier `51869136029` covered the website visual fix |
+| Latest pushed code | **v8.2 policy + live fuel-gauge capacity + verified settings writes** (29 Dec 2026, commits `cc234d0` + test fix `bb1b57f` + dashboard `810d6bd`): prefers the live capacity property when the sticky battery broadcast is frozen under the mock, reads back brightness/timeout writes and logs failures, records the real charging state in the CSV, and lowers caps to BALANCED 30 / SAVER 15 / CRITICAL 10; version 8.2/code 14. Earlier website work: phone visuals fixed 26 Dec (`936adbb8`), customer service added 25 Dec (`5cf5dc75`) |
+| Latest green CI | Run **`52511740081`** (commit `810d6bd`, v8.2 code + dashboard) was green: TypeScript, **129 static checks**, **60 Kotlin unit tests**, **24 backend/website tests**, debug APK, standalone release APK and standalone test APK. Prior v8.2 code run `52502956414` (commit `bb1b57f`) was also green; `52502214697` (commit `cc234d0`) failed only on the stale `BatteryChargingTest` expectation fixed in `bb1b57f`; earlier `52491012901` covered the v8.1 result/docs |
 | Virtual device smoke | Run **`50352885803`** green: AOSP emulators **API 24, 30 and 35** installed, launched, bound the accessibility service and passed the background-crash guard |
 | Stability (18–22 Dec 2026) | Background-service crashes no longer open a crash screen over another app; crash record committed synchronously; recovery dialog with **Copy**; `PromptGate` ignores repeated same-package window events; service callbacks guarded; lazy single `ReactHost`. **20 Dec:** app blocker status follows Android's global accessibility switch, and session runtime counts only on-battery minutes (charging pauses the clock and is never reported as achieved runtime). **22 Dec:** outbox priority ordering + `materialisePending()` before sample queue fix the live `sync_rejected` race. Phone verification in §5 |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
 | Core loop | Verified on Itel A673L: earlier 4/4 mandatory-accessibility setup and prompt Allow/Keep/Home/screen-off flow, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data. **23 Dec safe-mode default / optional strict flow phone-verified on CI `51329904420` standaloneTest APK** (accessibility-off 3/3 setup, exact-30 auto-start, safe launch, strict warning/opt-in, Allow/Keep, pause/resume via notification/tile/Setup/Active, tile silent-enable guard, Battery Saver settings launch, 220/0/15000 restore; details §5) |
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
-| Ten-hour measurement | **Matched 10-hour pair completed (one pair; repeat pending).** **27–28 Dec:** first valid 10-hour pair under the old v8.0 policy showed no saving (100→44% both; mean current −277.9 vs −279.8 mA) because brightness stayed 220 for 92.7% of Run B. Policy rewritten in v8.1/code 13. **28–29 Dec v8.1 Run B vs 27 Dec Run A baseline:** both CSVs 3,597 rows / ~600 min, 0 charging/positive-current/counter-rise rows; B 100→53% vs A 100→44%; mean `current_now` **236.5 vs 277.9 mA = 14.9% lower**; charge counter **234.5 vs 281.0 mA = 16.5% lower**; projections **21.14 vs 17.99 h (+3.15 h)** and **21.32 vs 17.80 h (+3.52 h)**. Applied brightness was 200 for 492 min and 135 for 108 min; SAVER failed to drop to 135 at 80% until a battery-reset refresh at 08:20 (fix before next run). One pair, time-of-day differed, screen-on scenario only — **not a 10-hour increase and not general proof** (§3, `measurements/2026-12-28/`) |
+| Ten-hour measurement | **Matched 10-hour pair completed under v8.2 (one pair; repeat pending).** **27–28 Dec:** old v8.0 policy pair showed no saving (100→44% both; mean current −277.9 vs −279.8 mA) because brightness stayed 220 for 92.7% of Run B. **28–29 Dec:** v8.1 Run B improved mean current 14.9% (236.5 vs 277.9 mA) and counter 16.5% (234.5 vs 281.0 mA), projecting +3.2–3.5 h, but SAVER failed to apply brightness 135 at 80% (fixed in v8.2). **29–30 Dec v8.2 Run B vs 27 Dec Run A baseline:** Run B 3,596 rows / 600.05 min / 100→69%, brightness 15 (1,312 rows) and 30 (2,284 rows), 0 charging/positive-current/counter-rise rows; Run A 3,597 rows / 600.07 min / 100→44%, brightness 220. Mean `current_now` **160.7 vs 277.9 mA = 42.2% lower**; charge counter **155.0 vs 281.0 mA = 44.8% lower**; regression slope **167.2 vs 288.7 mA = 42.1% lower**; projections **31.11 vs 17.99 h (+13.12 h)**, **32.26 vs 17.80 h (+14.47 h)** and **29.91 vs 17.32 h (+12.59 h)**. One pair only; time of day differed, mock froze voltage/temp the whole run, screen-on wake-lock scenario, trimming not isolated, started via test receiver because phone was PIN-locked — supports more than 10 extra projected hours **in this scenario only, not as a general guarantee** (§3, `measurements/2026-12-29/`) |
 | Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified. Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
 | Payments | **Direct-APK backend hosted on Netlify at https://quickrecharge-license.netlify.app (hosting + signing live); payments not connected.** `DirectApkLicenseProvider` (Android Keystore device key + backend-signed token), `LicenseManager` async bridge, backend (`backend/`, 16 licence tests + 8 website support-chat tests) and migration `004_license_orders.sql` exist. `/health` currently reports `providerConfigured: false` and `storeReady: false`: **no payment provider is connected and migration 004 is not applied live**, so checkout refuses and release builds stay locked; debug/standaloneTest bypass for testing only. Nothing can be bought or restored live yet |
 | Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and "Launching soon on Google Play" state; **restored unchanged** to deploy `6b2f03bffc97421ab70bb656` after the unrequested result edits were reverted (owner instruction: do not touch the website). `npm run check` 129 checks, `npm run test:license` 24 tests (16 licence + 8 website support/Netlify); live verifier passed 25–26 Dec 2026 on the restored site |
 | Launch | **Not ready to publish on Play Store today** as a usable paid app: payment provider, real release keystore/AAB, unique application id, Play Console listing and declarations are still required. Apple App Store is not possible (Android only) |
-| Phone after tests | See §8 — clean baseline restored after the 28–29 Dec v8.1 drain run (Itel A673L, brightness 32, screen off, v8.1/code 13 standaloneTest installed, charging/guard/mock cleared, accessibility off, strict off, no session) |
+| Phone after tests | See §8 — clean baseline restored after the 29–30 Dec v8.2 drain run (Itel A673L, brightness 32, screen off, v8.2/code 14 standaloneTest installed, charging/guard/mock cleared, accessibility off, strict off, no session; no physical charger connected at final check, battery ~65% discharging) |
 
 ---
 
@@ -85,7 +90,7 @@ and no six-app cap**.
 | Optional strict app blocking | Off by default (`strict_mode_enabled=false`). Turning it on shows an explicit warning about accessibility and interruptions; strict prompts only run when strict mode is on, accessibility is bound, a session is active and prompts are not paused. Any other launchable app gets a full-screen Accessibility overlay (`TYPE_ACCESSIBILITY_OVERLAY`, no `SYSTEM_ALERT_WINDOW` needed) explaining both choices. **Allow for 30 min** opens the app and records a fresh 30-minute window; **Keep optimised** sends it Home, increments Blocked and does not mark it recent. Home/screen-off/reconnect/teardown dismiss the prompt with no orphaned overlay. A repeated window event for the package already on screen is ignored by `PromptGate`. **Pause 30m / Resume prompts** is available from the session notification, Quick Settings tile and app UI; the tile never enables strict mode silently, and `StrictModePolicy` caps pauses at 24 h and resumes at expiry. Turning strict mode off or ending the session dismisses any prompt. |
 | System Battery Saver | Android does not allow a normal app to toggle system Battery Saver. QuickRecharge reads and shows its state and opens `Settings.ACTION_BATTERY_SAVER_SETTINGS` for the user to switch it; it never claims to control it. |
 | Automatic 30% start | The watcher starts when the app is opened (or after reboot/update via `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`) using a `specialUse` foreground service. Auto-start fires at **exactly 30%**, never above; waits while charging; a missed crossing (boot/service start/skipped step) starts at the first reading at or below 30%. Manual **End** at or below 30% pauses auto-start until the battery rises above 30%; manual **Start** always works. |
-| Auto power control | On battery Power Mode stays in BALANCED (brightness cap 200) above 80%, SAVER (135) at or below 80% or whenever projected runtime is behind the target, and RESERVE/CRITICAL (80) at or below 8% or with 30 m projected or less. It never relaxes to FULL while discharging (FULL only pauses control while charging). Lowers brightness (never brighter than the user's own setting), shortens screen timeout, trims cached background processes in SAVER/RESERVE. Restores the user's exact brightness mode, brightness and timeout on End, when charging, and via the notification **End** action. |
+| Auto power control | On battery Power Mode stays in BALANCED (brightness cap 30) above 80%, SAVER (15) at or below 80% or whenever projected runtime is behind the target, and CRITICAL (10) at or below 8% or with 30 m projected or less. It never relaxes to FULL while discharging (FULL only pauses control while charging). Lowers brightness (never brighter than the user's own setting), shortens screen timeout, trims cached background processes in SAVER/CRITICAL. Reads live fuel-gauge capacity when available under a frozen battery mock, verifies brightness/timeout writes and records failure diagnostics. Restores the user's exact brightness mode, brightness and timeout on End, when charging, and via the notification **End** action. |
 | Truthful UI | Active screen shows the values actually applied on the phone (clamped via `PowerPolicy.effectiveBrightness` / `effectiveTimeoutMs` and `PowerController.currentSettings`), the real level name and `TRIMMING` / `NORMAL` for background state. Ending immediately refreshes the 30% notification. |
 | Always allowed | Dialer, SMS, keyboard/IME, Settings, launcher, System UI, permission dialogs and system overlays are never blocked or prompted. |
 | Licence gate | One-time-purchase paywall and entitlement storage. Direct-APK backend and signing key are hosted on Netlify, but **Payments are not connected and migration 004 is not live**: release builds with no backend URL + signing key use `UnavailableLicenseProvider` and stay locked with “Payments are not connected yet”; debug and standaloneTest show DEV/bypass for testing. No accounts, ads or subscriptions. |
@@ -111,10 +116,66 @@ The test phone is an **Itel A673L / Android 15** with a 5,000 mAh design battery
 Raw logs are kept in [`measurements/2026-12-18/`](measurements/2026-12-18/) (18 Dec
 short runs), [`measurements/2026-12-22/`](measurements/2026-12-22/) (22–23 Dec
 60-minute pilot), [`measurements/2026-12-27/`](measurements/2026-12-27/) (first
-valid 10-hour A/B under the old policy, preserved) and
-[`measurements/2026-12-28/`](measurements/2026-12-28/) (v8.1 policy Run B).
+valid 10-hour A/B under the old policy, preserved),
+[`measurements/2026-12-28/`](measurements/2026-12-28/) (v8.1 policy Run B) and
+[`measurements/2026-12-29/`](measurements/2026-12-29/) (v8.2 policy Run B).
 
-### 28–29 Dec 2026 matched 10-hour A/B — rewritten Power Policy (v8.1)
+### 29–30 Dec 2026 matched 10-hour A/B — v8.2 low-brightness policy
+
+After the v8.1 run (`measurements/2026-12-28/`), v8.2 fixed the
+control-application gap and lowered the policy caps: `BatteryReader` prefers
+the live `BATTERY_PROPERTY_CAPACITY` fuel-gauge level when the sticky battery
+broadcast is frozen by the mock, `PowerController` reads back each brightness/
+timeout write and records failure diagnostics instead of assuming success, the
+drain CSV records the real plugged/charging state, and the caps become
+**BALANCED 30 / SAVER 15 / CRITICAL 10** (out of 255). Version 8.2 / code 14.
+The gated standaloneTest logger protocol was unchanged (15-column CSV, 10 s
+rows, screen wake lock, hardware charging disabled via sysfs, safe mode with
+strict blocking off, 220 manual brightness baseline in both runs).
+
+- **Run A (Power Mode OFF, reused untouched from 27–28 Dec):** 3,597 rows,
+  20:35:43–06:35:47 WAT, 600.07 min, 100% → 44%, brightness 220 throughout,
+  mean `current_now` −277.9 mA, charge counter 4,995,000 → 2,185,000 µAh
+  (−2,810 mAh; 281.0 mA endpoint), regression slope 288.7 mA. SHA-256
+  `fe412e99…`.
+- **Run B (Power Mode ON, v8.2):** 3,596 rows, 29 Dec 19:06:38 → 30 Dec
+  05:06:41 WAT, 600.05 min, 100% → 69%; applied brightness **15** for 1,312
+  rows and **30** for 2,284 rows; timeout stayed 15000 ms (original timeout,
+  never lengthened). Mean `current_now` −160.7 mA (median −130.0, SD 88.4,
+  min −1088, max −76), charge counter 5,000,000 → 3,450,000 µAh (−1,550 mAh;
+  155.0 mA endpoint), regression slope 167.2 mA. Every row `active=true`,
+  `charging=false`, `interactive=true`, `Discharging`; max gap 11 s; 0
+  positive-current rows, 0 counter increases, 0 charging rows. SHA-256
+  `d6186369…`. The session started via the standaloneTest `TestControlReceiver`
+  because the phone was secure-locked (same app code/policy as a UI tap).
+- **Result:** mean current magnitude **117.2 mA / 42.2% lower** in B;
+  charge-counter endpoint **126.0 mA / 44.8% lower**; regression slope
+  **121.6 mA / 42.1% lower**; capacity drop 31 points vs 56 points over 10 h.
+  Projections: **31.11 h vs 17.99 h (+13.12 h, +73.0%)** from mean current;
+  **32.26 h vs 17.80 h (+14.47 h, +81.3%)** from charge counter;
+  **29.91 h vs 17.32 h (+12.59 h, +72.7%)** from regression slope. **In this
+  one screen-on wake-lock scenario the projected gain exceeds 10 hours, but
+  this is a single-pair projection — not a general guarantee.**
+- **Observed policy timeline:** 19:06–19:16 SAVER 15 (59 rows, ~9.7 min,
+  100→100 — pre-evidence `level × 4` projection trailed the target),
+  19:16–01:36 BALANCED 30 (2,278 rows, ~380.1 min, 100→81%), 01:36:44–01:37:34
+  SAVER 30 (6 rows, ~0.8 min, 80%), 01:37:44–05:06 SAVER 15 (1,253 rows,
+  ~209.0 min, 80→69%). At 80% the policy switched to `saver` and applied
+  brightness dropped 30→15 within ~60 s, confirming the v8.1 gap is fixed.
+- **Limits:** one pair only; time of day differed slightly (A 20:35–06:35, B
+  19:06–05:06 WAT); battery mock froze voltage/temp at 4,391,000 µV / 354 raw
+  for the entire Run B (not usable for thermal comparison); wake-lock screen-on
+  scenario; trimming impact not isolated (`recent_count=0`); phone was
+  PIN-locked so the run started via the test receiver; different phone models,
+  real use and lower-brightness baselines are untested. The 29 Dec partial run
+  at 41% (`measurements/2026-12-29/aborted_partial_41pct/`) was stopped by hand
+  and is **not** a result. Host Wi-Fi adb dropped at 04:51 WAT and the session
+  stayed active until ended by receiver at 67% after adb returned (69→67 is
+  outside the CSV); the orchestrator and dashboard were hardened afterwards.
+  Full write-up in
+  [`measurements/2026-12-29/README.md`](measurements/2026-12-29/README.md).
+
+### 28–29 Dec 2026 matched 10-hour A/B — rewritten Power Policy (v8.1, superseded by v8.2 above)
 
 After the 27–28 Dec pair showed no saving under the old policy (see
 `measurements/2026-12-27/README.md`), `PowerPolicy` was rewritten to conserve
@@ -142,15 +203,17 @@ charging disabled via sysfs, safe mode with strict blocking off).
   charge-counter endpoint **46.5 mA / 16.5% lower**; regression slope
   **43.4 mA / 15.0% lower**; capacity drop 47% vs 56% over 10 h. Projections:
   **21.14 h vs 17.99 h (+3.15 h, +17.5%)** from mean current;
-  **21.32 h vs 17.80 h (+3.52 h, +19.8%)** from charge counter. This is a real
-  measured saving in this screen-on scenario — **not a 10-hour increase**.
+  **21.32 h vs 17.80 h (+3.52 h, +19.8%)** from charge counter. This was a
+  real measured saving in this screen-on scenario under the v8.1 caps — not a
+  10-hour increase at those caps; v8.2 later lowered brightness and measured
+  more (see above).
 - **Observed policy timeline:** 23:58–00:07 SAVER 135 (8.7 min), 00:07–04:27
   BALANCED 200 (259.8 min, 100→81%), 04:27–08:19 SAVER policy but applied
   brightness stayed **200** (232.0 min, 80→61%), 08:20–09:58 SAVER 135
   (98.9 min, 61→53%). The SAVER brightness change did not apply at 80%; it
   changed at 08:20:02 when the host-reboot resume path ran `dumpsys battery
-  reset` and triggered a refresh. Fix that control-application gap before the
-  next pair.
+  reset` and triggered a refresh. Fixed in v8.2 (live fuel-gauge capacity +
+  verified writes), verified in the 29–30 Dec run above.
 - **Limits:** one pair only; time of day differed (A overnight, B night +
   morning); wake-lock screen-on scenario; battery mock froze voltage/temp until
   08:20; trimming impact not isolated; SAVER brightness gap above. Full
@@ -206,8 +269,8 @@ Both logged drain measures moved in the same direction: lower mean current draw 
 in-app drain logger, but starting capacity differed (34% vs 14%), time
 of day differed, and the framework battery mock + sysfs charger disable are not
 a bare unplugged phone. It gives directional evidence only; thresholds remain
-first guesses, no guaranteed hours are claimed, and the full matched ten-hour
-A/B remains Stage 2 work.
+first guesses, no guaranteed hours are claimed. A full matched ten-hour A/B
+was subsequently completed — see the 29–30 Dec v8.2 result above.
 
 ### 24–25 Dec 2026 ten-hour attempts — invalid, not results
 
@@ -315,8 +378,10 @@ claim.
    stayed awake in both runs, so the shortened screen timeout was not exercised
    by this test.
 5. A full ten-hour A/B comparison at the same starting level with matched
-   conditions (and multiple pairs) is still required; thresholds must stay as
-   first guesses until then. The ten-hour claim remains **unverified**.
+   conditions (and multiple pairs) was still required after these 18 Dec short
+   runs; a matched 10-hour v8.2 pair was completed 29–30 Dec (see above), but
+   repeat pairs, real-use and multi-brand tests remain, so thresholds stay
+   first guesses and no general 10-hour guarantee is justified.
 6. The 29h 28m summary shown on 20 Dec after charging was wall-clock time since
    session start and is invalid; the clock fix excludes charging from both the
    Active screen and Summary card. Raw drain logs are unaffected.
@@ -331,7 +396,7 @@ claim.
 |---|---|---|
 | 0 | Baseline truth: v8 compiled, release lock, core flows | **Done on Itel A673L / Android 15** |
 | 1 | Core loop hardening: 30% auto-start, suppression, boot, prompt lifecycle, UI truth, live Supabase | **Exit met 22 Dec 2026** — live migrations 001–003, 16/16 security checks, T2/T8 passed live, `v8` source snapshot uploaded/verified |
-| 2 | Measure and tune: 10-hour A/B drain, thresholds from data | **One completed matched 10-hour pair under v8.1 — repeat pairs pending.** Old v8.0 policy pair (27–28 Dec) showed no saving; `PowerPolicy` rewritten to conserve for the whole on-battery session. New Run B 28–29 Dec vs valid Run A baseline: mean current **236.5 vs 277.9 mA (14.9% lower)**; charge counter **234.5 vs 281.0 mA (16.5% lower)**; 100→53% vs 100→44%; projections +3.15–3.52 h in this screen-on scenario. One pair, time of day differed, SAVER brightness application gap to fix — **not a 10-hour increase and not general proof** |
+| 2 | Measure and tune: 10-hour A/B drain, thresholds from data | **One completed matched 10-hour pair under v8.2 — repeat pairs pending.** Old v8.0 policy pair (27–28 Dec) showed no saving; v8.1 pair (28–29 Dec) cut mean current 14.9% but exposed a SAVER brightness-application gap; v8.2 fixed it (live capacity + verified writes) and lowered caps to 30/15/10. New Run B 29–30 Dec vs valid Run A baseline: mean current **160.7 vs 277.9 mA (42.2% lower)**; charge counter **155.0 vs 281.0 mA (44.8% lower)**; 100→69% vs 100→44%; projections **+12.6–14.5 h** in this screen-on wake-lock scenario. One pair, time of day differed, mock froze voltage/temp all run, trimming not isolated — supports >10 extra projected hours **in this scenario only, not a general guarantee** |
 | 3 | Trust and privacy: crash reporting, privacy policy, Delete my data | **Built, CI green, phone-verified on standalone test builds; live cloud upload/offline queue/retry verified 22 Dec; live in-app cloud device-row delete not yet exercised** |
 | 4 | OEM resilience: watcher health, per-brand guide, restart path | **Built, CI green, Itel watcher health/restart verified; multi-brand survival unverified/unavailable** |
 | 5 | Payments: real provider, restore, reinstall/re-download | **In progress — direct-APK provider + backend + Netlify hosting + migration 004 + 16 automated backend tests; backend and signing key hosted at https://quickrecharge-license.netlify.app, but migration 004 not live, Paystack not connected, release stays locked** |
@@ -534,15 +599,20 @@ claim.
 
 ### Not verified / blocked — treat as unknown until tested
 
-1. **Ten-hour A/B drain:** one matched v8.1 pair is complete (28–29 Dec:
-   Run B mean 236.5 mA vs Run A 277.9 mA, 14.9% lower; charge counter 234.5
-   vs 281.0 mA, 16.5% lower; 53% vs 44% remaining; projected +3.2–3.5 h in
-   that screen-on scenario). It is **not** a 10-hour increase and does not prove
-   other phones or real usage: time of day differed, SAVER brightness did not
-   drop from 200 to 135 until 61% (control-application gap to fix), voltage/temp
-   were frozen under the battery mock until 08:20, and only one pair exists.
-   Thresholds remain first guesses; repeat pairs, real-use tests and other
-   brands are still required.
+1. **Ten-hour A/B drain:** one matched v8.2 pair is complete (29–30 Dec:
+   Run B mean 160.7 mA vs Run A 277.9 mA, 42.2% lower; charge counter 155.0
+   vs 281.0 mA, 44.8% lower; 69% vs 44% remaining; projected +12.6–14.5 h in
+   that screen-on wake-lock scenario). It supports more than 10 extra projected
+   hours **in this one scenario only** and does not prove other phones or real
+   usage: one pair only, time of day differed slightly, battery-mock voltage/temp
+   were frozen for the whole run, trimming was not isolated, the phone was
+   PIN-locked so the session started via the standaloneTest receiver, and the
+   display baseline was 220 manual vs the v8.2 15/30 caps. The earlier v8.1
+   pair (28–29 Dec, +3.2–3.5 h projected) exposed the SAVER brightness gap,
+   fixed and verified in v8.2; the old v8.0 policy pair (27–28 Dec) showed no
+   saving and is preserved. Thresholds remain first guesses; repeat pairs,
+   real-use tests and other brands are still required. The 29 Dec partial run
+   at 41% was stopped and is not a result.
 2. **Boot/update watcher restart on the latest build:** verified earlier on
    build `50201843523`; not re-run on the newest cloud build `0b35090c` because
    the phone has a PIN lock (do not reboot without Kevin present).
@@ -606,8 +676,8 @@ cd .. && npm start
 ### Artifacts from GitHub Actions
 
 Workflow: `.github/workflows/android-build.yml`. Latest green code run
-`52381992685` (commit `8520dae9`, v8.1 policy + standaloneTest control
-receiver; 129 static checks, 58 Kotlin tests, 24 backend/website tests)
+`52511740081` (commit `810d6bd`, v8.2 policy + live capacity + verified writes
++ dashboard; 129 static checks, 60 Kotlin tests, 24 backend/website tests)
 produces:
 
 - **`optimizer-release-apk-standalone`** — embedded JS, debug-signed release
@@ -689,25 +759,30 @@ needed. Full details: [`PRIVACY.md`](PRIVACY.md).
 
 ## 8. Phone cleanup after the tests
 
-Final state after the 28–29 Dec 2026 v8.1 drain run — **CLEAN** (verified
-over adb on 29 Dec 2026, Itel A673L / Android 15, CI `52381992685`
-standaloneTest build `v8.1` / code 13):
+Final state after the 29–30 Dec 2026 v8.2 drain run — **CLEAN** (verified
+over adb on 30 Dec 2026, Itel A673L / Android 15, CI `52502956414`
+standaloneTest build `v8.2` / code 14):
 
 Brightness **32** manual (mode **0**), screen timeout **15000 ms**,
 lock-screen timeout `null`, `stay_on_while_plugged_in=0`, DND off
 (`zen_mode=0`), airplane mode off; accessibility **off**
 (`accessibility_enabled=0`, `enabled_accessibility_services=null`);
 **strict mode off (safe default)**; battery simulation reset with the real
-gauge at **53%, discharging**, screen asleep; hardware charger re-enabled
+gauge at **~65%, discharging**, screen off; hardware charger re-enabled
 (`tran_aichg_disable_charger=0`); drain guard stopped, `drain_arm` and
 `drain_B_*` files removed, no active session, no overlay, `/sdcard/ui.xml`
-removed. The `com.optimizer` v8.1/code 13 standaloneTest build remains
-installed; the leftover session from the resumed orchestrator path was ended
-via the test control receiver and settings restored exactly.
+removed. The `com.optimizer` v8.2/code 14 standaloneTest build remains
+installed; the leftover active session from the adb-outage completion path
+was ended via the test control receiver and settings restored exactly. **No
+wall charger was connected/online at final check** (`AC/USB powered: false`,
+capacity node 0), so the battery is not physically charging — reconnect a wall
+charger before the next run.
 
-Earlier clean state after the 23 Dec 2026 safe-mode verification was
-brightness 220, timeout 15000, strict off, accessibility off/unbound, real
-battery 45% USB charging; that build was replaced by the v8.1 install above.
+Earlier clean state after the 28–29 Dec 2026 v8.1 run was brightness 32,
+timeout 15000, strict off, accessibility off/unbound, real gauge 53%
+discharging; that build was replaced by the v8.2 install above. Earlier clean
+state after the 23 Dec 2026 safe-mode verification was brightness 220, timeout
+15000, strict off, accessibility off/unbound, real battery 45% USB charging.
 Earlier 22 Dec phone baseline (brightness 59, auto mode, timeout 15000) is
 historical; phone battery/charger test settings (`svc power stayon usb`,
 airplane-mode toggling for T8) were undone.
@@ -869,7 +944,7 @@ npm run test:license   # 24 tests: 16 licence backend + 8 website support-chat/N
 npm run test-plan      # rebuild optimizer-test-plan.xlsx (Python stdlib only)
 npm run preview        # interactive v8 preview at http://localhost:8080
 
-cd android && ./gradlew testDebugUnitTest   # 58 Kotlin JVM tests (JDK 17)
+cd android && ./gradlew testDebugUnitTest   # 60 Kotlin JVM tests (JDK 17)
 ```
 
 ### Virtual-device compatibility test
@@ -895,18 +970,19 @@ owning every phone:
   keeps the per-brand Keep alive guide, battery-exemption prompt, foreground
   `specialUse` service, boot receiver and Restart watcher for those cases.
 
-Kotlin tests: 14 `PowerPolicyTest` (levels, clamps, effective brightness/timeout)
-+ 12 `AutoStartPolicyTest` (30% threshold, charging wait, suppression/re-arm,
-recent window) + 5 `BatteryChargingTest` (sticky charger/status semantics) + 6
-`SessionClockTest` (unplugged time accrues, charging intervals skipped,
-transitions, clock rollback) + 5 `PromptGateTest` (new foreground accepted,
-same-package repeat ignored, blank/whitespace ignored) + 6 `LicenseCryptoTest`
-(signed token verifies, device fingerprint/product/server-key mismatch rejected,
-tampering rejected, base64 padding/URL-safe, SHA-256 fingerprint) + 7
+Kotlin tests: 17 `PowerPolicyTest` (levels, clamps, effective brightness/timeout,
+v8.2 low-brightness caps) + 12 `AutoStartPolicyTest` (30% threshold, charging
+wait, suppression/re-arm, recent window) + 7 `BatteryChargingTest` (sticky
+charger/status semantics, live capacity precedence) + 6 `SessionClockTest`
+(unplugged time accrues, charging intervals skipped, transitions, clock
+rollback) + 5 `PromptGateTest` (new foreground accepted, same-package repeat
+ignored, blank/whitespace ignored) + 6 `LicenseCryptoTest` (signed token
+verifies, device fingerprint/product/server-key mismatch rejected, tampering
+rejected, base64 padding/URL-safe, SHA-256 fingerprint) + 7
 `StrictModePolicyTest` (safe default never governs, inactive never governs,
 active strict governs when not paused, pause suppresses until expiry, expiry
-resumes, default 30 min, <=0 resumes, 24 h cap) = 55 passed in CI run
-`51329904420`.
+resumes, default 30 min, <=0 resumes, 24 h cap) = **60 passed in CI run
+`52511740081`** (earlier 58 in `52381992685`, 55 in `51329904420`).
 
 `optimizer-test-plan.xlsx` has six sheets (Read me, Setup, Test plan with nine
 on-phone tests, Drain log, Troubleshooting, Cloud + security with 16 live
@@ -922,7 +998,7 @@ checks). Test results on the Itel A673L:
 | T6 Screen control and policy | **Pass** | Clamped live values, restore, force-stop recovery verified; notification End action verified on build `50286786755` |
 | T7 Licence gate | **Pass (earlier release), new build not phone-reverified** | Debug/standaloneTest bypass verified; release locked paywall verified on run `50170570704`. Paywall and provider changed for Stage 5, but unconfigured release builds still use `UnavailableLicenseProvider` (static checks + JVM tests in CI `51177126927`); the new locked release APK and direct-APK checkout still need a phone test once deployed |
 | T8 Diagnostics, cloud and privacy | **Pass** (cloud delete not separately exercised) | Live 22 Dec: diagnostics payload keys only `at,count,event,schema` (no package/app/screen strings); 7 battery samples and diagnostics uploaded; offline SEND LOG queued 1 item (38 rows, `sync_offline`) and drained after going online (`sync_flushed`, cloud logs 24 → 38 unique rows, no duplicates); new build `0b35090c` uploaded session + 7 samples + 24 diagnostics with no `sync_rejected`; background crash guard verified on builds `50317441914`/`50569060969`; on-device Delete my data path verified earlier on `50286786755`; live in-app cloud device-row delete not exercised |
-| T9 Ten-hour drain comparison | **Blocked** | 18 Dec short runs exist (full Run B drew more current under unmatched conditions); 22–23 Dec 60-min matched-length pilot (A first 60 min vs B 60 min): both drain measures were lower in B: mean `current_now` magnitude was 290.4 mA in B vs 454.1 mA in A (163.7 mA / 36.0% lower), and the charge-counter rate was 295.7 mA vs 485.9 mA (190.2 mA / 39.1% lower). Full ten-hour A/B not complete (§3) |
+| T9 Ten-hour drain comparison | **Partial pass — one v8.2 pair** | 29–30 Dec 2026 matched 10-hour pair on Itel A673L / Android 15 (same 10 s logger, 100% start, 0 charging/positive-current/counter-rise rows): Run A reused 27 Dec baseline 3,597 rows / 600.07 min / 100→44% / brightness 220 / mean −277.9 mA / counter 281.0 mA endpoint; Run B v8.2 3,596 rows / 600.05 min / 100→69% / brightness 15 or 30 / mean −160.7 mA / counter 155.0 mA endpoint; 42.2% less mean current, 44.8% less charge-counter drain, regression 167.2 vs 288.7 mA; projections 31.11 vs 17.99 h (+13.12 h), 32.26 vs 17.80 h (+14.47 h), 29.91 vs 17.32 h (+12.59 h). One pair only, time of day differed, mock froze voltage/temp all run, screen-on wake-lock scenario, trimming not isolated, PIN-locked start via receiver — more than 10 projected extra hours **in this scenario only, not a general guarantee**; repeat pairs/real-use/multi-brand pending. Full write-up `measurements/2026-12-29/README.md` (§3) |
 
 ---
 
@@ -972,6 +1048,7 @@ measurements/2026-12-18/  Raw drain logs and analysis scripts from the 18 Dec sh
 measurements/2026-12-22/  22–23 Dec 60-min matched-length pilot raw logs + README
 measurements/2026-12-27/  First valid 10-hour A/B under old v8.0 policy (no saving; preserved)
 measurements/2026-12-28/  v8.1 matched Run B raw log + README (14.9% less current draw)
+measurements/2026-12-29/  v8.2 matched Run B raw log + README (42.2% less current draw; aborted_partial_41pct/ not a result)
 screenshots/              Real app screenshots captured on Itel A673L
 WEBSITE.md                Marketing website blueprint, copy deck, store listing
 PRIVACY.md                Privacy policy mirrored in-app
@@ -983,19 +1060,24 @@ setup.js                  One-command project + phone setup
 
 ## 13. Next actions (in order)
 
-0. **One matched 10-hour v8.1 pair is complete (28–29 Dec 2026):** validated
-   3,597-row Run B (100→53%) vs reused 27 Dec Run A baseline (100→44%) on Itel
-   A673L / Android 15. Mean current **236.5 vs 277.9 mA (14.9% lower)**,
-   charge counter **234.5 vs 281.0 mA (16.5% lower)**, projected **+3.15–3.52 h**
-   in this screen-on scenario. **Not a 10-hour increase and not general proof.**
-   Raw logs and limits in `measurements/2026-12-28/README.md`; old-policy pair
-   preserved in `measurements/2026-12-27/`. Phone restored and left safe.
-1. **Stage 2 next:** fix why SAVER `policy=saver` kept applied brightness 200
-   from 80% down to 61% (it only changed at 08:20 when the host-resume path ran
-   `dumpsys battery reset`); investigate before the next pair. Run at least one
-   more matched pair (ideally same time of day) and then real-use / multi-brand
-   tests; tune thresholds from data and publish only measured results with
-   method and limits. Do not claim "last 10 hours longer".
+0. **One matched 10-hour v8.2 pair is complete (29–30 Dec 2026):** validated
+   3,596-row Run B (100→69%) vs reused 27 Dec Run A baseline (100→44%) on Itel
+   A673L / Android 15. Mean current **160.7 vs 277.9 mA (42.2% lower)**,
+   charge counter **155.0 vs 281.0 mA (44.8% lower)**, regression **167.2 vs
+   288.7 mA (42.1% lower)**, projected **+12.6–14.5 h** in this screen-on
+   wake-lock scenario. **Supports more than 10 extra projected hours only in
+   this scenario; not a general guarantee.** Raw logs and limits in
+   `measurements/2026-12-29/README.md`; earlier v8.1 pair in
+   `measurements/2026-12-28/`; old-policy pair preserved in
+   `measurements/2026-12-27/`. Phone restored; **no wall charger is connected
+   — reconnect one** before the next run.
+1. **Stage 2 next:** repeat the matched pair (ideally same time of day) to test
+   reproducibility, then real-use / multi-brand tests; tune thresholds from
+   data and publish only measured results with method and limits. Do not claim
+   a general 10-hour guarantee from one screen-on pair. The v8.1 SAVER
+   brightness-application gap is fixed and verified in v8.2 (brightness 30→15
+   within ~60 s of crossing 80%); the orchestrator and dashboard were hardened
+   after the 30 Dec adb-outage completion incident.
 2. **Stage 1 remains closed (22 Dec 2026):** live Supabase migrations 001–003,
    16/16 security checks, T2/T8 live passed, and `v8` source snapshot stored
    and fingerprint-verified. Remaining trust gap: exercise the in-app Delete
@@ -1014,10 +1096,11 @@ setup.js                  One-command project + phone setup
    Accessibility declaration/demo video, Data safety and content rating; check
    closed-testing requirements. The website pre-launch preview is live at
    https://quickreecharge.com (`website/`) with customer service live (AI chat
-   + human form/email hook) and the measured result published honestly; keep
-   `PLAY_STORE_URL` empty until the listing is live, then set it plus a public
-   support email. Confirm the form-notification email is arriving in the owner
-   inbox.
+   + human form/email hook) and remains **unchanged at the owner's version**
+   (deploy `6b2f03bffc97421ab70bb656`; do not touch website files without
+   explicit owner approval). Keep `PLAY_STORE_URL` empty until the listing is
+   live, then set it plus a public support email. Confirm the form-notification
+   email is arriving in the owner inbox.
 5. **More phones and beta:** test at least two more brands, then 20–50 beta
    users; watch second-session rate, 7-day retention, measured drain gain and
    crash-free sessions.
