@@ -191,13 +191,17 @@ export function ResilienceScreen({
           ok={!status?.autoStartSuppressed}
         />
         <Row
-          label="Licence"
+          label="Trial & licence"
           value={
-            license?.unlocked
-              ? license.debugBypass
-                ? 'DEBUG BYPASS'
-                : 'UNLOCKED'
-              : 'LOCKED'
+            license?.debugBypass
+              ? 'DEBUG BYPASS'
+              : license?.entitlementValid
+                ? 'LICENSED'
+                : license?.trialActive
+                  ? `TRIAL · ${license.trialDaysLeft}D LEFT`
+                  : license?.trialExpired
+                    ? 'TRIAL ENDED'
+                    : 'LOCKED'
           }
           ok={Boolean(license?.unlocked)}
         />

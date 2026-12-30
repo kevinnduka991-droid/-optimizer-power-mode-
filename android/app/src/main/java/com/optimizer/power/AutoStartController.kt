@@ -3,6 +3,7 @@ package com.optimizer.power
 import android.content.Context
 import android.os.SystemClock
 import com.optimizer.Diag
+import com.optimizer.EventBus
 import com.optimizer.Store
 import com.optimizer.license.LicenseManager
 
@@ -44,8 +45,31 @@ object AutoStartController {
                         PowerService.start(context)
                     }
                 }
-            } else if (PowerService.isRunning) {
-                PowerService.stop(context)
+            } else {
+                // Locked (trial ended) or paused: stop any active session so
+                // the phone settings are restored and no phantom session stays
+                // marked active after the trial ends.
+                try {
+                    if (Store.isActive(context)) {
+                        PowerController.restore(context)
+                        Store.endSession(context)
+                        val locked = try {
+                            !LicenseManager.isUnlocked(context)
+                        } catch (_: Throwable) {
+                            false
+                        }
+                        Diag.record(
+                            context,
+                            if (locked) "session_ended_license_locked" else "session_ended_watcher_paused",
+                        )
+                        EventBus.emit("optimizerStatus")
+                    }
+                } catch (_: Throwable) {
+                    Diag.record(context, "session_stop_failed")
+                }
+                if (PowerService.isRunning) {
+                    PowerService.stop(context)
+                }
             }
         } catch (_: Throwable) {
             // Background FGS start limits can refuse this when called from a

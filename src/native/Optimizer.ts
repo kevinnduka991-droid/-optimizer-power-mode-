@@ -113,11 +113,18 @@ function normaliseStatus(raw: Partial<OptimizerStatus>): OptimizerStatus {
 function normaliseLicense(raw: Partial<LicenseState>): LicenseState {
   return {
     unlocked: Boolean(raw.unlocked),
+    entitlementValid: Boolean(raw.entitlementValid),
     debugBypass: Boolean(raw.debugBypass),
     provider: String(raw.provider ?? 'not_connected'),
     providerConnected: Boolean(raw.providerConnected),
     priceLabel: raw.priceLabel ? String(raw.priceLabel) : null,
     message: String(raw.message ?? ''),
+    paymentsOpen: Boolean(raw.paymentsOpen),
+    trialActive: Boolean(raw.trialActive),
+    trialExpired: Boolean(raw.trialExpired),
+    trialDaysLeft: Math.max(0, Math.round(Number(raw.trialDaysLeft) || 0)),
+    trialStartedAt: Math.max(0, Number(raw.trialStartedAt) || 0),
+    trialEndsAt: Math.max(0, Number(raw.trialEndsAt) || 0),
   };
 }
 

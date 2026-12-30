@@ -265,15 +265,24 @@ export function DiagnosticsScreen({
           ok
         />
         <Row
-          label="Licence"
+          label="Trial & licence"
           value={
-            license?.unlocked
-              ? license.debugBypass
-                ? 'DEBUG BYPASS'
-                : 'UNLOCKED'
-              : 'LOCKED'
+            license?.debugBypass
+              ? 'DEBUG BYPASS'
+              : license?.entitlementValid
+                ? 'LICENSED'
+                : license?.trialActive
+                  ? `TRIAL · ${license.trialDaysLeft}D LEFT`
+                  : license?.trialExpired
+                    ? 'TRIAL ENDED'
+                    : 'LOCKED'
           }
           ok={Boolean(license?.unlocked)}
+        />
+        <Row
+          label="Payments"
+          value={license?.paymentsOpen ? 'OPEN' : 'NOT OPEN YET'}
+          ok={Boolean(license?.paymentsOpen)}
         />
         <Row label="Cloud sync" value={cloud ? 'CONFIGURED' : 'NOT CONFIGURED'} ok={cloud} />
         <Row

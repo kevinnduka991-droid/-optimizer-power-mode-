@@ -27,6 +27,7 @@ import com.optimizer.Store
 import com.optimizer.blocker.AppCatalog
 import com.optimizer.blocker.BlockerService
 import com.optimizer.blocker.StrictModePolicy
+import com.optimizer.license.LicenseManager
 import java.io.File
 
 /**
@@ -272,6 +273,25 @@ class PowerService : Service() {
             PowerController.restore(this)
         } catch (_: Throwable) {
             Diag.record(this, "settings_restore_failed")
+        }
+        // If the watcher stops while a session is still marked active (for
+        // example the 30-day trial expired, or the watcher was paused), do
+        // not leave a phantom active session behind.
+        try {
+            if (Store.isActive(this)) {
+                Store.endSession(this)
+                val locked = try {
+                    !LicenseManager.isUnlocked(this)
+                } catch (_: Throwable) {
+                    false
+                }
+                Diag.record(
+                    this,
+                    if (locked) "session_ended_license_locked" else "session_ended_watcher_stopped",
+                )
+            }
+        } catch (_: Throwable) {
+            Diag.record(this, "session_stop_failed")
         }
         EventBus.emit("optimizerStatus")
         super.onDestroy()
@@ -836,6 +856,7 @@ class PowerService : Service() {
             Store.addSample(this, level, charging)
             Store.setAutoSuppressed(this, false)
             Diag.record(this, "auto_started")
+            requestAutoActivationAd()
             EventBus.emit("optimizerStatus")
             Store.session(this)
         } catch (_: Throwable) {
@@ -843,6 +864,27 @@ class PowerService : Service() {
             PowerController.restore(this)
             Diag.record(this, "auto_start_failed")
             null
+        }
+    }
+
+    /**
+     * At automatic activation, bring the app up so the fullscreen AdMob ad
+     * shows first. Android may block background activity starts; in that case
+     * the persisted pending flag makes the next app open show the ad instead.
+     */
+    private fun requestAutoActivationAd() {
+        try {
+            Store.setPendingActivationAd(this, true)
+            val intent = Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra(MainActivity.EXTRA_AUTO_ACTIVATION, true)
+            }
+            startActivity(intent)
+            // Android can drop a background activity start without throwing;
+            // the pending flag above still makes the next app open show the ad.
+            Diag.record(this, "auto_activation_launch_requested")
+        } catch (_: Throwable) {
+            Diag.record(this, "auto_activation_launch_failed")
         }
     }
 

@@ -119,7 +119,7 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
                 Diag.record(reactContext, "session_start_locked")
                 promise.reject(
                     "locked",
-                    "Unlock QuickRecharge with a one-time purchase before starting.",
+                    LicenseManager.state(reactContext).message,
                 )
                 return
             }
@@ -606,6 +606,7 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
     private fun licenseMap(state: LicenseState): WritableMap {
         return Arguments.createMap().apply {
             putBoolean("unlocked", state.unlocked)
+            putBoolean("entitlementValid", state.entitlementValid)
             putBoolean("debugBypass", state.debugBypass)
             putString("provider", state.provider)
             putBoolean("providerConnected", state.providerConnected)
@@ -615,6 +616,12 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
                 putNull("priceLabel")
             }
             putString("message", state.message)
+            putBoolean("paymentsOpen", state.paymentsOpen)
+            putBoolean("trialActive", state.trialActive)
+            putBoolean("trialExpired", state.trialExpired)
+            putInt("trialDaysLeft", state.trialDaysLeft)
+            putDouble("trialStartedAt", state.trialStartedAt.toDouble())
+            putDouble("trialEndsAt", state.trialEndsAt.toDouble())
         }
     }
 

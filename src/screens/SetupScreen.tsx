@@ -327,11 +327,15 @@ export function SetupScreen({
           <MetaChip
             label="LICENCE"
             value={
-              license?.unlocked
-                ? license.debugBypass
-                  ? 'DEV'
-                  : 'ACTIVE'
-                : 'LOCKED'
+              license?.debugBypass
+                ? 'DEV'
+                : license?.entitlementValid
+                  ? 'LICENSED'
+                  : license?.trialActive
+                    ? `${license.trialDaysLeft}D TRIAL`
+                    : license?.trialExpired
+                      ? 'EXPIRED'
+                      : 'LOCKED'
             }
             ok={Boolean(license?.unlocked)}
           />
@@ -414,7 +418,9 @@ export function SetupScreen({
         />
         {!license?.unlocked ? (
           <Text style={[styles.startHint, styles.startHintWarn]}>
-            Unlock QuickRecharge with a one-time purchase before starting.
+            {license?.trialExpired
+              ? 'Your 30-day free trial has ended. Payments are not open yet, so Power Mode is locked for now.'
+              : 'Checking trial and licence status…'}
           </Text>
         ) : status?.autoStartSuppressed ? (
           <Text style={[styles.startHint, styles.startHintWarn]}>
@@ -451,7 +457,7 @@ export function SetupScreen({
             <Text style={styles.link}>Diagnostics →</Text>
           </Pressable>
           <Pressable onPress={onOpenPaywall} accessibilityRole="button">
-            <Text style={styles.link}>Licence →</Text>
+            <Text style={styles.link}>Trial &amp; licence →</Text>
           </Pressable>
         </View>
       </View>

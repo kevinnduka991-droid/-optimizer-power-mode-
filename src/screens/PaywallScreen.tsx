@@ -17,11 +17,33 @@ interface Props {
 
 const BENEFITS = [
   ['01', 'Automatic at 30%', 'Power Mode starts itself when the battery reaches 30% — never above.'],
-  ['02', 'Every app governed', 'No allow list and no six-app cap. The whole phone follows one rule.'],
-  ['03', 'Recent apps open freely', 'Apps opened or allowed in the last 30 minutes open without a prompt.'],
-  ['04', 'Unused apps ask first', 'Anything else shows an Allow / Keep optimised window before it can run.'],
-  ['05', 'Built to last longer', 'Screen dimming, timeout control, background trimming and a 10-hour target.'],
+  ['02', 'Every app governed', 'No allow list and no six-app limit. Safe mode keeps every app usable without accessibility.'],
+  ['03', 'Optional strict prompts', 'If you turn on strict mode, apps used in the last 30 minutes open freely and unused ones ask first.'],
+  ['04', 'Built to last longer', 'Screen dimming, timeout control, background trimming and a 10-hour target.'],
+  ['05', 'Fullscreen activation ad', 'A Google AdMob fullscreen ad is shown when Power Mode activates automatically at 30%.'],
 ];
+
+function formatDate(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) {
+    return '—';
+  }
+  const date = new Date(ms);
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+}
 
 export function PaywallScreen({
   license,
@@ -33,51 +55,93 @@ export function PaywallScreen({
 }: Props) {
   const unlocked = license?.unlocked ?? false;
   const debugBypass = license?.debugBypass ?? false;
-  const connected = license?.providerConnected ?? false;
-  const price = license?.priceLabel ?? null;
+  const entitlementValid = license?.entitlementValid ?? false;
+  const trialActive = license?.trialActive ?? false;
+  const trialExpired = license?.trialExpired ?? false;
+  const paymentsOpen = license?.paymentsOpen ?? false;
+  const connected = paymentsOpen && (license?.providerConnected ?? false);
+  const price = paymentsOpen ? license?.priceLabel ?? null : null;
+  const daysLeft = license?.trialDaysLeft ?? 0;
+  const trialEndsAt = license?.trialEndsAt ?? 0;
   const message =
     license?.message ??
-    'Checking licence status. If this stays here, open Diagnostics.';
+    'Checking trial and licence status. If this stays here, open Diagnostics.';
+
+  const trialOnly = !debugBypass && !entitlementValid && trialActive;
+
+  const kicker = debugBypass
+    ? 'DEVELOPER BUILD'
+    : entitlementValid
+      ? 'LICENCE ACTIVE'
+      : trialActive
+        ? '30-DAY FREE TRIAL'
+        : paymentsOpen
+          ? 'ONE-TIME PURCHASE'
+          : 'TRIAL ENDED';
+
+  const headline = debugBypass
+    ? 'Developer\nbuild.'
+    : entitlementValid
+      ? 'Licence active.\nPower Mode ready.'
+      : trialActive
+        ? 'Free for\n30 days.'
+        : 'Trial ended.\nLocked for now.';
+
+  const pillLabel = debugBypass
+    ? 'Dev bypass'
+    : entitlementValid
+      ? 'Licensed'
+      : trialActive
+        ? 'Trial'
+        : 'Locked';
 
   const buyLabel = connected
     ? `Buy once${price ? ` · ${price}` : ''}`
-    : 'Purchase provider not connected';
+    : 'Payments are not open yet';
   const providerLabel =
     license?.provider === 'direct_apk'
       ? 'Direct checkout (device-bound)'
       : connected
         ? license?.provider ?? 'Connected'
-        : 'Not connected';
+        : 'Paused — no checkout';
   const canRefreshLicence =
-    unlocked && license?.provider === 'direct_apk' && connected;
+    entitlementValid && license?.provider === 'direct_apk' && connected;
 
   return (
     <ScrollView
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}>
       <Header
-        eyebrow="QuickRecharge / Licence"
-        title="Unlock Power Mode"
+        eyebrow="QuickRecharge / Trial & licence"
+        title="Trial & licence"
         onBack={canDismiss ? onBack : undefined}
         right={
           <Pill
-            label={unlocked ? (debugBypass ? 'Dev bypass' : 'Unlocked') : 'Locked'}
+            label={pillLabel}
             color={unlocked ? colors.lime : colors.orange}
           />
         }
       />
 
       <View style={styles.hero}>
-        <Text style={styles.kicker}>ONE-TIME PURCHASE</Text>
+        <Text style={styles.kicker}>{kicker}</Text>
         <Text style={styles.headline}>
-          Pay once.{'\n'}
-          <Text style={{color: colors.lime}}>Keep it.</Text>
+          {headline.split('\n')[0]}
+          {'\n'}
+          <Text style={{color: unlocked ? colors.lime : colors.orange}}>
+            {headline.split('\n')[1]}
+          </Text>
         </Text>
         <Text style={styles.lead}>
-          No subscription. No ads. No app account. One payment unlocks Power
-          Mode on this install. The licence is bound to this phone's secure
-          device key, so reinstalling or downloading the APK again stays locked
-          and needs its own licence.
+          {debugBypass
+            ? 'Debug and standalone test builds bypass the trial and licence gate so Power Mode, auto-start and ads can be tested.'
+            : entitlementValid
+              ? 'A verified device-bound licence is stored on this install. Power Mode is active.'
+              : trialActive
+                ? `Your free 30-day trial is active with ${daysLeft} ${
+                    daysLeft === 1 ? 'day' : 'days'
+                  } left. No payment account is set up yet and nothing is being charged.`
+                : 'Your 30-day free trial has ended. Payments are not open yet — no payment account or price is set up — so QuickRecharge is locked for now. Nothing was charged.'}
         </Text>
       </View>
 
@@ -94,93 +158,158 @@ export function PaywallScreen({
       </Panel>
 
       <Panel
-        title="Licence status"
-        right={unlocked ? 'ACTIVE' : 'NOT UNLOCKED'}
+        title="Trial & licence status"
+        right={
+          debugBypass
+            ? 'BYPASSED'
+            : entitlementValid
+              ? 'ACTIVE'
+              : trialOnly
+                ? 'TRIAL ACTIVE'
+                : 'LOCKED'
+        }
         accent={unlocked ? colors.lime : colors.orange}>
         {debugBypass ? (
           <View style={styles.noticeBox}>
             <Text style={styles.noticeTitle}>Developer build</Text>
-            <Text style={styles.noticeBody}>
-              Debug builds bypass the licence gate so power control, prompts and
-              auto-start can be tested. Release builds stay locked until a real payment
-              provider verifies a purchase.
-            </Text>
+            <Text style={styles.noticeBody}>{message}</Text>
           </View>
-        ) : unlocked ? (
+        ) : entitlementValid ? (
           <View style={styles.noticeBox}>
-            <Text style={styles.noticeTitle}>Active on this device</Text>
+            <Text style={styles.noticeTitle}>Licence verified</Text>
+            <Text style={styles.noticeBody}>{message}</Text>
+          </View>
+        ) : trialActive ? (
+          <View style={styles.noticeBox}>
+            <Text style={styles.noticeTitle}>Free trial active</Text>
             <Text style={styles.noticeBody}>{message}</Text>
           </View>
         ) : (
           <View style={[styles.noticeBox, styles.noticeBoxWarn]}>
             <Text style={[styles.noticeTitle, {color: colors.orangeSoft}]}>
-              {connected
-                ? 'Licence not active on this install'
-                : 'Payments are not connected yet'}
+              {trialExpired ? 'Free trial ended' : 'Not unlocked'}
             </Text>
             <Text style={styles.noticeBody}>{message}</Text>
           </View>
         )}
 
-        <View style={styles.metaRow}>
-          <Text style={styles.metaLabel}>PRICE</Text>
-          <Text style={styles.metaValue}>
-            {price ??
-              (connected ? 'Shown in secure checkout' : 'Not set')}
-          </Text>
-        </View>
-        <View style={styles.metaRow}>
-          <Text style={styles.metaLabel}>PROVIDER</Text>
-          <Text style={styles.metaValue}>{providerLabel}</Text>
-        </View>
+        {!debugBypass ? (
+          <>
+            <View style={styles.metaRow}>
+              <Text style={styles.metaLabel}>TRIAL</Text>
+              <Text style={styles.metaValue}>
+                {trialActive
+                  ? `${daysLeft} ${daysLeft === 1 ? 'DAY' : 'DAYS'} LEFT`
+                  : trialExpired
+                    ? 'ENDED'
+                    : '—'}
+              </Text>
+            </View>
+            <View style={styles.metaRow}>
+              <Text style={styles.metaLabel}>TRIAL ENDS</Text>
+              <Text style={styles.metaValue}>
+                {trialEndsAt > 0 ? formatDate(trialEndsAt).toUpperCase() : '—'}
+              </Text>
+            </View>
+            <View style={styles.metaRow}>
+              <Text style={styles.metaLabel}>PAYMENTS</Text>
+              <Text style={styles.metaValue}>
+                {paymentsOpen ? 'OPEN' : 'NOT OPEN YET'}
+              </Text>
+            </View>
+            <View style={styles.metaRow}>
+              <Text style={styles.metaLabel}>PRICE</Text>
+              <Text style={styles.metaValue}>
+                {price ?? (paymentsOpen ? 'Shown in checkout' : 'Not set yet')}
+              </Text>
+            </View>
+            <View style={styles.metaRow}>
+              <Text style={styles.metaLabel}>CHECKOUT</Text>
+              <Text style={styles.metaValue}>{providerLabel}</Text>
+            </View>
+          </>
+        ) : null}
 
         <View style={styles.actions}>
-          <PrimaryButton
-            label={buyLabel}
-            onPress={onPurchase}
-            disabled={!connected || unlocked}
-            loading={busy}
-          />
-          <PrimaryButton
-            label={
-              unlocked
-                ? canRefreshLicence
-                  ? 'Refresh licence'
-                  : 'Licence active'
-                : 'Restore purchase'
-            }
-            variant="dark"
-            small
-            onPress={onRestore}
-            disabled={busy || (unlocked && !canRefreshLicence)}
-            style={{marginTop: 9}}
-          />
+          {paymentsOpen ? (
+            <>
+              <PrimaryButton
+                label={buyLabel}
+                onPress={onPurchase}
+                disabled={!connected || unlocked}
+                loading={busy}
+              />
+              <PrimaryButton
+                label={
+                  entitlementValid
+                    ? canRefreshLicence
+                      ? 'Refresh licence'
+                      : 'Licence active'
+                    : 'Restore purchase'
+                }
+                variant="dark"
+                small
+                onPress={onRestore}
+                disabled={busy || (entitlementValid && !canRefreshLicence)}
+                style={{marginTop: 9}}
+              />
+            </>
+          ) : (
+            <>
+              <PrimaryButton
+                label="Payments are not open yet"
+                onPress={onPurchase}
+                disabled
+              />
+              <Text style={styles.paymentNote}>
+                Checkout is switched off for now. No payment account or final
+                price is configured, so there is no way to charge you. Once the
+                30-day trial ends, QuickRecharge stays locked until payments
+                open.
+              </Text>
+            </>
+          )}
         </View>
       </Panel>
 
-      <Panel title="How licensing works" right="HONEST LIMIT">
+      <Panel title="How the trial works" right="HONEST LIMIT">
         <Text style={styles.honestBody}>
-          The direct-APK route uses a web checkout and a licence backend. After
-          the payment provider confirms payment by signed webhook, the server
-          signs a one-time licence token bound to this install's Android
-          Keystore key. The app verifies that signature offline before
-          unlocking. Reinstalling removes the device key, so a fresh download
-          needs its own licence — no app account is created. If this build has
-          no licence backend and signing key configured, nothing is charged
-          and release builds stay locked.
+          The 30-day free trial starts the first time QuickRecharge launches
+          and is stored on this phone. Delete my data keeps the start timestamp
+          so it cannot reset the trial. When the trial ends, Power Mode and the
+          30% watcher stop until payments open or a previously verified licence
+          is present. Clearing app data or reinstalling resets local trial
+          state because there is no app account.
         </Text>
         <Text style={styles.honestSmall}>
-          Client-side checks can be tampered with on a rooted phone. Real
-          protection comes from the backend issuing tokens only to the device
-          key that paid. Refunds and revocations are checked on Restore
-          purchase; an offline token does not expire by itself.
+          Payments are deliberately closed for now: the direct-APK checkout
+          backend still exists in test mode, but this build cannot start a
+          purchase or restore a payment. Checkout will stay off until a real
+          payment account, final price and release signing are in place.
+        </Text>
+      </Panel>
+
+      <Panel title="Fullscreen ads" right="GOOGLE ADMOB">
+        <Text style={styles.honestBody}>
+          When Power Mode activates automatically at 30%, QuickRecharge tries
+          to open and shows a Google AdMob fullscreen ad first, then continues
+          into the app. If Android blocks that background open, the ad is shown
+          the next time you open the app. The ad is never shown for manual
+          starts. Google AdMob and its partners may collect device identifiers,
+          IP address, ad interactions and diagnostic data to serve and measure
+          ads under Google’s policies. QuickRecharge never sends your app list,
+          recent-use timestamps or screen content to the ad SDK.
+        </Text>
+        <Text style={styles.honestSmall}>
+          Debug and standalone test builds request Google’s test ad unit;
+          release builds use the QuickRecharge AdMob unit. Ads are never shown
+          while the app is locked after the trial ends.
         </Text>
       </Panel>
 
       <Text style={styles.footer}>
         QuickRecharge never records app names in diagnostics or cloud sync.
-        Licence checks carry only the device public key and purchase status,
-        never app usage.
+        Licence checks and ad requests never include your app usage.
       </Text>
     </ScrollView>
   );
@@ -278,6 +407,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
+    gap: 10,
   },
   metaLabel: {
     ...type.micro,
@@ -289,9 +419,18 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     color: colors.textSoft,
     letterSpacing: 0.4,
+    flexShrink: 1,
+    textAlign: 'right',
   },
   actions: {
     marginTop: 16,
+  },
+  paymentNote: {
+    ...type.small,
+    fontSize: 11,
+    lineHeight: 17,
+    color: colors.faint,
+    marginTop: 10,
   },
   honestBody: {
     ...type.small,

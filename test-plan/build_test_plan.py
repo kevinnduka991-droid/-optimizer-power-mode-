@@ -181,7 +181,7 @@ def body_row(values: list, height: float | None = 48) -> tuple[float | None, lis
 # ---------------------------------------------------------------------------
 readme_rows: list[tuple[float | None, list[Cell]]] = [
     title_row("OPTIMIZER / POWER MODE", 6, 40),
-    body_row(["Test plan and setup guide", Cell("v8.2", 5), "", "", "", ""], 22),
+    body_row(["Test plan and setup guide", Cell("v8.3", 5), "", "", "", ""], 22),
     body_row(
         [
             "The goal",
@@ -381,8 +381,8 @@ setup_rows: list[tuple[float | None, list[Cell]]] = [
         [
             9,
             "Open the app",
-            "Open QuickRecharge. A debug build bypasses the licence gate for testing; a configured release build shows the hosted direct-APK checkout and stays on the paywall until a verified licence is present. Turn on the three core accesses: Screen control, Stay awake, Session status. App blocker/accessibility is NOT required for safe mode; it is optional advanced strict mode under Strict app blocking.",
-            "Debug: 3/3 core are ON, Setup shows Safe mode ready and Licence shows DEV. Release: the paywall shows licence status and Buy/Restore when the licence backend is configured, or 'Payments are not connected yet' when it is not.",
+            "Open QuickRecharge. A debug build bypasses the trial/licence gate for testing and uses Google's test ad unit. A release build gets a 30-day free trial from first launch; after expiry it shows a locked paywall saying Payments are not open yet. Payments are deliberately closed in v8.3. Turn on the three core accesses: Screen control, Stay awake, Session status. App blocker/accessibility is NOT required for safe mode; it is optional advanced strict mode under Strict app blocking.",
+            "Debug: 3/3 core are ON, Setup shows Safe mode ready and Trial & licence shows DEV. Release: fresh install shows 30-DAY FREE TRIAL with days left, Payments NOT OPEN YET and a disabled Payments are not open yet button; after simulated expiry the app locks.",
             "See Troubleshooting. On some phones Accessibility needs Allow restricted settings first.",
             "",
         ],
@@ -521,13 +521,13 @@ test_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "T7",
-            "Licence gate",
-            "1. In the debug build confirm Setup shows Licence DEV and Power Mode can start (debug bypass for testing). 2. Install a release APK built with the hosted licence backend URL + signing public key on a clean install. 3. Confirm the paywall is locked, price and provider are shown, and Power Mode cannot start. 4. Tap Buy once, complete the hosted Paystack test checkout, return and tap Restore purchase; confirm the app unlocks. 5. Force-stop, turn on airplane mode, relaunch: the stored token still unlocks. 6. Revoke the order on the backend (or send a signed refund webhook) and tap Refresh licence: the app locks and says refunded or revoked; relaunch stays locked. 7. Uninstall and reinstall the release APK: the new device key stays locked; Restore purchase says no paid licence was found for this install. 8. Also check an unconfigured build stays locked with 'Payments are not connected yet'.",
-            "Debug is clearly marked DEV and usable for testing. A configured release is locked until a verified purchase, unlocks after checkout + Restore purchase, survives an offline relaunch, locks again after online revocation/refresh, and stays locked after uninstall/reinstall with a new device key. An unconfigured release stays locked with no charge.",
-            "Release starts without a verified entitlement; the UI claims a purchase succeeded or charged; a reinstall unlocks with the old licence; revoked licence stays unlocked after online refresh; debug bypass leaks into release.",
+            "Trial, payments-closed lockout and activation ad",
+            "1. In the debug build confirm Setup shows Trial & licence DEV and Power Mode can start (debug bypass for testing). 2. Install a release APK on a clean install (uninstall any older build first). 3. Confirm Setup shows 30-DAY FREE TRIAL with 30 days left, Diagnostics shows Trial active and Payments NOT OPEN YET, and the Trial & licence screen shows the disabled Payments are not open yet button. 4. Tap Buy/Restore if present: no browser/checkout opens and the honest Payments are not open yet message appears. 5. Start a manual session: no ad appears. 6. Simulate/backdate the stored trial_started_at past 30 days on a test-capable build (or use the JVM TrialPolicy tests for the boundary) and relaunch: the app is locked on the paywall, the watcher stops and any active session ends with brightness/timeout restored, and no ad is requested while locked. 7. With trial active, trigger automatic activation at exactly 30% (or the test receiver/auto-start path): confirm the app is requested to open, the dark overlay appears, a fullscreen Google test interstitial (debug/standaloneTest) or owner AdMob unit (release) shows first, dismissing continues into QuickRecharge. 8. If Android blocks the background open, open the app manually and confirm the pending ad shows before the app content; confirm Diagnostics records activation_ad_triggered / ad_shown / ad_dismissed (or ad_load_failed + graceful continue). 9. Confirm manual Start never sets pending_activation_ad or shows an ad.",
+            "Fresh release starts with 30 days free and payments clearly not open; no checkout is launched. After 30 days the app locks, watcher stops, active session ends cleanly and no ad is shown. Automatic 30% activation shows the fullscreen ad first (or shows it on next open if background launch is blocked); ad failure/timeout never blocks the app; manual starts show no ad; debug/standaloneTest use Google test ads.",
+            "Release takes payment or shows live pricing; paywall implies payments open; trial never expires; locked app still runs watcher or shows ads; manual start shows an ad; ad failure leaves the overlay stuck; release uses test ad unit or debug uses owner unit.",
             "Must pass",
-            "Pass (test mode; admin revoke)",
-            "30 Dec 2026, Itel A673L / Android 15, release APK CI 52718344448: fresh install locked (Buy once · ₦500 placeholder, Direct checkout device-bound); Paystack test payment for order e1703971-a396-49ef-964d-a6b0a08c18ac succeeded; webhook URL had a trailing ')' -> 404, fixed to https://quickrecharge-license.netlify.app/v1/webhook/paystack and resend delivered 200 -> order paid; Restore purchase verified ACTIVE and unlocked; offline (airplane-mode) force-stop relaunch stayed unlocked; backend POST /v1/admin/revoke (not a real Paystack refund) -> Refresh licence locked with 'refunded or revoked', relaunch stayed locked; uninstall + reinstall -> new key fingerprint, locked, Restore said no paid licence found for this install. Live backend script also verified claim-before-paid 402, bad webhook signature 401, duplicate paid webhook idempotent 200, signed claim token, revoked claim 403. Paystack endpoint events updated to subscribe refund.processed and backend parser hardened (deploy 6b3584c3d280d196a07ca4f9); test refund queued pending, so live refund.processed delivery not observed. Limitations: Paystack test key only, placeholder ₦500 price, debug-signed release, final price/promo and live key still pending.",
+            "Pending v8.3 phone verification",
+            "v8.3 unit/static evidence: TrialPolicyTest (5 cases), AdsPolicyTest (3 cases), selfcheck (136 checks) cover trial dates, payments-closed short-circuit, watcher/active-session lock cleanup, pending flag/overlay/timeout/locked guard, manual-start isolation and test-vs-release unit selection. Phone verification on Itel A673L pending CI build. Earlier v8.2 historical test (checkout now disabled): 30 Dec 2026 release CI 52718344448 verified test-mode purchase, unlock, offline relaunch, admin revoke and reinstall lock; backend test mode and migration 004 remain live but are not reachable from the app in v8.3.",
         ],
         112,
     ),
@@ -962,8 +962,8 @@ trouble_rows: list[tuple[float | None, list[Cell]]] = [
     body_row(
         [
             "Release build is stuck on the paywall",
-            "No verified entitlement on this install. A build without licence backend URL + signing public key reports Payments are not connected yet; a revoked licence clears on Refresh licence; a fresh install needs its own licence.",
-            "Use the debug APK with Metro for functional testing. In a configured release, complete hosted Paystack checkout then tap Restore purchase; for a refund/revocation tap Refresh licence. Check /health reports storeReady and providerConfigured true. Final price/promo, live Paystack key and release signing are still pending before selling.",
+            "Expected after the 30-day free trial ends: payments are deliberately closed in v8.3 (PAYMENTS_OPEN = false), so the app locks and shows Payments are not open yet until a payment account, live key and final price are set up. Debug/standaloneTest bypass the gate for testing.",
+            "Use the debug APK with Metro for functional testing. To retest a release trial, uninstall (clears app data and the trial timestamp, since there is no account) and reinstall. Do not flip PAYMENTS_OPEN or take real money until Kevin chooses the payment account, live key and final price; the website privacy page also still needs owner approval to disclose ads.",
             "",
             "",
             "",
@@ -996,7 +996,7 @@ trouble_rows: list[tuple[float | None, list[Cell]]] = [
         [
             "Watcher paused after Delete my data",
             "Expected: Delete my data stops the session and watcher, restores display settings, wipes local data and keeps the purchase entitlement.",
-            "Tap Restart watcher in Keep alive or start Power Mode manually; auto-start re-arms at 30%. The entitlement is deliberately kept so deleting data does not remove a paid licence.",
+            "Tap Restart watcher in Keep alive or start Power Mode manually; auto-start re-arms at 30%. The trial start timestamp and any stored purchase entitlement are deliberately kept so deleting data cannot reset the trial or remove a paid licence.",
             "",
             "",
             "",

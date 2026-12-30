@@ -58,6 +58,8 @@ object Store {
     private const val KEY_STRICT_MODE = "strict_mode_enabled"
     private const val KEY_BLOCKER_PAUSED_UNTIL = "blocker_paused_until"
     private const val KEY_LICENSE = "license_entitlement"
+    private const val KEY_TRIAL_STARTED = "trial_started_at"
+    private const val KEY_PENDING_ACTIVATION_AD = "pending_activation_ad"
     private const val KEY_CRASH_OPT_IN = "crash_reports_opt_in"
     private const val MAX_SAMPLES = 500
     private const val MAX_USAGE_ENTRIES = 300
@@ -374,6 +376,42 @@ object Store {
         }
     }
 
+    // ---------------------------------------------------------------- trial
+    /**
+     * Epoch ms when this install's 30-day free trial began. The first call
+     * starts it; every later call returns the same timestamp. Kept across
+     * Delete my data so clearing data cannot reset the trial.
+     */
+    fun trialStartedAt(
+        context: Context,
+        now: Long = System.currentTimeMillis(),
+    ): Long {
+        synchronized(lock) {
+            val p = prefs(context)
+            val existing = p.getLong(KEY_TRIAL_STARTED, 0L)
+            if (existing > 0L) {
+                return existing
+            }
+            p.edit().putLong(KEY_TRIAL_STARTED, now).commit()
+            return now
+        }
+    }
+
+    // --------------------------------------------------- activation ad flag
+    /**
+     * Set when Power Mode starts automatically at 30%. The auto-launched
+     * activity (or, if Android blocks background launches, the next manual
+     * open) shows the fullscreen ad first and clears the flag.
+     */
+    fun pendingActivationAd(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_PENDING_ACTIVATION_AD, false)
+
+    fun setPendingActivationAd(context: Context, pending: Boolean) {
+        synchronized(lock) {
+            prefs(context).edit().putBoolean(KEY_PENDING_ACTIVATION_AD, pending).apply()
+        }
+    }
+
     // ------------------------------------------------------------- settings
     fun saveSnapshot(context: Context, snapshot: SettingsSnapshot) {
         val json = JSONObject()
@@ -460,14 +498,20 @@ object Store {
      * state. Callers stop the watcher and restore settings first.
      * The purchase entitlement is kept: it is proof of payment, not
      * personal data, and losing it on "Delete my data" would be unfair.
+     * The trial start timestamp is also kept so deleting data cannot be used
+     * to reset the 30-day free trial.
      */
     fun wipeAll(context: Context) {
         synchronized(lock) {
             val p = prefs(context)
             val entitlement = p.getString(KEY_LICENSE, null)
+            val trialStarted = p.getLong(KEY_TRIAL_STARTED, 0L)
             val editor = p.edit().clear()
             if (!entitlement.isNullOrEmpty()) {
                 editor.putString(KEY_LICENSE, entitlement)
+            }
+            if (trialStarted > 0L) {
+                editor.putLong(KEY_TRIAL_STARTED, trialStarted)
             }
             editor.commit()
         }

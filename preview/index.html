@@ -1509,7 +1509,7 @@
       <h1>Every app.<br /><span>Only what you use.</span></h1>
       <p>
         The real v8 flow, clickable. Auto-start at 30%, recent-use window,
-        unused-app prompt, the licence gate and counts-only diagnostics.
+        unused-app prompt, the trial &amp; licence gate, activation ad disclosure and counts-only diagnostics.
       </p>
     </div>
 
@@ -1678,7 +1678,7 @@
             </p>
             <div style="display:flex;gap:24px;justify-content:center">
               <button class="link" data-go="diagnostics">Diagnostics →</button>
-              <button class="link" data-go="paywall">Licence →</button>
+              <button class="link" data-go="paywall">Trial &amp; licence →</button>
             </div>
           </div>
         </section>
@@ -1688,19 +1688,20 @@
           <div class="hdr">
             <button class="back" data-go="setup" aria-label="Back">‹</button>
             <div style="flex:1;padding-left:2px">
-              <div class="eyebrow">QuickRecharge / Licence</div>
-              <h2>Unlock Power Mode</h2>
+              <div class="eyebrow">QuickRecharge / Trial &amp; licence</div>
+              <h2>Trial &amp; licence</h2>
             </div>
-            <span class="pill orange">Locked</span>
+            <span class="pill">Trial</span>
           </div>
 
           <div class="hero-copy">
-            <div class="kicker">ONE-TIME PURCHASE</div>
-            <p class="big">Pay once.<br /><span>Keep it.</span></p>
+            <div class="kicker">30-DAY FREE TRIAL</div>
+            <p class="big">Free for<br /><span>30 days.</span></p>
             <p>
-              No subscription. No ads. No app account. Once a payment provider
-              is connected, one licence unlocks Power Mode and restores when you
-              reinstall on the same store account or device.
+              Every fresh install gets a 30-day free trial from first launch.
+              No app account, no subscription and no charge during the trial.
+              Payments are not open yet, so when the trial ends QuickRecharge
+              locks until a payment account and price are set up.
             </p>
           </div>
 
@@ -1727,8 +1728,8 @@
               <div class="rule">
                 <div class="rule-num">03</div>
                 <div>
-                  <div class="rule-title">Optional strict prompts</div>
-                  <div class="rule-copy">When you turn strict mode on, apps unused for 30 minutes ask Allow / Keep optimised first.</div>
+                  <div class="rule-title">Fullscreen activation ad</div>
+                  <div class="rule-copy">A Google AdMob fullscreen ad shows first when Power Mode activates automatically at 30%.</div>
                 </div>
               </div>
             </div>
@@ -1736,49 +1737,75 @@
 
           <div class="panel orange">
             <div class="panel-top">
-              <span class="panel-title">Licence status</span>
-              <span class="panel-right">NOT UNLOCKED</span>
+              <span class="panel-title">Trial &amp; licence status</span>
+              <span class="panel-right">TRIAL ACTIVE</span>
             </div>
-            <div class="privacy" style="margin:0 0 12px;border-color:rgba(255,107,44,.35);background:rgba(255,107,44,.05)">
-              <div class="privacy-title" style="color:var(--orange)">Licence not active on this install</div>
-              <p>In a release build, a one-time payment through the hosted Paystack checkout unlocks Power Mode on this install. This offline preview never charges anything; the live price is the ₦500 test placeholder pending final confirmation.</p>
+            <div class="privacy" style="margin:0 0 12px;border-color:rgba(201,255,61,.35);background:rgba(201,255,61,.05)">
+              <div class="privacy-title" style="color:var(--lime)">Free trial active</div>
+              <p>Your 30-day free trial has 30 days left. Payments are not open yet — no payment account or price is set up and nothing is charged. When the trial ends, QuickRecharge stays locked until payments open.</p>
+            </div>
+            <div class="env-row">
+              <span class="env-label">Trial</span>
+              <span class="env-value">30 DAYS LEFT</span>
+            </div>
+            <div class="env-row">
+              <span class="env-label">Payments</span>
+              <span class="env-value">NOT OPEN YET</span>
             </div>
             <div class="env-row">
               <span class="env-label">Price</span>
-              <span class="env-value">₦500 (placeholder)</span>
+              <span class="env-value">Not set yet</span>
             </div>
             <div class="env-row" style="border-bottom:0">
-              <span class="env-label">Provider</span>
-              <span class="env-value">Direct checkout (device-bound)</span>
+              <span class="env-label">Checkout</span>
+              <span class="env-value">PAUSED — NO CHECKOUT</span>
             </div>
-            <button class="btn" disabled style="margin-top:14px;width:100%">Buy once · ₦500 (preview)</button>
-            <button class="btn dark small" id="restore-btn" style="margin-top:8px;width:100%">Restore purchase</button>
+            <button class="btn" disabled style="margin-top:14px;width:100%">Payments are not open yet</button>
           </div>
 
           <div class="panel">
             <div class="panel-top">
-              <span class="panel-title">How licensing works</span>
+              <span class="panel-title">How the trial works</span>
               <span class="panel-right">HONEST LIMIT</span>
             </div>
             <p class="body-copy">
-              The direct-APK route uses a web checkout and a licence backend. After
-              the payment provider confirms payment by signed webhook, the server
-              signs a one-time licence token bound to this install's Android
-              Keystore key. Reinstalling destroys that key, so a fresh download
-              stays locked and needs its own licence — no app account is created.
-              The live backend currently runs Paystack test mode with a placeholder
-              ₦500 price; client-side checks can be tampered with on a rooted phone.
+              The 30-day free trial starts the first time QuickRecharge launches
+              and is stored on this phone. Delete my data keeps the start
+              timestamp so it cannot reset the trial. Clearing app data or
+              reinstalling resets local trial state because there is no app
+              account. When the trial ends, Power Mode and the 30% watcher stop
+              and the app stays locked until payments are deliberately opened.
             </p>
             <p class="body-copy" style="margin-top:10px">
-              Debug builds bypass this gate so power control, optional prompts
-              and 30% auto-start can be tested on a phone. That is why the
-              dashboard shows DEV above.
+              Payments are deliberately closed for now: the direct-APK backend
+              exists in test mode, but this build cannot start a purchase or
+              restore a payment. Debug and standalone test builds bypass the
+              trial gate for testing.
+            </p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-top">
+              <span class="panel-title">Fullscreen ads</span>
+              <span class="panel-right">GOOGLE ADMOB</span>
+            </div>
+            <p class="body-copy">
+              When Power Mode activates automatically at 30%, QuickRecharge tries
+              to open and shows a Google AdMob fullscreen ad first, then continues
+              into the app. If Android blocks that background open, the ad is
+              shown the next time the app is opened. Manual starts never show an
+              ad, and no ad is requested while the app is locked after the trial.
+              Google AdMob and its partners may collect device identifiers, IP
+              address and ad interactions under Google's policies; QuickRecharge
+              never sends your app list or screen content to the ad SDK. Release
+              builds use the QuickRecharge AdMob unit; debug and test builds use
+              Google's test ad unit.
             </p>
           </div>
 
           <p class="honest">
-            QuickRecharge never records app names in diagnostics or cloud sync.
-            Licence checks will carry only purchase status, never app usage.
+            Offline preview — nothing here charges or sends data. QuickRecharge
+            never records app names in diagnostics or cloud sync.
           </p>
         </section>
 
@@ -2079,7 +2106,7 @@
   <aside class="rail">
     <nav class="screens-nav" aria-label="Preview screens">
       <button data-go="setup" class="active"><b>01</b>Setup</button>
-      <button data-go="paywall"><b>02</b>Licence</button>
+      <button data-go="paywall"><b>02</b>Trial</button>
       <button data-go="active"><b>03</b>Session</button>
       <button data-go="diagnostics"><b>04</b>Log</button>
       <button data-go="summary"><b>05</b>Result</button>
@@ -2092,7 +2119,7 @@
         <li>Start a session and use “Simulate unused app” in safe mode: apps open freely. Turn on strict mode (with the warning and simulated accessibility) to see the Allow for 30 min / Keep optimised overlay, then pause or resume prompts.</li>
         <li>While on battery, Power Mode stays conservative for the whole session: BALANCED (brightness cap 30) above 80%, CONSERVE (15) at 80% or lower or when the drain projection trails the target, and RESERVE (10) at 8% or lower / 30 m projected or less. FULL brightness returns only while charging.</li>
         <li>End below 30%: auto-start pauses until the battery charges above 30%. Plug in the charger to watch control pause.</li>
-        <li>Open Licence to see the locked release state and the device-bound Paystack checkout route.</li>
+        <li>Open Trial &amp; licence to see the 30-day free trial state, the payments-not-open paywall and the Google AdMob activation ad disclosure.</li>
       </ol>
     </div>
 
@@ -2109,8 +2136,8 @@
       <h3>What is real here</h3>
       <p>
         The screens, copy, colour rules, 30% auto-start rule, safe-mode default,
-        optional strict mode, 30-minute recent window, unused-app prompt, licence
-        gate and policy thresholds match the v8 source. Battery Saver guidance
+        optional strict mode, 30-minute recent window, unused-app prompt, trial &amp; licence
+        gate, activation ad copy and policy thresholds match the v8.3 source. Battery Saver guidance
         opens Android's own settings rather than switching it silently. The
         battery, timer and upload are simulated so the preview can run in a browser.
       </p>
@@ -2185,6 +2212,11 @@
     license: {
       unlocked: true,
       debugBypass: true,
+      entitlementValid: false,
+      trialActive: true,
+      trialExpired: false,
+      trialDaysLeft: 30,
+      paymentsOpen: false,
       provider: 'not_connected',
       connected: false,
       price: null
@@ -2454,7 +2486,7 @@
 
     var hint = $('setup-hint');
     if (!state.license.unlocked) {
-      hint.textContent = 'Unlock QuickRecharge with a one-time purchase before starting.';
+      hint.textContent = 'Your 30-day free trial has ended. Payments are not open yet.';
       hint.className = 'hint warn';
     } else if (state.autoStartSuppressed) {
       hint.textContent = 'Auto-start is paused below 30%. Charge above 30% or start manually now.';
@@ -2603,7 +2635,8 @@
       ['Notifications', state.permissions.notifications ? 'ON' : 'OFF', state.permissions.notifications],
       ['Auto-start watcher', state.watcherRunning ? 'ON AT 30%' : (state.autoStartSuppressed ? 'PAUSED BELOW 30%' : 'OFF'), state.watcherRunning],
       ['Recent window', RECENT_WINDOW + 'm • ' + state.recentIds.length + ' RECENT', true],
-      ['Licence', state.license.unlocked ? (state.license.debugBypass ? 'DEBUG BYPASS' : 'UNLOCKED') : 'LOCKED', state.license.unlocked],
+      ['Trial & licence', state.license.debugBypass ? 'DEBUG BYPASS' : (state.license.trialActive ? 'TRIAL · ' + state.license.trialDaysLeft + 'D LEFT' : 'TRIAL ENDED'), Boolean(state.license.unlocked)],
+      ['Payments', state.license.paymentsOpen ? 'OPEN' : 'NOT OPEN YET', Boolean(state.license.paymentsOpen)],
       ['Cloud sync', state.cloud ? 'CONFIGURED' : 'NOT CONFIGURED', state.cloud],
       ['Sync identity', state.cloud ? '3f9c2a1b…' : 'PENDING', state.cloud],
       ['Upload queue', state.queue > 0 ? state.queue + ' PENDING' : 'EMPTY', state.queue === 0],
@@ -2686,7 +2719,7 @@
 
   function startSession(auto) {
     if (!state.license.unlocked) {
-      toast('Unlock QuickRecharge before starting Power Mode.');
+      toast(state.license.trialExpired ? 'Your 30-day free trial has ended. Payments are not open yet.' : 'Unlock QuickRecharge before starting Power Mode.');
       setScreen('paywall');
       return;
     }
@@ -2717,11 +2750,18 @@
     ).key;
     addEvent('session_started');
     if (state.permissions.accessibility) { addEvent('blocker_connected'); }
-    if (auto) { addEvent('auto_started'); }
+    if (auto) {
+      addEvent('auto_started');
+      addEvent('auto_activation_launch_requested');
+      addEvent('activation_ad_triggered');
+      addEvent('ad_sdk_initialized');
+      addEvent('ad_shown');
+      addEvent('ad_dismissed');
+    }
     setScreen('active');
     paintAll();
     var prompts = strictActive() && !state.blockerPaused;
-    toast((auto ? 'Auto-started at 30%.' : 'Session started.') +
+    toast((auto ? 'Auto-started at 30%. Activation ad shown first (simulated).' : 'Session started.') +
       (prompts ? ' Unused apps now ask first.' : ' Safe mode leaves app launches alone.'));
     if (timer) { clearInterval(timer); }
     timer = setInterval(tick, 1000);
@@ -2798,7 +2838,7 @@
 
   function dropToThirty() {
     if (!state.license.unlocked) {
-      toast('Unlock QuickRecharge before auto-start.');
+      toast(state.license.trialExpired ? 'Your 30-day free trial has ended. Payments are not open yet.' : 'Unlock QuickRecharge before auto-start.');
       setScreen('paywall');
       return;
     }
@@ -2958,6 +2998,11 @@
     state.license = {
       unlocked: true,
       debugBypass: true,
+      entitlementValid: false,
+      trialActive: true,
+      trialExpired: false,
+      trialDaysLeft: 30,
+      paymentsOpen: false,
       provider: 'not_connected',
       connected: false,
       price: null
@@ -3077,11 +3122,6 @@
     addEvent('permission_on');
     paintActive();
     toast('Battery exemption granted (simulated).');
-  });
-  $('restore-btn').addEventListener('click', function () {
-    addEvent('restore_attempt');
-    paintDiagnostics();
-    toast('Offline preview: on a real install this checks the licence backend for this device.');
   });
   $('send-log').addEventListener('click', sendLog);
   $('clear-log').addEventListener('click', function () {

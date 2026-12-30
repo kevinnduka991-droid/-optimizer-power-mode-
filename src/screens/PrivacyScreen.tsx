@@ -36,7 +36,7 @@ export function PrivacyScreen({
   const confirmDelete = () => {
     Alert.alert(
       'Delete my data?',
-      'This stops Power Mode, restores your brightness and timeout, resets strict app blocking to safe mode, then removes stored timestamps, sessions, battery samples, diagnostics, crash records and local sync state. Your purchase entitlement is kept. This cannot be undone.',
+      'This stops Power Mode, restores your brightness and timeout, resets strict app blocking to safe mode, then removes stored timestamps, sessions, battery samples, diagnostics, crash records and local sync state. Your purchase entitlement is kept, and so is the trial start date. This cannot be undone.',
       [
         {text: 'Cancel', style: 'cancel'},
         {
@@ -64,14 +64,14 @@ export function PrivacyScreen({
       <View style={styles.lead}>
         <Text style={styles.leadKicker}>COUNTS AND EVENTS ONLY</Text>
         <Text style={styles.leadTitle}>
-          QuickRecharge never collects app names, screen content, keystrokes or
-          ads.
+          QuickRecharge never collects app names, screen content or keystrokes.
         </Text>
         <Text style={styles.leadBody}>
           Safe mode only needs the battery level and whether the session is
           running. Watching app launches is optional strict mode and only
-          happens if you turn it on and grant accessibility. Everything below
-          is written in plain words.
+          happens if you turn it on and grant accessibility. Google AdMob serves
+          the fullscreen ad at automatic activation. Everything below is written
+          in plain words.
         </Text>
       </View>
 
@@ -97,9 +97,9 @@ export function PrivacyScreen({
           body="The full crash text stays on this phone so you can copy it. Crash upload is off unless you switch it on."
         />
         <Fact
-          label="Purchase entitlement"
+          label="Trial & licence"
           value="Kept on Delete my data"
-          body="Proof of payment, not personal data. It is kept so deleting data does not take away a licence you paid for. When direct checkout is configured, verifying it sends only this install's device public key and purchase status — never app usage."
+          body="The first-launch timestamp starts the 30-day free trial; keeping it means Delete my data cannot reset the trial. A previously verified device-bound licence is also kept as proof of payment. No payment checkout is open in this build."
           last
         />
       </Panel>
@@ -115,21 +115,42 @@ export function PrivacyScreen({
             event names/counts and crash class names using an anonymous
             sign-in with no name, email or account profile. Rows stay until you
             use Delete my data. Nothing is uploaded automatically from this
-            screen while you are not sending a log.
+            screen while you are not sending a log. Separately, at each
+            automatic activation the Google Mobile Ads SDK connects to Google to
+            request the fullscreen ad described below.
           </Text>
         ) : (
           <Text style={styles.bodyText}>
             This build has no cloud-sync backend configured, so diagnostics and
             crash records are not uploaded. “Send log” opens your phone’s share
-            sheet and you choose where it goes. If direct licence checkout is
-            configured, checking a licence sends only this install’s device
-            public key and purchase status — never app usage.
+            sheet and you choose where it goes. At each automatic activation the
+            Google Mobile Ads SDK connects to Google to request the fullscreen ad
+            described below; it never receives your app usage.
           </Text>
         )}
         <Text style={styles.footnote}>
           {cloud
             ? 'Delete my data also asks this install’s cloud rows to be removed; offline it tells you a retry is needed.'
             : 'When cloud sync is connected later, this screen will show exactly what is sent and how long it is kept.'}
+        </Text>
+      </Panel>
+
+      <Panel title="Fullscreen ads" right="GOOGLE ADMOB">
+        <Text style={styles.bodyText}>
+          When Power Mode activates automatically at 30%, QuickRecharge tries to
+          open and requests a fullscreen interstitial ad from Google AdMob
+          before the app screen is revealed. If Android blocks that background
+          open, the ad is requested the next time you open the app. Manual
+          starts never request an ad, and no ad is requested after the trial
+          ends while the app is locked. The Google Mobile Ads SDK may collect
+          and send to Google: your device’s IP address, advertising ID and App
+          Set ID, ad interactions (impressions, clicks, dismissals), and
+          diagnostic or performance information. Google uses this to deliver,
+          measure and protect ads under its own privacy policy. QuickRecharge
+          does not send your app list, recent-use timestamps, battery readings
+          or screen content to the ad SDK. Debug and test builds request
+          Google’s test ad unit; release builds use the QuickRecharge AdMob
+          unit.
         </Text>
       </Panel>
 
@@ -151,7 +172,8 @@ export function PrivacyScreen({
           timeout, resets strict app blocking to safe mode, then erases the
           recent-use timestamps, battery samples, diagnostics, crash records
           and local sync queue. The watcher stays paused until you start Power
-          Mode or tap Restart watcher, and your purchase entitlement is kept.
+          Mode or tap Restart watcher. Your purchase entitlement is kept and
+          the trial start date is kept so the 30-day trial cannot be reset.
         </Text>
         <PrimaryButton
           label={deleting ? 'Deleting…' : 'Delete my data'}
@@ -167,8 +189,9 @@ export function PrivacyScreen({
       </Panel>
 
       <Text style={styles.bottomNote}>
-        Plain-language summary of the project privacy policy. No accounts, no
-        advertising, no analytics SDKs and no third-party trackers.
+        Plain-language summary of the project privacy policy. No app accounts.
+        Google AdMob is the only third-party advertising SDK; there are no
+        analytics or other third-party trackers.
       </Text>
     </ScrollView>
   );

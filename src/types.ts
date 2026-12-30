@@ -61,11 +61,20 @@ export interface OptimizerStatus {
 
 export interface LicenseState {
   unlocked: boolean;
+  /** True when a verified device-bound licence token is stored. */
+  entitlementValid: boolean;
   debugBypass: boolean;
   provider: string;
   providerConnected: boolean;
   priceLabel: string | null;
   message: string;
+  /** False while checkout is deliberately switched off. */
+  paymentsOpen: boolean;
+  trialActive: boolean;
+  trialExpired: boolean;
+  trialDaysLeft: number;
+  trialStartedAt: number;
+  trialEndsAt: number;
 }
 
 export interface DiagnosticEntry {

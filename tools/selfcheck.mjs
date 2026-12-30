@@ -106,9 +106,14 @@ heading('Project files');
   ['Auto-start policy', `${JAVA}/power/AutoStartPolicy.kt`],
   ['Battery charging reader', `${JAVA}/power/BatteryCharging.kt`],
   ['License manager', `${JAVA}/license/LicenseManager.kt`],
+  ['Trial policy', `${JAVA}/license/TrialPolicy.kt`],
+  ['Trial policy tests', `${TEST}/license/TrialPolicyTest.kt`],
   ['License crypto', `${JAVA}/license/LicenseCrypto.kt`],
   ['Direct-APK license provider', `${JAVA}/license/DirectApkLicenseProvider.kt`],
   ['License crypto tests', `${TEST}/license/LicenseCryptoTest.kt`],
+  ['Ads policy', `${JAVA}/ads/AdsPolicy.kt`],
+  ['Ads policy tests', `${TEST}/ads/AdsPolicyTest.kt`],
+  ['Ads controller', `${JAVA}/ads/AdsController.kt`],
   ['License backend', 'backend/licensing.mjs'],
   ['License backend server', 'backend/server.mjs'],
   ['License backend tests', 'backend/test/licensing.test.mjs'],
@@ -533,12 +538,19 @@ check('Charging wait uses charger connection, not BatteryStats isCharging', () =
   };
 });
 
-check('Release builds stay licence-locked until a provider is connected', () => {
+check('Release builds get a 30-day trial then lock because payments are closed', () => {
   const license = read(`${JAVA}/license/LicenseManager.kt`);
+  const trial = read(`${JAVA}/license/TrialPolicy.kt`);
+  const trialTests = read(`${TEST}/license/TrialPolicyTest.kt`);
+  const store = read(`${JAVA}/Store.kt`);
   const gradle = read('android/app/build.gradle');
   const mainBools = read('android/app/src/main/res/values/bools.xml');
   const testBools = read('android/app/src/standaloneTest/res/values/bools.xml');
   const workflow = read('.github/workflows/android-build.yml');
+  const paywall = read('src/screens/PaywallScreen.tsx');
+  const setup = read('src/screens/SetupScreen.tsx');
+  const diagnostics = read('src/screens/DiagnosticsScreen.tsx');
+  const wipe = store.slice(store.indexOf('fun wipeAll('), store.indexOf('private fun readSamples('));
   const ok =
     gradle.includes('buildConfig true') &&
     gradle.includes('standaloneTest {') &&
@@ -548,14 +560,127 @@ check('Release builds stay licence-locked until a provider is connected', () => 
     license.includes('BuildConfig.DEBUG') &&
     license.includes('R.bool.license_test_bypass') &&
     license.includes('"not_connected"') &&
-    license.includes('unlocked = false') &&
-    license.includes('Payments are not connected') &&
+    license.includes('PAYMENTS_OPEN = false') &&
+    license.includes('TrialPolicy.status') &&
+    license.includes('Store.trialStartedAt') &&
+    license.includes('Payments are not open yet') &&
+    license.includes('trialActive') &&
+    license.includes('trialDaysLeft') &&
+    license.includes('paymentsOpen') &&
+    trial.includes('TRIAL_DAYS = 30') &&
+    trial.includes('DAY_MS = 24L * 60L * 60L * 1000L') &&
+    trial.includes('fun status(startedAt: Long, now: Long)') &&
+    (trialTests.match(/@Test/g) || []).length >= 5 &&
+    store.includes('KEY_TRIAL_STARTED') &&
+    store.includes('fun trialStartedAt') &&
+    wipe.includes('KEY_TRIAL_STARTED') &&
     kotlinModule.includes('LicenseManager.isUnlocked') &&
     kotlinModule.includes('LicenseManager.purchase') &&
     kotlinModule.includes('LicenseManager.restore') &&
+    kotlinModule.includes('putBoolean("paymentsOpen"') &&
+    kotlinModule.includes('putBoolean("trialActive"') &&
+    paywall.includes('30-DAY FREE TRIAL') &&
+    paywall.includes('Payments are not open yet') &&
+    paywall.includes('Trial ended') &&
+    paywall.includes('START') === false &&
+    paywall.includes('No ads') === false &&
+    setup.includes('trialDaysLeft') &&
+    diagnostics.includes('paymentsOpen') &&
     workflow.includes('assembleStandaloneTest') &&
     workflow.includes('optimizer-standalone-test-apk');
-  return {ok, detail: 'release locked; standalone test bypass isolated to test variant'};
+  return {
+    ok,
+    detail: '30-day trial from first launch; locked paywall when it ends; checkout disabled',
+  };
+});
+
+check('Automated test stability and activation flow respect the licence gate', () => {
+  const controller = read(`${JAVA}/power/AutoStartController.kt`);
+  const service = read(`${JAVA}/power/PowerService.kt`);
+  const license = read(`${JAVA}/license/LicenseManager.kt`);
+  const ok =
+    controller.includes('LicenseManager.isUnlocked(context)') &&
+    controller.includes('Store.isActive(context)') &&
+    controller.includes('Store.endSession(context)') &&
+    controller.includes('PowerController.restore(context)') &&
+    service.includes('session_ended_license_locked') &&
+    license.includes('entitlementValid = localUnlocked') &&
+    license.includes('unlocked = localUnlocked || trial.active');
+  return {ok, detail: 'expired trial stops watcher and ends any active session'};
+});
+
+check('AdMob fullscreen ad is wired only to automatic 30% activation', () => {
+  const gradle = read('android/app/build.gradle');
+  const manifest = read('android/app/src/main/AndroidManifest.xml');
+  const policy = read(`${JAVA}/ads/AdsPolicy.kt`);
+  const policyTests = read(`${TEST}/ads/AdsPolicyTest.kt`);
+  const ads = read(`${JAVA}/ads/AdsController.kt`);
+  const activity = read(`${JAVA}/MainActivity.kt`);
+  const service = read(`${JAVA}/power/PowerService.kt`);
+  const store = read(`${JAVA}/Store.kt`);
+  const module = read(`${JAVA}/OptimizerModule.kt`);
+  const paywall = read('src/screens/PaywallScreen.tsx');
+  const privacy = read('src/screens/PrivacyScreen.tsx');
+  const startAuto = service.slice(
+    service.indexOf('private fun startAutoSession('),
+    service.indexOf('private fun requestAutoActivationAd('),
+  );
+  const startManual = module.slice(
+    module.indexOf('fun startSession('),
+    module.indexOf('fun endSession('),
+  );
+  const ok =
+    gradle.includes('com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0') &&
+    manifest.includes('com.google.android.gms.ads.APPLICATION_ID') &&
+    manifest.includes(
+      'android:value="ca-app-pub-5536959332977881~3836887668"',
+    ) &&
+    manifest.includes('tools:overrideLibrary="androidx.javascriptengine"') &&
+    policy.includes('ADMOB_APP_ID = "ca-app-pub-5536959332977881~3836887668"') &&
+    policy.includes(
+      'RELEASE_INTERSTITIAL_UNIT_ID = "ca-app-pub-5536959332977881/3836887668"',
+    ) &&
+    policy.includes(
+      'TEST_INTERSTITIAL_UNIT_ID = "ca-app-pub-3940256099942544/1033173712"',
+    ) &&
+    policy.includes('fun interstitialUnitId(isTestBuild: Boolean)') &&
+    (policyTests.match(/@Test/g) || []).length >= 3 &&
+    ads.includes('MobileAds.initialize(app, config)') &&
+    ads.includes('InitializationConfig.Builder(AdsPolicy.ADMOB_APP_ID)') &&
+    ads.includes('InterstitialAd.load(') &&
+    ads.includes('AdRequest.Builder(interstitialUnitId(app)).build()') &&
+    ads.includes('BuildConfig.DEBUG') &&
+    ads.includes('R.bool.license_test_bypass') &&
+    ads.includes('AdsPolicy.interstitialUnitId(isTestBuild(context))') &&
+    activity.includes('EXTRA_AUTO_ACTIVATION = "auto_activation_ad"') &&
+    activity.includes('Store.pendingActivationAd(this)') &&
+    activity.includes('Store.setPendingActivationAd(this, false)') &&
+    activity.includes('LicenseManager.isUnlocked(this)') &&
+    activity.includes('activation_ad_skipped_locked') &&
+    activity.includes('ad.show(this@MainActivity)') &&
+    activity.includes('onAdDismissedFullScreenContent()') &&
+    activity.includes('onAdFailedToShowFullScreenContent') &&
+    activity.includes('adOverlay') &&
+    activity.includes('AD_LOAD_TIMEOUT_MS') &&
+    service.includes('Store.setPendingActivationAd(this, true)') &&
+    service.includes('putExtra(MainActivity.EXTRA_AUTO_ACTIVATION, true)') &&
+    service.includes('auto_activation_launch_requested') &&
+    startAuto.includes('requestAutoActivationAd()') &&
+    !startManual.includes('requestAutoActivationAd') &&
+    !startManual.includes('EXTRA_AUTO_ACTIVATION') &&
+    store.includes('KEY_PENDING_ACTIVATION_AD') &&
+    store.includes('fun pendingActivationAd') &&
+    store.includes('fun setPendingActivationAd') &&
+    paywall.includes('Fullscreen ads') &&
+    paywall.includes('Google AdMob') &&
+    paywall.includes('manual') &&
+    privacy.includes('Fullscreen ads') &&
+    privacy.includes('Google AdMob') &&
+    privacy.includes('advertising ID');
+  return {
+    ok,
+    detail: 'GMA Next-Gen 1.7.0; release unit vs test unit; auto-activation ad-first overlay with fallback',
+  };
 });
 
 check('Direct-APK licence provider verifies device-bound backend tokens', () => {
@@ -687,19 +812,25 @@ check('Kotlin unit tests cover the 30% rule, recent window, strict mode and sett
   const batteryTests = read(`${TEST}/power/BatteryChargingTest.kt`);
   const clockTests = read(`${TEST}/power/SessionClockTest.kt`);
   const strictTests = read(`${TEST}/blocker/StrictModePolicyTest.kt`);
+  const trialTests = read(`${TEST}/license/TrialPolicyTest.kt`);
+  const adsTests = read(`${TEST}/ads/AdsPolicyTest.kt`);
   const policyCount = (policyTests.match(/@Test/g) || []).length;
   const autoCount = (autoTests.match(/@Test/g) || []).length;
   const batteryCount = (batteryTests.match(/@Test/g) || []).length;
   const clockCount = (clockTests.match(/@Test/g) || []).length;
   const strictCount = (strictTests.match(/@Test/g) || []).length;
+  const trialCount = (trialTests.match(/@Test/g) || []).length;
+  const adsCount = (adsTests.match(/@Test/g) || []).length;
   return {
     ok:
       policyCount >= 14 &&
       autoCount >= 12 &&
       batteryCount >= 5 &&
       clockCount >= 6 &&
-      strictCount >= 7,
-    detail: `${policyCount} policy + ${autoCount} auto-start + ${batteryCount} charging + ${clockCount} clock + ${strictCount} strict tests`,
+      strictCount >= 7 &&
+      trialCount >= 5 &&
+      adsCount >= 3,
+    detail: `${policyCount} policy + ${autoCount} auto-start + ${batteryCount} charging + ${clockCount} clock + ${strictCount} strict + ${trialCount} trial + ${adsCount} ads tests`,
   };
 });
 
@@ -915,6 +1046,7 @@ check('Delete my data wipes local stores, restores settings and keeps the licenc
       deleteBlock.includes('Diag.clear(reactContext)') &&
       wipe.includes('p.edit().clear()') &&
       wipe.includes('KEY_LICENSE') &&
+      wipe.includes('KEY_TRIAL_STARTED') &&
       controller.includes('await Optimizer.deleteMyData()') &&
       controller.includes('await AsyncStorage.clear()') &&
       controller.includes('sync.deleteCloudData()') &&
@@ -980,12 +1112,17 @@ check('Privacy screen states what is stored and uploaded', () => {
       screen.includes('What leaves the phone') &&
       screen.includes('never collects app names') &&
       screen.includes('Crash reports') &&
-      screen.includes('Purchase entitlement') &&
+      screen.includes('Trial & licence') &&
+      screen.includes('Fullscreen ads') &&
+      screen.includes('Google AdMob') &&
       screen.includes('PRIVACY.md') === false &&
       policy.includes('never stores app names') &&
       policy.includes('Delete my data') &&
       policy.toLowerCase().includes('capped at 200') &&
-      policy.includes('Crash reports are off by default'),
+      policy.includes('Crash reports are off by default') &&
+      policy.includes('Google AdMob') &&
+      policy.includes('30-day free trial') &&
+      policy.includes('Payments are deliberately switched off') === false,
     detail: 'plain words match the code and PRIVACY.md',
   };
 });
@@ -1194,7 +1331,9 @@ check('Preview simulates auto-start, the unused prompt, policy and upload', () =
       preview.includes('prompt-deny') &&
       preview.includes('policyFor') &&
       preview.includes('sendLog') &&
-      preview.includes('Paystack checkout') &&
+      preview.includes('Payments are not open yet') &&
+      preview.includes('30-day free trial') &&
+      preview.includes('Google AdMob') &&
       preview.includes('Offline preview') &&
       preview.includes('No allow list'),
   };
@@ -1223,13 +1362,15 @@ check('Builder produces six sheets and nine v8 tests', () => {
   };
 });
 
-check('Test plan covers v8 auto-start, prompt, licence and migration 003', () => {
+check('Test plan covers v8 auto-start, prompt, trial/licence, ads and migration 003', () => {
   const builder = read('test-plan/build_test_plan.py');
   return {
     ok:
       /Auto-start at 30%/.test(builder) &&
       /Keep optimised/.test(builder) &&
-      /Licence gate/.test(builder) &&
+      /Trial, payments-closed lockout and activation ad/.test(builder) &&
+      /Payments are not open yet/.test(builder) &&
+      /Google AdMob|interstitial/.test(builder) &&
       builder.includes('003_v8_unlimited_apps.sql') &&
       /10-hour|ten hour|ten-hour/i.test(builder),
   };

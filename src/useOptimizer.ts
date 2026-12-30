@@ -205,6 +205,31 @@ export function useOptimizer(): OptimizerApi {
       }
       setStatus(next);
       trackSession(next);
+      // If the 30-day free trial runs out while the app is open, refresh the
+      // licence state once and switch straight to the locked paywall.
+      const currentLicense = licenseRef.current;
+      if (
+        currentLicense &&
+        !currentLicense.unlocked &&
+        screenRef.current !== 'paywall'
+      ) {
+        setScreen('paywall');
+      } else if (
+        currentLicense &&
+        currentLicense.trialActive &&
+        !currentLicense.debugBypass &&
+        !currentLicense.entitlementValid &&
+        Date.now() >= currentLicense.trialEndsAt
+      ) {
+        const nextLicense = await Optimizer.getLicenseState();
+        if (!mountedRef.current) {
+          return;
+        }
+        applyLicense(nextLicense);
+        if (!nextLicense.unlocked) {
+          setScreen('paywall');
+        }
+      }
       if (next.active) {
         const fresh = await Optimizer.getBatterySamples();
         if (mountedRef.current) {
@@ -243,7 +268,7 @@ export function useOptimizer(): OptimizerApi {
       }
     }
     void refreshSyncState();
-  }, [refreshSyncState, setScreen, trackSession]);
+  }, [applyLicense, refreshSyncState, setScreen, trackSession]);
 
   const bootstrap = useCallback(async (withSync = true) => {
     if (!isNativeAvailable) {
@@ -443,9 +468,19 @@ export function useOptimizer(): OptimizerApi {
     }
     setStarting(true);
     try {
-      const current = await Optimizer.getStatus();
-      if (!licenseRef.current?.unlocked) {
-        setNotice('Unlock QuickRecharge before starting Power Mode.');
+      const [current, freshLicense] = await Promise.all([
+        Optimizer.getStatus(),
+        Optimizer.getLicenseState(),
+      ]);
+      if (mountedRef.current) {
+        applyLicense(freshLicense);
+      }
+      if (!freshLicense.unlocked) {
+        setNotice(
+          freshLicense.trialExpired
+            ? 'Your 30-day free trial has ended. Payments are not open yet.'
+            : 'Unlock QuickRecharge before starting Power Mode.',
+        );
         setScreen('paywall');
         return;
       }
@@ -473,7 +508,7 @@ export function useOptimizer(): OptimizerApi {
         setStarting(false);
       }
     }
-  }, [refreshDiagnostics, setScreen, starting, trackSession]);
+  }, [applyLicense, refreshDiagnostics, setScreen, starting, trackSession]);
 
   const end = useCallback(async () => {
     if (ending) {
@@ -847,6 +882,8 @@ export function useOptimizer(): OptimizerApi {
               next.message ||
                 'Developer build: the licence gate is bypassed for testing.',
             );
+          } else if (next.trialActive) {
+            setNotice(next.message || 'Free trial active.');
           } else {
             setNotice('Licence active on this device.');
           }
