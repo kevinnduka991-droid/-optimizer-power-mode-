@@ -101,6 +101,10 @@ jobs:
       - name: Build standalone release APK (no Metro needed)
         if: github.event_name != 'workflow_dispatch' || inputs.build_release
         working-directory: android
+        env:
+          QUICKRECHARGE_LICENSE_BACKEND_URL: https://quickrecharge-license.netlify.app
+          QUICKRECHARGE_LICENSE_PUBLIC_KEY: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEjAI7MokuUUjvHxIb7YoptV+F98Q8BlGqUmmEq0cKj9eFIrHgcnPoQzyWpKS8W4q9NoM9B4HfZUnnuZOXrAP+gA==
+          QUICKRECHARGE_PRICE_LABEL: "₦500"
         run: ./gradlew assembleRelease --stacktrace
 
       - name: Upload release APK
