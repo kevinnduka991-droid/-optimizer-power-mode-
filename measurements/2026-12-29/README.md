@@ -149,8 +149,8 @@ Differences:
   original phone settings restored (`brightness=32` manual mode 0,
   `timeout=15000`, lock-screen timeout `null`, `stay_on_while_plugged_in=0`,
   airplane mode off, accessibility off/unbound, strict mode off), screen off,
-  no session/overlay. Battery at final check: ~65–67%, discharging (no
-  physical charger connected; user needs to reconnect a wall charger).
+  no session/overlay. Battery at final check: 63%, discharging, screen asleep
+  (no physical charger connected; user needs to reconnect a wall charger).
 - The orchestrator `/home/kevin/.config/quickrecharge/drain_ab.sh` was patched
   and backed up (`drain_ab_pre_2026-12-30_resilience.sh.bak`) so a future run
   survives an adb/Wi-Fi outage: `wait_done` extends its deadline by offline

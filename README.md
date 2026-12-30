@@ -74,7 +74,7 @@ built and tested on **18–30 Dec 2026** on an **Itel A673L / Android 15**.
 | Payments | **Direct-APK backend hosted on Netlify at https://quickrecharge-license.netlify.app (hosting + signing live); payments not connected.** `DirectApkLicenseProvider` (Android Keystore device key + backend-signed token), `LicenseManager` async bridge, backend (`backend/`, 16 licence tests + 8 website support-chat tests) and migration `004_license_orders.sql` exist. `/health` currently reports `providerConfigured: false` and `storeReady: false`: **no payment provider is connected and migration 004 is not applied live**, so checkout refuses and release builds stay locked; debug/standaloneTest bypass for testing only. Nothing can be bought or restored live yet |
 | Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and "Launching soon on Google Play" state; **restored unchanged** to deploy `6b2f03bffc97421ab70bb656` after the unrequested result edits were reverted (owner instruction: do not touch the website). `npm run check` 129 checks, `npm run test:license` 24 tests (16 licence + 8 website support/Netlify); live verifier passed 25–26 Dec 2026 on the restored site |
 | Launch | **Not ready to publish on Play Store today** as a usable paid app: payment provider, real release keystore/AAB, unique application id, Play Console listing and declarations are still required. Apple App Store is not possible (Android only) |
-| Phone after tests | See §8 — clean baseline restored after the 29–30 Dec v8.2 drain run (Itel A673L, brightness 32, screen off, v8.2/code 14 standaloneTest installed, charging/guard/mock cleared, accessibility off, strict off, no session; no physical charger connected at final check, battery ~65% discharging) |
+| Phone after tests | See §8 — clean baseline restored after the 29–30 Dec v8.2 drain run (Itel A673L, brightness 32, screen off, v8.2/code 14 standaloneTest installed, charging/guard/mock cleared, accessibility off, strict off, no session; no physical charger connected at final check, battery ~63% discharging) |
 
 ---
 
@@ -768,7 +768,7 @@ lock-screen timeout `null`, `stay_on_while_plugged_in=0`, DND off
 (`zen_mode=0`), airplane mode off; accessibility **off**
 (`accessibility_enabled=0`, `enabled_accessibility_services=null`);
 **strict mode off (safe default)**; battery simulation reset with the real
-gauge at **~65%, discharging**, screen off; hardware charger re-enabled
+gauge at **~63%, discharging**, screen off; hardware charger re-enabled
 (`tran_aichg_disable_charger=0`); drain guard stopped, `drain_arm` and
 `drain_B_*` files removed, no active session, no overlay, `/sdcard/ui.xml`
 removed. The `com.optimizer` v8.2/code 14 standaloneTest build remains
