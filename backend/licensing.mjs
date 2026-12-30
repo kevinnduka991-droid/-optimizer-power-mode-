@@ -521,8 +521,19 @@ export class PaystackProvider {
       };
     }
     if (payload?.event === 'refund.processed' || payload?.event === 'charge.refunded') {
-      const transaction = payload.data?.transaction || payload.data || {};
-      const reference = transaction.reference || payload.data?.reference;
+      const data = payload.data && typeof payload.data === 'object' ? payload.data : {};
+      const nested = data.data && typeof data.data === 'object' ? data.data : {};
+      const transaction =
+        data.transaction && typeof data.transaction === 'object' ? data.transaction : {};
+      const nestedTransaction =
+        nested.transaction && typeof nested.transaction === 'object' ? nested.transaction : {};
+      const reference =
+        transaction.reference ||
+        data.transaction_reference ||
+        data.reference ||
+        nestedTransaction.reference ||
+        nested.transaction_reference ||
+        nested.reference;
       return {
         type: 'revoked',
         orderId: reference,

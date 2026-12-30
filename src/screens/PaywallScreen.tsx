@@ -74,10 +74,10 @@ export function PaywallScreen({
           <Text style={{color: colors.lime}}>Keep it.</Text>
         </Text>
         <Text style={styles.lead}>
-          No subscription. No ads. No app account. Once checkout is connected,
-          one payment unlocks Power Mode on this install. The licence is bound
-          to this phone's secure device key, so reinstalling or downloading the
-          APK again stays locked and needs its own licence.
+          No subscription. No ads. No app account. One payment unlocks Power
+          Mode on this install. The licence is bound to this phone's secure
+          device key, so reinstalling or downloading the APK again stays locked
+          and needs its own licence.
         </Text>
       </View>
 

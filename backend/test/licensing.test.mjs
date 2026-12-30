@@ -466,6 +466,18 @@ test('Paystack adapter signs webhooks with HMAC-SHA512 and checks provider respo
   assert.equal(refund.type, 'revoked');
   assert.equal(refund.orderId, '11111111-2222-4333-8444-555555555555');
 
+  for (const refundData of [
+    {transaction_reference: '11111111-2222-4333-8444-555555555555'},
+    {reference: '11111111-2222-4333-8444-555555555555'},
+    {data: {transaction_reference: '11111111-2222-4333-8444-555555555555'}},
+  ]) {
+    const altRaw = Buffer.from(JSON.stringify({event: 'refund.processed', data: refundData}));
+    const altSig = crypto.createHmac('sha512', 'sk_test_example').update(altRaw).digest('hex');
+    const alt = provider.verifyWebhook({'x-paystack-signature': altSig}, altRaw);
+    assert.equal(alt.type, 'revoked');
+    assert.equal(alt.orderId, '11111111-2222-4333-8444-555555555555');
+  }
+
   assert.throws(
     () => provider.verifyWebhook({'x-paystack-signature': 'deadbeef'}, raw),
     err => err instanceof LicenseError && err.status === 401,

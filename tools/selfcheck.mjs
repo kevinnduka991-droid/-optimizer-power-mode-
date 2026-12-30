@@ -1194,7 +1194,8 @@ check('Preview simulates auto-start, the unused prompt, policy and upload', () =
       preview.includes('prompt-deny') &&
       preview.includes('policyFor') &&
       preview.includes('sendLog') &&
-      preview.includes('Payments are not connected') &&
+      preview.includes('Paystack checkout') &&
+      preview.includes('Offline preview') &&
       preview.includes('No allow list'),
   };
 });
