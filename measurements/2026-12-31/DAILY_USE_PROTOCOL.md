@@ -131,7 +131,9 @@ the normalized measures, or usage differs too much to tell, say so.
   CI `52883725895` green: 140 static checks, 69 Kotlin tests, 24 backend
   tests, all APKs; tool-hardening commit `8ca4ce9`, CI `52889091811` green;
   source snapshot `v8i`, 149 files, SHA-256 verified 31 Dec 2026; follow-up
-  report ms fix + cleanup docs backed up as `v8j`). Tools are ready.
+  report ms fix + cleanup docs commit `e3f1feb`, CI `52893368256` green,
+  backed up as `v8j`, 149 files, id `1c655c48-4c26-45a8-8b61-c1d3cac198e5`,
+  SHA-256 verified 31 Dec 2026). Tools are ready.
 - **Tooling-only dry run (31 Dec 2026, 04:13–04:15 WAT, NOT evidence):** on
   the v8.4 standaloneTest APK at real 18% unplugged with
   `DAILY_ALLOW_LOW=1` and `DAILY_OUT=/tmp/opencode/daily-tooling`,

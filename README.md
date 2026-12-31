@@ -2,8 +2,9 @@
 
 **An Android app that makes your battery last longer.** Version **v8.4 (code 16)**,
 built on **31 Dec 2026**; code CI run **`52883725895`** (commit `7b4b208`) is
-green and docs/tool-hardening CI run **`52889091811`** (commit `8ca4ce9`) is
-green. v8.4 makes
+green, docs/tool-hardening CI run **`52889091811`** (commit `8ca4ce9`) is
+green, and the report ms-fix + cleanup docs commit **`e3f1feb`** is green in
+CI run **`52893368256`**. v8.4 makes
 auto-start **exact-30 only** (the v8.3 catch-up below 30 that fired at 28% and
 27% is removed) and adds the realistic daily-use A/B logger, protocol and
 reporting tools. The phone verified below-30 waiting on a fresh install at 24%
@@ -101,7 +102,7 @@ re-verification and the daily-use days await a physically connected charger.
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
 | v8.3 trial + activation ad | **CI `52863677321` green and phone-verified 31 Dec 2026 on Itel A673L / Android 15** with the release and standaloneTest APKs. Fresh release showed `LICENCE 30D TRIAL`, `WATCHER ON`, `TRIAL ACTIVE` with 30 days left and `PAYMENTS ARE NOT OPEN YET` (no price/checkout). A real service auto-start at 28% showed `AUTO-STARTED AT 28%`, applied brightness 15 / timeout 30 s, and restored 32 / 0 / 300000 on End. Phone clock +31 days locked the app (`LOCKED · TRIAL ENDED`), stopped `PowerService`, ended the active session and restored 32 / 0 / 300000; `--ez auto_activation_ad true` while locked showed no ad. standaloneTest clean-state auto-start at 28% opened the Google test `Test Ad` full screen first, closing returned to MainActivity, manual start via `TestControlReceiver` showed no ad, and direct activation extra showed `Test Ad` without an orphan overlay. Release owner-unit activation was requested but no production ad filled within 7 s — AdMob serving/account verification remains open (§5, §11 T7) |
 | Ten-hour measurement | **Matched 10-hour pair completed under v8.2 (one pair; repeat pending).** **27–28 Dec:** old v8.0 policy pair showed no saving (100→44% both; mean current −277.9 vs −279.8 mA) because brightness stayed 220 for 92.7% of Run B. **28–29 Dec:** v8.1 Run B improved mean current 14.9% (236.5 vs 277.9 mA) and counter 16.5% (234.5 vs 281.0 mA), projecting +3.2–3.5 h, but SAVER failed to apply brightness 135 at 80% (fixed in v8.2). **29–30 Dec v8.2 Run B vs 27 Dec Run A baseline:** Run B 3,596 rows / 600.05 min / 100→69%, brightness 15 (1,312 rows) and 30 (2,284 rows), 0 charging/positive-current/counter-rise rows; Run A 3,597 rows / 600.07 min / 100→44%, brightness 220. Mean `current_now` **160.7 vs 277.9 mA = 42.2% lower**; charge counter **155.0 vs 281.0 mA = 44.8% lower**; regression slope **167.2 vs 288.7 mA = 42.1% lower**; projections **31.11 vs 17.99 h (+13.12 h)**, **32.26 vs 17.80 h (+14.47 h)** and **29.91 vs 17.32 h (+12.59 h)**. One pair only; time of day differed, mock froze voltage/temp the whole run, screen-on wake-lock scenario, trimming not isolated, started via test receiver because phone was PIN-locked — supports more than 10 extra projected hours **in this scenario only, not as a general guarantee** (§3, `measurements/2026-12-29/`) |
-| Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified (latest **`v8i`**, 149 files, id `c61dcb77-6ba2-42c5-a3f8-4dd55e1ba232`, stored + SHA-256 verified 31 Dec 2026: v8.4 code, daily-use tools, docs and phone evidence; earlier `v8h` 145 files id `ebc1be54-1d81-4448-888b-794934624311` verified 31 Dec 2026, `v8g` 140 files id `8d48ef13-0392-4a1a-9063-2a22062112a5` verified 30 Dec 2026). Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
+| Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified (latest **`v8j`**, 149 files, id `1c655c48-4c26-45a8-8b61-c1d3cac198e5`, stored + SHA-256 verified 31 Dec 2026: v8.4 code + daily-use tools + report ms-timestamp fix + phone cleanup + docs; earlier `v8i` 149 files id `c61dcb77-6ba2-42c5-a3f8-4dd55e1ba232` verified 31 Dec 2026, `v8h` 145 files id `ebc1be54-1d81-4448-888b-794934624311` verified 31 Dec 2026, `v8g` 140 files id `8d48ef13-0392-4a1a-9063-2a22062112a5` verified 30 Dec 2026). Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
 | Payments | **Deliberately disabled in the app for v8.3 (`PAYMENTS_OPEN = false`)**: no payment account or final price is set up, so after the 30-day free trial the paywall says **“Payments are not open yet”** and no checkout/restore request is sent. The dormant direct-APK backend remains live at https://quickrecharge-license.netlify.app in **Paystack test mode** with migration `004` applied and placeholder `₦500` — not real pricing. Existing device-bound tokens still validate; the 30 Dec 2026 live test-mode purchase/revoke/reinstall phone evidence is historical (see §9). Debug/standaloneTest bypass the trial/licence gate for testing only |
 | Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and "Launching soon on Google Play" state; **restored unchanged** to deploy `6b2f03bffc97421ab70bb656` (owner instruction: do not touch the website). Its privacy page predates v8.3 ads/trial and must not be edited without owner approval. `npm run check` now **140 checks**, `npm run test:license` 24 tests (16 licence + 8 website support/Netlify) |
 | Launch | **Not ready to publish or take money:** in-app payments are switched off (`PAYMENTS_OPEN = false`); no payment account, live key or final price is configured; release is debug-signed with placeholder `com.optimizer`; AdMob account/serving status is unverified; real release keystore/AAB, unique application id, Play Console listing and declarations are still required (plus Play policy declarations for ads and Accessibility). Apple App Store is not possible (Android only) |
@@ -864,9 +865,10 @@ tools (140 static checks, 69 Kotlin tests, 24 backend/website tests);
 standaloneTest APK (SHA-256 `6f0dbc3a…`) used for the below-30 phone check
 (now uninstalled after cleanup) and the release APK (SHA-256 `bf54e380…`,
 installed fresh on the phone after cleanup). Docs/tool-hardening commit
-`8ca4ce9` is green in **CI run `52889091811`** (same checks); a follow-up
-commit fixed the report's millisecond timestamp handling and recorded the
-cleanup. Earlier green run `52863677321`
+`8ca4ce9` is green in **CI run `52889091811`** (same checks); follow-up
+commit `e3f1feb` fixed the report's millisecond timestamp handling and
+recorded the cleanup, green in **CI run `52893368256`** (same checks + APKs;
+phone-test APKs remain those from `52883725895`). Earlier green run `52863677321`
 was v8.3 (30-day trial/payments-closed gate + AdMob activation ad, 136
 checks + 68 Kotlin tests, release SHA-256 `bdb96229…`, standaloneTest
 `ceca1587…`). It produces:
@@ -1333,8 +1335,8 @@ setup.js                  One-command project + phone setup
    10-hour guarantee from one screen-on pair.
 2. **Stage 1 remains closed (22 Dec 2026):** live Supabase migrations 001–003,
    16/16 security checks, T2/T8 live passed, and `v8` source snapshot stored
-   and fingerprint-verified (latest `v8i` v8.4 snapshot, 149 files, stored and
-   SHA-256 verified 31 Dec 2026). Remaining
+   and fingerprint-verified (latest `v8j` v8.4 snapshot, 149 files, stored and
+   SHA-256 verified 31 Dec 2026; earlier `v8i`, 149 files). Remaining
    trust gap: exercise the in-app Delete my data cloud row live when
    convenient. Never paste the service-role key or access token into chat.
 3. **Stage 5 payments / trial / ads (v8.3, 31 Dec 2026):** in-app checkout is
