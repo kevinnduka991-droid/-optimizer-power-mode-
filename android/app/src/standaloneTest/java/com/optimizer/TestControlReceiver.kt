@@ -35,6 +35,7 @@ class TestControlReceiver : BroadcastReceiver() {
                 ACTION_START -> startSession(app, result)
                 ACTION_END -> endSession(app, result)
                 ACTION_STATUS -> status(app, result)
+                ACTION_DAILY_MODE -> dailyMode(app, intent, result)
                 else -> result.append("ignored: unknown action ${intent.action}")
             }
         } catch (t: Throwable) {
@@ -132,6 +133,44 @@ class TestControlReceiver : BroadcastReceiver() {
         result.append("ended level=${level ?: "unknown"}")
     }
 
+    /**
+     * Test-only arm setup for the realistic daily-use A/B.
+     *  off    = Power Mode off: end any session, stop the watcher
+     *  auto   = normal Power Mode: watcher armed, auto-start at exactly 30%
+     *  normal = clear test pauses/suppression and leave the watcher running
+     */
+    private fun dailyMode(context: Context, intent: Intent, result: StringBuilder) {
+        val mode = intent.getStringExtra("mode")?.lowercase() ?: "normal"
+        when (mode) {
+            "off" -> {
+                if (Store.isActive(context)) {
+                    endSession(context, result)
+                }
+                Store.setWatcherPaused(context, true)
+                Store.setAutoSuppressed(context, false)
+                AutoStartController.sync(context)
+                result.append("daily_mode=off watcher_paused=true")
+            }
+            "auto" -> {
+                if (Store.isActive(context)) {
+                    endSession(context, result)
+                }
+                Store.setWatcherPaused(context, false)
+                Store.setAutoSuppressed(context, false)
+                AutoStartController.sync(context)
+                result.append("daily_mode=auto watcher_paused=false")
+            }
+            "normal" -> {
+                Store.setWatcherPaused(context, false)
+                Store.setAutoSuppressed(context, false)
+                AutoStartController.sync(context)
+                result.append("daily_mode=normal watcher_paused=false")
+            }
+            else -> result.append("ignored: unknown daily mode $mode")
+        }
+        EventBus.emit("optimizerStatus")
+    }
+
     private fun status(context: Context, result: StringBuilder) {
         val active = Store.isActive(context)
         val session = Store.session(context)
@@ -148,5 +187,6 @@ class TestControlReceiver : BroadcastReceiver() {
         const val ACTION_START = "com.optimizer.action.TEST_START_SESSION"
         const val ACTION_END = "com.optimizer.action.TEST_END_SESSION"
         const val ACTION_STATUS = "com.optimizer.action.TEST_STATUS"
+        const val ACTION_DAILY_MODE = "com.optimizer.action.TEST_DAILY_MODE"
     }
 }

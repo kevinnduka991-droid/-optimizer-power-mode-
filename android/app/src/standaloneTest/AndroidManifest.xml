@@ -3,6 +3,16 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application>
+        <!-- Test-only realistic daily-use logger; no wake lock, no battery mock. -->
+        <service
+            android:name=".DailyLoggerService"
+            android:exported="true"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="battery_daily_use_logger" />
+        </service>
+
         <!-- Test-only host control while the secure lock screen is up. Never in release/debug. -->
         <receiver
             android:name=".TestControlReceiver"
@@ -12,6 +22,7 @@
                 <action android:name="com.optimizer.action.TEST_START_SESSION" />
                 <action android:name="com.optimizer.action.TEST_END_SESSION" />
                 <action android:name="com.optimizer.action.TEST_STATUS" />
+                <action android:name="com.optimizer.action.TEST_DAILY_MODE" />
             </intent-filter>
         </receiver>
     </application>

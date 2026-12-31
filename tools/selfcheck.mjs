@@ -135,6 +135,10 @@ heading('Project files');
   ['Preview', 'preview/index.html'],
   ['Setup', 'setup.js'],
   ['Source backup', 'tools/backup-source.mjs'],
+  ['Daily logger', 'android/app/src/standaloneTest/java/com/optimizer/DailyLoggerService.kt'],
+  ['Daily A/B control', 'tools/daily_ab.sh'],
+  ['Daily report', 'tools/daily_use_report.py'],
+  ['Daily protocol', 'measurements/2026-12-31/DAILY_USE_PROTOCOL.md'],
   ['Read me', 'README.md'],
 ].forEach(([name, file]) => requireFile(name, file));
 
@@ -792,9 +796,15 @@ check('Direct-APK licence backend has a Netlify adapter and live status page', (
   };
 });
 
-check('Standalone drain logger can run matched 10-hour A/B tests', () => {
+check('Standalone loggers cover matched 10-hour drain and realistic daily-use A/B', () => {
   const service = read(`${JAVA}/power/PowerService.kt`);
   const battery = read(`${JAVA}/power/BatteryCharging.kt`);
+  const daily = read('android/app/src/standaloneTest/java/com/optimizer/DailyLoggerService.kt');
+  const standaloneManifest = read('android/app/src/standaloneTest/AndroidManifest.xml');
+  const receiver = read('android/app/src/standaloneTest/java/com/optimizer/TestControlReceiver.kt');
+  const script = read('tools/daily_ab.sh');
+  const report = read('tools/daily_use_report.py');
+  const protocol = read('measurements/2026-12-31/DAILY_USE_PROTOCOL.md');
   const ok =
     service.includes('DEFAULT_DRAIN_SECONDS = 36_000L') &&
     service.includes('DRAIN_STOP_LEVEL = 5') &&
@@ -808,8 +818,32 @@ check('Standalone drain logger can run matched 10-hour A/B tests', () => {
     battery.includes('BATTERY_PROPERTY_CAPACITY') &&
     battery.includes('fun chooseLevel(') &&
     !service.includes('1_110L') &&
-    !service.includes('drain_B_sys.csv');
-  return {ok, detail: 'A or B label, 10 h default, 5% floor, fixed 10 s CSV, live capacity level, real charging column, resume-safe'};
+    !service.includes('drain_B_sys.csv') &&
+    daily.includes('class DailyLoggerService') &&
+    daily.includes('daily_${label}_sys.csv') &&
+    daily.includes('screen_on_ms') &&
+    daily.includes('unlocks') &&
+    daily.includes('SAMPLE_INTERVAL_MS = 60_000L') &&
+    !daily.includes('ACQUIRE_CAUSES_WAKEUP') &&
+    !daily.includes('newWakeLock') &&
+    !daily.includes('dumpsys battery') &&
+    standaloneManifest.includes('.DailyLoggerService') &&
+    standaloneManifest.includes('battery_daily_use_logger') &&
+    receiver.includes('ACTION_DAILY_MODE') &&
+    receiver.includes('daily_mode=off') &&
+    receiver.includes('daily_mode=auto') &&
+    script.includes('daily_ab.sh') &&
+    script.includes('TEST_DAILY_MODE') &&
+    script.includes('DailyLoggerService') &&
+    script.includes('refuses') === false &&
+    script.includes('DAILY_ALLOW_LOW') &&
+    report.includes('EXPECTED_HEADER') &&
+    report.includes('mAh_per_discharge_hour') &&
+    report.includes('screen_on_hours_total') &&
+    protocol.includes('two valid days per arm') &&
+    protocol.includes('Power Mode off') &&
+    protocol.includes('exactly 30%');
+  return {ok, detail: '10-hour drain logger kept; daily logger has no wake lock/mock, records screen-on/unlocks, A off/B auto-start script, report and protocol'};
 });
 
 check('Kotlin unit tests cover the 30% rule, recent window, strict mode and settings caps', () => {
