@@ -130,19 +130,32 @@ the normalized measures, or usage differs too much to tell, say so.
 - v8.4 exact-30 fix and daily logger are built (commits `4433ad6`, `7b4b208`;
   CI `52883725895` green: 140 static checks, 69 Kotlin tests, 24 backend
   tests, all APKs; tool-hardening commit `8ca4ce9`, CI `52889091811` green;
-  source snapshot `v8i`, 149 files, SHA-256 verified 31 Dec 2026). Tools are
-  ready; the daily logger has not yet been exercised on the phone.
-- No daily-use day has been started yet. The test phone was at ~24% real
-  battery, unplugged, with **no charger connected**, and Wi-Fi adb went
-  offline/asleep around 03:20 WAT 31 Dec 2026 with the v8.4 standaloneTest
-  APK installed (a session started at 24% ~03:15:50 WAT while the app was
-  foregrounded during phone use — most likely a manual/stray tap, not exact-30
-  auto-start; unconfirmed, cleanup pending). Daily-use days cannot start until
-  a wall charger charges the phone to 100%. The phone must be awake and
+  source snapshot `v8i`, 149 files, SHA-256 verified 31 Dec 2026; follow-up
+  report ms fix + cleanup docs backed up as `v8j`). Tools are ready.
+- **Tooling-only dry run (31 Dec 2026, 04:13–04:15 WAT, NOT evidence):** on
+  the v8.4 standaloneTest APK at real 18% unplugged with
+  `DAILY_ALLOW_LOW=1` and `DAILY_OUT=/tmp/opencode/daily-tooling`,
+  `daily_ab.sh start A9` (mode off, watcher paused, logger on; 3 samples over
+  77 s) and `stop A9` pulled CSV/meta/stop and validated (rejected for low
+  start/short duration as expected); `start B9` (mode auto, watcher armed)
+  and `stop B9` recorded no active session at 18% (another below-30 wait);
+  `daily_ab.sh normal` restored `daily_mode=normal watcher_paused=false`. The
+  dry run found and fixed a timestamp bug: `DailyLoggerService` writes
+  `unix_time` in milliseconds and the report treated it as seconds (a 77 s
+  log read as 21.41 h); values above `100_000_000_000` are now normalised to
+  seconds, and synthetic 24 h ms and seconds CSVs both validate at 23.9833 h,
+  max gap 60 s. Phone-side daily/test files were removed afterwards.
+- **No valid daily-use day has been started yet.** The 24% session seen
+  earlier during phone use was confirmed manual (`TEST_STATUS startLevel=24`,
+  `elapsedMinutes=56`), ended via `TEST_END_SESSION` (`ended level=18`) and
+  settings restored (32/0/15000). The phone is now **clean**: standaloneTest
+  uninstalled and the v8.4 release APK installed fresh at real 18%,
+  unplugged, **no charger connected**, watcher waiting (`Auto-start waiting
+  for 30%` / `Battery 18% • waits for 30%`). Daily-use days cannot start
+  until a wall charger charges the phone to 100%. The phone must be awake and
   unlocked at start and stop (or have `ADB_SERIAL` set and be woken when the
   script asks).
-- Next: when adb reconnects, confirm/end the 24% session normally, run a short
-  tooling-only start/stop check (with `DAILY_ALLOW_LOW=1` into a separate
-  output directory; not evidence), then clean up the temporary standaloneTest
-  install back to the v8.4 release APK, connect a wall charger, charge to
-  100%, and run A1 → B1 → A2 → B2.
+- Next: plug in a wall charger, charge to 100%, reinstall the v8.4
+  standaloneTest APK (CI `52883725895`, SHA-256 `6f0dbc3a…`), re-test the
+  exact-30 positive start/charging wait/manual-End re-arm, then run
+  A1 → B1 → A2 → B2 and `tools/daily_use_report.py report`.

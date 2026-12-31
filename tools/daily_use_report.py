@@ -150,6 +150,13 @@ def analyze_file(path: str) -> dict[str, Any]:
         result["errors"].append(f"only {len(rows)} usable row(s)")
         return result
 
+    # DailyLoggerService writes unix_time in milliseconds; older/hand-made
+    # samples may use seconds. Normalise to seconds so duration/gap maths and
+    # validation are correct for both.
+    for row in rows:
+        if row["unix_time"] > 100_000_000_000:
+            row["unix_time"] = row["unix_time"] / 1000.0
+
     non_monotonic = sum(
         1 for a, b in zip(rows, rows[1:]) if b["unix_time"] < a["unix_time"]
     )
