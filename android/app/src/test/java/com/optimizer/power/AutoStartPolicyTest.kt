@@ -39,9 +39,22 @@ class AutoStartPolicyTest {
     }
 
     @Test
-    fun startsAtFirstReadingBelowThirtyIfThirtyWasSkipped() {
-        val decision = eval(29)
-        assertTrue(decision.startSession)
+    fun neverStartsAtFirstReadingBelowThirty() {
+        assertFalse(eval(29).startSession)
+        assertFalse(eval(28).startSession)
+        assertFalse(eval(27).startSession)
+        assertFalse(eval(0).startSession)
+    }
+
+    @Test
+    fun waitsBelowThirtyThenStartsWhenItReachesThirty() {
+        val below = eval(28)
+        assertFalse(below.startSession)
+        assertFalse(below.nextSuppressed)
+
+        val charged = eval(30)
+        assertTrue(charged.startSession)
+        assertFalse(charged.nextSuppressed)
     }
 
     @Test

@@ -1626,7 +1626,10 @@
                 <div class="meta-val" id="licence-val">DEV</div>
               </div>
             </div>
-            <button class="btn dark small" id="drop-to-30" style="margin-top:14px">Simulate drop to 30%</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+              <button class="btn dark small" id="drop-to-30">Simulate drop to 30%</button>
+              <button class="btn dark small" id="drop-to-28">Simulate drop to 28%</button>
+            </div>
           </div>
 
           <div class="panel">
@@ -2137,7 +2140,7 @@
       <p>
         The screens, copy, colour rules, 30% auto-start rule, safe-mode default,
         optional strict mode, 30-minute recent window, unused-app prompt, trial &amp; licence
-        gate, activation ad copy and policy thresholds match the v8.3 source. Battery Saver guidance
+        gate, activation ad copy and policy thresholds match the v8.4 source. Battery Saver guidance
         opens Android's own settings rather than switching it silently. The
         battery, timer and upload are simulated so the preview can run in a browser.
       </p>
@@ -2458,7 +2461,8 @@
     paintPermissions();
     state.watcherRunning = state.license.unlocked;
 
-    $('auto-now').textContent = Math.round(state.battery) + '% NOW';
+    var battery = Math.round(state.battery);
+    $('auto-now').textContent = battery + '% NOW';
     var title = 'Armed for 30%';
     var copy = 'Power Mode starts itself when the battery reaches 30% — never above. The ongoing notification keeps the watcher alive.';
     if (!state.watcherRunning) {
@@ -2468,8 +2472,15 @@
       title = 'Auto-start paused';
       copy = 'You ended Power Mode at or below 30%. Charge above 30% to re-arm auto-start, or start manually.';
     } else if (state.charging) {
-      title = 'Charging — waiting';
-      copy = 'Auto-start waits until the charger is unplugged. Above 30% it stays armed for the drop to 30%.';
+      title = battery === 30 ? 'Charging at 30%' : 'Charging — waiting';
+      copy = battery < 30
+        ? 'Charging at ' + battery + '%. Auto-start needs exactly 30% unplugged — it will not start below 30%.'
+        : battery === 30
+          ? 'Unplug at 30% to start Power Mode, or charge above 30% and drop back to 30%.'
+          : 'Auto-start waits until the charger is unplugged. Above 30% it stays armed for the drop to 30%.';
+    } else if (battery < 30) {
+      title = 'Waiting for 30%';
+      copy = 'Battery is ' + battery + '%. Auto-start waits for exactly 30% — it never starts below 30%. Charge to 30% or start manually.';
     }
     $('auto-title').textContent = title;
     $('auto-copy').textContent = copy;
@@ -2493,6 +2504,9 @@
       hint.className = 'hint warn';
     } else if (strictActive() && state.blockerPaused) {
       hint.textContent = 'Strict prompts are paused for 30 minutes. Start works; apps open freely.';
+      hint.className = 'hint';
+    } else if (battery < 30 && !state.charging) {
+      hint.textContent = 'Waiting for 30%. Auto-start never starts below 30% — start manually or charge to 30%.';
       hint.className = 'hint';
     } else if (strictActive()) {
       hint.textContent = 'Auto-starts at 30%. Strict prompts are active for unused apps.';
@@ -2858,6 +2872,20 @@
     startSession(true);
   }
 
+  function dropToTwentyEight() {
+    if (state.running) {
+      toast('Power Mode is already running.');
+      setScreen('active');
+      return;
+    }
+    state.battery = 28;
+    state.charging = false;
+    addEvent('auto_wait_below_30');
+    setScreen('setup');
+    paintAll();
+    toast('28%: auto-start waits for exactly 30% — no session started.');
+  }
+
   function openUnusedPrompt() {
     if (!state.running) {
       toast('Start a session first.');
@@ -3094,6 +3122,7 @@
   });
 
   $('drop-to-30').addEventListener('click', dropToThirty);
+  $('drop-to-28').addEventListener('click', dropToTwentyEight);
   $('start-from-setup').addEventListener('click', function () { startSession(false); });
   $('end-session').addEventListener('click', endEarly);
   $('sim-unused').addEventListener('click', openUnusedPrompt);

@@ -1,6 +1,6 @@
 # QuickRecharge / Power Mode — Privacy & data
 
-Last updated: 31 Dec 2026. Applies to **v8.3 (code 15)**.
+Last updated: 31 Dec 2026. Applies to **v8.4 (code 16)**.
 
 In plain words: QuickRecharge needs the **battery level** and whether **a
 session is running** for safe mode. It only reads **when apps came to the

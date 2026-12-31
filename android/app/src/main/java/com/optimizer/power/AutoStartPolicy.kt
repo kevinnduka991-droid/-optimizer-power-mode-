@@ -17,10 +17,13 @@ data class AutoStartDecision(
 /**
  * Pure auto-start rule. Android-free so the edge cases can be unit tested.
  *
- * The threshold is 30%: Power Mode never starts above 30%. It starts at 30,
- * and also at 29 or lower if Android skipped a percent step or the phone
- * booted below 30, unless the user just ended a session (suppression) or the
- * charger is plugged in. Suppression clears once the battery is above 30.
+ * Power Mode starts itself only when the battery reaches exactly 30% while
+ * unplugged, no session is active and the user has not paused auto-start by
+ * ending a session at or below 30%. Levels above 30 never start. Levels below
+ * 30 also never start a session (for example a fresh install, an app update
+ * or a watcher restart while the battery is already at 28%): the watcher waits
+ * for the battery to reach 30% again. Suppression clears once the battery is
+ * above 30%.
  */
 object AutoStartPolicy {
     const val LEVEL = 30
@@ -35,7 +38,7 @@ object AutoStartPolicy {
             )
         }
         val suppressed = input.suppressed
-        if (input.active || input.charging || suppressed) {
+        if (input.active || input.charging || suppressed || level < LEVEL) {
             return AutoStartDecision(
                 startSession = false,
                 nextSuppressed = suppressed,

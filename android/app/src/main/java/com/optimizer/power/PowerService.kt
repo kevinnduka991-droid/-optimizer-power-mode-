@@ -893,7 +893,8 @@ class PowerService : Service() {
             Store.isAutoSuppressed(this) -> "Auto-start paused"
             charging -> "Charging • auto-start waiting"
             level > AutoStartPolicy.LEVEL -> "Auto-start armed"
-            else -> "Power Mode starting"
+            level == AutoStartPolicy.LEVEL -> "Power Mode starting"
+            else -> "Auto-start waiting for ${AutoStartPolicy.LEVEL}%"
         }
     }
 
@@ -901,14 +902,18 @@ class PowerService : Service() {
         return when {
             Store.isAutoSuppressed(this) ->
                 "Battery $level% • charge above ${AutoStartPolicy.LEVEL}% to re-arm"
-            charging && level <= AutoStartPolicy.LEVEL ->
+            charging && level < AutoStartPolicy.LEVEL ->
+                "Battery $level% • charge to ${AutoStartPolicy.LEVEL}% to arm auto-start"
+            charging && level == AutoStartPolicy.LEVEL ->
                 "Battery $level% • unplug to start Power Mode"
             charging ->
                 "Battery $level% • auto-start pauses while charging"
             level > AutoStartPolicy.LEVEL ->
                 "Battery $level% • Power Mode starts at ${AutoStartPolicy.LEVEL}%"
-            else ->
+            level == AutoStartPolicy.LEVEL ->
                 "Battery $level% • starting Power Mode"
+            else ->
+                "Battery $level% • waits for ${AutoStartPolicy.LEVEL}%"
         }
     }
 

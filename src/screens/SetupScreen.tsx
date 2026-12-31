@@ -105,22 +105,31 @@ export function SetupScreen({
       ? 'NEEDS ACCESSIBILITY'
       : 'OFF · SAFE DEFAULT';
 
+  const batteryLevel = status?.batteryLevel ?? 100;
   const autoStartTitle = status?.watcherPaused
     ? 'Watcher paused'
     : status?.autoStartSuppressed
       ? 'Auto-start paused'
-      : status?.charging && (status?.batteryLevel ?? 100) <= AUTO_START_LEVEL
+      : status?.charging && batteryLevel <= AUTO_START_LEVEL
         ? 'Charging — waiting'
         : status?.watcherRunning
-          ? 'Armed for 30%'
+          ? batteryLevel < AUTO_START_LEVEL
+            ? `Waiting for ${AUTO_START_LEVEL}%`
+            : `Armed for ${AUTO_START_LEVEL}%`
           : 'Starting watcher…';
   const autoStartBody = status?.watcherPaused
-    ? 'Your data was deleted. Start Power Mode manually or open Keep alive to restart the 30% watcher.'
+    ? `Your data was deleted. Start Power Mode manually or open Keep alive to restart the ${AUTO_START_LEVEL}% watcher.`
     : status?.autoStartSuppressed
-      ? 'You ended Power Mode at or below 30%. Charge above 30% to re-arm auto-start, or start manually.'
+      ? `You ended Power Mode at or below ${AUTO_START_LEVEL}%. Charge above ${AUTO_START_LEVEL}% to re-arm auto-start, or start manually.`
       : status?.charging
-        ? 'Auto-start waits until the charger is unplugged. Above 30% it stays armed for the drop to 30%.'
-        : 'Power Mode starts itself when the battery reaches 30% — never above. The ongoing notification keeps the watcher alive in safe or strict mode.';
+        ? batteryLevel < AUTO_START_LEVEL
+          ? `Charging at ${batteryLevel}%. Auto-start needs exactly ${AUTO_START_LEVEL}% unplugged — it will not start below ${AUTO_START_LEVEL}%.`
+          : batteryLevel === AUTO_START_LEVEL
+            ? `Charging at ${AUTO_START_LEVEL}%. Unplug to start Power Mode, or charge above ${AUTO_START_LEVEL}% and drop back to ${AUTO_START_LEVEL}%.`
+            : `Auto-start waits until the charger is unplugged. Above ${AUTO_START_LEVEL}% it stays armed for the drop to ${AUTO_START_LEVEL}%.`
+        : batteryLevel < AUTO_START_LEVEL
+          ? `Battery is ${batteryLevel}%. Auto-start waits for exactly ${AUTO_START_LEVEL}% — it never starts below ${AUTO_START_LEVEL}%. Charge to ${AUTO_START_LEVEL}% or start manually.`
+          : `Power Mode starts itself when the battery reaches ${AUTO_START_LEVEL}% — never above. The ongoing notification keeps the watcher alive in safe or strict mode.`;
   const recentCount = status?.recentAppCount ?? 0;
 
   return (

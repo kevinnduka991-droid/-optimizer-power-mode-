@@ -503,21 +503,27 @@ check('Prompt never stays orphaned after Home, screen off or reconnect', () => {
   };
 });
 
-check('Auto-start uses the 30% policy and manual End suppresses restart', () => {
+check('Auto-start uses the exact 30% policy and manual End suppresses restart', () => {
   const policy = read(`${JAVA}/power/AutoStartPolicy.kt`);
   const power = read(`${JAVA}/power/PowerService.kt`);
   const controller = read(`${JAVA}/power/AutoStartController.kt`);
+  const autoTests = read(`${TEST}/power/AutoStartPolicyTest.kt`);
   const ok =
     /const val LEVEL = 30/.test(policy) &&
     policy.includes('WINDOW_MINUTES = 30') &&
+    policy.includes('level < LEVEL') &&
+    !policy.includes('starts at the first lower reading') &&
+    autoTests.includes('neverStartsAtFirstReadingBelowThirty') &&
+    autoTests.includes('waitsBelowThirtyThenStartsWhenItReachesThirty') &&
     power.includes('AutoStartPolicy.evaluate') &&
     power.includes('AutoStartPolicy.LEVEL') &&
     power.includes('Store.isAutoSuppressed') &&
+    power.includes('waits for ${AutoStartPolicy.LEVEL}%') &&
     controller.includes('LicenseManager.isUnlocked') &&
     kotlinModule.includes('AutoStartController.sync') &&
     kotlinModule.includes('level <= AutoStartPolicy.LEVEL') &&
     kotlinModule.includes('setAutoSuppressed');
-  return {ok};
+  return {ok, detail: 'exact 30% only; below 30 waits; manual End <=30 suppresses until above 30'};
 });
 
 check('Charging wait uses charger connection, not BatteryStats isCharging', () => {
@@ -824,7 +830,7 @@ check('Kotlin unit tests cover the 30% rule, recent window, strict mode and sett
   return {
     ok:
       policyCount >= 14 &&
-      autoCount >= 12 &&
+      autoCount >= 13 &&
       batteryCount >= 5 &&
       clockCount >= 6 &&
       strictCount >= 7 &&
@@ -1325,6 +1331,9 @@ check('Preview simulates auto-start, the unused prompt, policy and upload', () =
   return {
     ok:
       preview.includes('Simulate drop to 30%') &&
+      preview.includes('Simulate drop to 28%') &&
+      preview.includes('auto_wait_below_30') &&
+      preview.includes('never starts below 30%') &&
       preview.includes('Simulate unused app') &&
       preview.includes('id="prompt-overlay"') &&
       preview.includes('prompt-allow') &&
