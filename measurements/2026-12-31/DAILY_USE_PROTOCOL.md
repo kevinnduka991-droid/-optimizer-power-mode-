@@ -129,14 +129,20 @@ the normalized measures, or usage differs too much to tell, say so.
 
 - v8.4 exact-30 fix and daily logger are built (commits `4433ad6`, `7b4b208`;
   CI `52883725895` green: 140 static checks, 69 Kotlin tests, 24 backend
-  tests, all APKs). Tools are ready; the daily logger has not yet been
-  exercised on the phone.
+  tests, all APKs; tool-hardening commit `8ca4ce9`, CI `52889091811` green;
+  source snapshot `v8i`, 149 files, SHA-256 verified 31 Dec 2026). Tools are
+  ready; the daily logger has not yet been exercised on the phone.
 - No daily-use day has been started yet. The test phone was at ~24% real
-  battery, unplugged, with **no charger connected**, so daily-use days cannot
-  start until a wall charger charges it to 100%. The phone must be awake and
+  battery, unplugged, with **no charger connected**, and Wi-Fi adb went
+  offline/asleep around 03:20 WAT 31 Dec 2026 with the v8.4 standaloneTest
+  APK installed (a session started at 24% ~03:15:50 WAT while the app was
+  foregrounded during phone use — most likely a manual/stray tap, not exact-30
+  auto-start; unconfirmed, cleanup pending). Daily-use days cannot start until
+  a wall charger charges the phone to 100%. The phone must be awake and
   unlocked at start and stop (or have `ADB_SERIAL` set and be woken when the
   script asks).
-- Next: clean up the temporary standaloneTest install back to the v8.4 release
-  APK, run a short tooling-only start/stop check (with `DAILY_ALLOW_LOW=1` into
-  a separate output directory; not evidence), connect a wall charger, charge to
-  100%, then run A1 → B1 → A2 → B2.
+- Next: when adb reconnects, confirm/end the 24% session normally, run a short
+  tooling-only start/stop check (with `DAILY_ALLOW_LOW=1` into a separate
+  output directory; not evidence), then clean up the temporary standaloneTest
+  install back to the v8.4 release APK, connect a wall charger, charge to
+  100%, and run A1 → B1 → A2 → B2.

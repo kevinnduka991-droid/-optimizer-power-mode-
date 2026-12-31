@@ -150,17 +150,17 @@ def analyze_file(path: str) -> dict[str, Any]:
         result["errors"].append(f"only {len(rows)} usable row(s)")
         return result
 
-    rows.sort(key=lambda r: r["unix_time"])
-    first, last = rows[0], rows[-1]
-    duration_h = (last["unix_time"] - first["unix_time"]) / 3600.0
     non_monotonic = sum(
         1 for a, b in zip(rows, rows[1:]) if b["unix_time"] < a["unix_time"]
     )
+    if non_monotonic:
+        result["errors"].append(f"{non_monotonic} non-monotonic timestamp(s)")
+    rows.sort(key=lambda r: r["unix_time"])
+    first, last = rows[0], rows[-1]
+    duration_h = (last["unix_time"] - first["unix_time"]) / 3600.0
     gaps = [
         b["unix_time"] - a["unix_time"] for a, b in zip(rows, rows[1:])
     ]
-    if non_monotonic:
-        result["errors"].append(f"{non_monotonic} non-monotonic timestamp(s)")
 
     # Discharge segments = consecutive rows with charging == false.
     discharge_segments: list[dict[str, Any]] = []
