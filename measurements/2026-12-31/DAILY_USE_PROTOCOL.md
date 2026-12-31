@@ -31,11 +31,20 @@ repeated, never quietly dropped in favour of a better day.
   screen-on ms, unlock count, Power Mode active/auto-started/start level.
   It holds **no wake lock**, does **not** wake the screen and does **not**
   mock the battery.
-- Labels: `A1`, `B1`, `A2`, `B2` (one file per day). `A*` arms Power Mode off;
-  `B*` arms the normal watcher. Power Mode is set through the test-only
-  `TestControlReceiver`, not by the logger.
+- Labels: `A1`, `B1`, `A2`, `B2` (one fresh file per day; the script refuses to
+  reuse an existing label). `A*` arms Power Mode off; `B*` arms the normal
+  watcher. Power Mode is set through the test-only `TestControlReceiver`, not
+  by the logger.
 - Control tool: `tools/daily_ab.sh` (start / status / stop / report / normal).
   Analysis: `tools/daily_use_report.py`.
+- Start and stop briefly open QuickRecharge on the phone (it does not start a
+  session) to deliver the test-only control broadcast reliably, then send Home.
+  On this Itel/Android 15 build background broadcasts to the app can be dropped
+  while another app is in front, and Wi-Fi adb can disappear when the phone
+  sleeps. Always set `ADB_SERIAL`; if the phone is asleep at stop, wake and
+  unlock it and the script waits/reconnects (default 600 s, override with
+  `DAILY_ONLINE_WAIT`). The logger keeps writing its CSV on the phone while adb
+  is away.
 
 ## Phone and controls (keep identical in both arms)
 
@@ -56,9 +65,10 @@ repeated, never quietly dropped in favour of a better day.
   unless the battery reaches 10% sooner. Charge normally between days.
 - Arm A: Power Mode off. Arm B: normal Power Mode; do **not** start it
   manually. It must auto-start itself at **exactly 30%** (active screen shows
-  `AUTO-STARTED AT 30%`). If a B day never reaches 30% or never auto-starts at
-  30%, it is a no-treatment day: record it and repeat with a normal-use day
-  that reaches 30%.
+  `AUTO-STARTED AT 30%`; the logger records `auto_started=true` and
+  `start_level=30`). If a B day never reaches 30%, never auto-starts at 30%, or
+  auto-starts at any other level, it is a no-treatment/invalid day: record it
+  and repeat with a normal-use day that reaches 30%.
 - End of day: stop the logger, pull and validate the CSV. If a session is
   active, stop ends it normally and restores the user's brightness/timeout.
 
@@ -76,10 +86,13 @@ tools/daily_ab.sh stop A1
 tools/daily_ab.sh report
 ```
 
-`start` refuses a charger or a start below 95% (unless
-`DAILY_ALLOW_LOW=1` is set for a short tooling test only). It records phone
-settings, battery state, APK version and watcher state in
-`daily_<label>_host_start.txt`.
+`start` refuses a charger, a start below 95% (unless `DAILY_ALLOW_LOW=1` is
+set for a short tooling test only), an already-existing label file, or a
+running logger. It records phone settings, battery state, APK version and
+watcher state in `daily_<label>_host_start.txt`. `start` also grants
+POST_NOTIFICATIONS on the standaloneTest build so the foreground notification
+is visible. `stop` stops the logger, ends an active session through the normal
+End path (restoring settings), then pulls and validates the files.
 
 ## Validation (before any day is counted)
 
@@ -90,16 +103,21 @@ settings, battery state, APK version and watcher state in
 - screen-on hours, unlock count, interactive/off current means,
 - discharge-normalized metrics: mAh / discharge hour, % / discharge hour,
   mAh / screen-on hour,
-- Power Mode active hours, auto-start rows and first auto-start cap.
+- Power Mode active hours, auto-start rows and first auto-start cap/start level.
 
-A day is valid only when:
-1. CSV parses, starts at ≥95%, runs ≥23 h (or ends at ≤10% naturally),
-2. no mid-run charging (no charging rows) and no structural errors,
-3. Power Mode state matches the arm: A has no active/auto-started rows and no
-   Power Mode changes; B auto-starts exactly at 30% (first auto-started row
-   `cap == 30`, `start_level == 30`) and stays active until the end (or until
-   the battery is empty/stopped), with normal brightness/timeout values,
-4. the same phone/build/settings/usage pattern was used as the other days.
+`daily_use_report.py` marks a day invalid automatically when:
+1. the CSV does not parse, starts below 95%, runs less than 23 h without
+   ending at ≤10%, or has zero duration / never-moving cap,
+2. any charging row appears (mid-run charging — repeat the day),
+3. the arm does not match: A has any active or auto-started row; B has no
+   auto-started row, any auto-start `start_level` other than 30, or any
+   non-auto active row (manual Start is not allowed in B),
+4. the same phone/build/settings/usage pattern was not used as the other days
+   (checked by hand from the meta/start files and the usage columns).
+
+The first auto-started CSV row can show 30% or 29% simply because the logger
+samples once a minute; `start_level == 30` on the auto-started rows is the
+recorded proof that Power Mode started at exactly 30%.
 
 Report the **mean of at least two valid days per arm** plus every day's raw
 values and the usage measures. Do not claim a general 10-hour guarantee from
@@ -109,9 +127,16 @@ the normalized measures, or usage differs too much to tell, say so.
 
 ## Current status (31 Dec 2026)
 
-- v8.4 exact-30 fix and daily logger are built; tooling is ready.
-- The phone was at ~25–26% unplugged with **no charger connected** when this
-  protocol was written, so no daily-use day has been started yet.
-- Next: install the v8.4 standaloneTest APK (CI green), short tooling check
-  (start/stop status only, not evidence), connect a wall charger, charge to
+- v8.4 exact-30 fix and daily logger are built (commits `4433ad6`, `7b4b208`;
+  CI `52883725895` green: 140 static checks, 69 Kotlin tests, 24 backend
+  tests, all APKs). Tools are ready; the daily logger has not yet been
+  exercised on the phone.
+- No daily-use day has been started yet. The test phone was at ~24% real
+  battery, unplugged, with **no charger connected**, so daily-use days cannot
+  start until a wall charger charges it to 100%. The phone must be awake and
+  unlocked at start and stop (or have `ADB_SERIAL` set and be woken when the
+  script asks).
+- Next: clean up the temporary standaloneTest install back to the v8.4 release
+  APK, run a short tooling-only start/stop check (with `DAILY_ALLOW_LOW=1` into
+  a separate output directory; not evidence), connect a wall charger, charge to
   100%, then run A1 → B1 → A2 → B2.

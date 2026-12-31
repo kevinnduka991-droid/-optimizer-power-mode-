@@ -1,9 +1,12 @@
 # QuickRecharge / Power Mode — README
 
-**An Android app that makes your battery last longer.** Version **v8.3 (code 15)**,
-built on **31 Dec 2026**; CI run **`52863677321`** is green and the v8.3
-trial/payments-closed lockout + AdMob activation-ad flow is phone-verified on
-the **Itel A673L / Android 15** (§5, §11 T7).
+**An Android app that makes your battery last longer.** Version **v8.4 (code 16)**,
+built on **31 Dec 2026**; CI run **`52883725895`** is green. v8.4 makes
+auto-start **exact-30 only** (the v8.3 catch-up below 30 that fired at 28% and
+27% is removed) and adds the realistic daily-use A/B logger, protocol and
+reporting tools. The phone verified below-30 waiting on a fresh install at 24%
+(§5); positive exact-30 re-verification and the daily-use days await a
+physically connected charger.
 
 > **The honest promise:** the target is **ten hours**, and **no app can guarantee
 > ten hours**. QuickRecharge's job is to make the battery last measurably longer and
@@ -15,7 +18,23 @@ the **Itel A673L / Android 15** (§5, §11 T7).
 > listing. See **[`WEBSITE.md`](WEBSITE.md)** for the public website blueprint,
 > marketing copy, store-listing copy and Play Store launch checklist.
 
-> **Current checkpoint — 31 Dec 2026 (v8.3).** **30-day free trial + payments
+> **Current checkpoint — 31 Dec 2026 (v8.4).** **Exact-30 auto-start only:**
+> `AutoStartPolicy` now starts a session only when the phone is unplugged and
+> the battery reads **exactly 30%**. A fresh install, watcher restart or boot
+> at 28% (or any level below 30) waits for 30% — it no longer catches up at
+> the first lower reading. The v8.3 bug that auto-started at 28% and 27% was
+> the old `level <= 30` catch-up; it is removed and covered by 13 auto-start
+> JVM tests (`AutoStartPolicyTest`, including `neverStartsAtFirstReadingBelowThirty`
+> and `waitsBelowThirtyThenStartsWhenItReachesThirty`; 69 Kotlin tests total).
+> **Daily-use proof (in progress, not yet run):** a standaloneTest-only
+> `DailyLoggerService` records normal daily use (no wake lock, no battery mock,
+> no forced charging; 60 s samples plus battery/screen events) alongside Power
+> Mode active/auto-started state. `tools/daily_ab.sh`, `tools/daily_use_report.py`
+> and `measurements/2026-12-31/DAILY_USE_PROTOCOL.md` define the paired
+> protocol **A1 → B1 → A2 → B2**, minimum **two valid days per arm**, normal
+> settings and no mid-day charging. No daily-use day has been started yet:
+> the phone was at 24% with no charger connected. **Prior v8.3 checkpoint
+> (unchanged and verified 31 Dec 2026): 30-day free trial + payments
 > deliberately closed:** every fresh install gets 30 days free from first
 > launch, evaluated on-device (`TrialPolicy`). No payment account or price is
 > set up, so `PAYMENTS_OPEN = false` in `LicenseManager`; the paywall says
@@ -62,20 +81,21 @@ the **Itel A673L / Android 15** (§5, §11 T7).
 
 | Item | State |
 |---|---|
-| App | **QuickRecharge** (formerly Optimizer), v8.3 / code 15, React Native + Kotlin, Android 8.0+ (API 24+) |
+| App | **QuickRecharge** (formerly Optimizer), v8.4 / code 16, React Native + Kotlin, Android 8.0+ (API 24+) |
 | Internal id | `com.optimizer` / `OptimizerModule` kept for now as the package/component placeholder; replace before Play submission |
-| Latest pushed code | **v8.3 trial + AdMob fullscreen activation ad** (31 Dec 2026, commit `9b85713`): 30-day free trial from first launch (`TrialPolicy`), `PAYMENTS_OPEN = false` so checkout/restore say “Payments are not open yet”, locked paywall and watcher stop on expiry, GMA Next-Gen SDK `1.7.0` interstitial shown first on automatic 30% activation (test ad unit in debug/standaloneTest, owner AdMob unit in release), paywall/preview/PRIVACY/docs updated. Built on v8.2 policy code (`cc234d0` + `bb1b57f` + `810d6bd`). Website untouched at owner deploy `6b2f03bffc97421ab70bb656` |
-| Latest green CI | **`52863677321`** (commit `9b85713`, v8.3): TypeScript, **136 static checks**, **68 Kotlin unit tests**, **24 backend/website tests**, debug APK, standalone release APK and standalone test APK. Release APK 53,431,340 bytes SHA-256 `bdb96229edfdfcea669e9318729f369f29647872b87b389c24e9d938e966c6ff`; standaloneTest APK 53,447,844 bytes SHA-256 `ceca15874dbc902d295e6cb5a2d88234a4566fe2fc3567827ddf78681546feaf`. Earlier green runs: `52853061370` (v8.2 copy fix), `52718344448` (release APK with embedded licence backend settings, phone-tested for the historical test-mode licence flow), `52689380547`, `52511740081`, `52502956414`, `52491012901` |
+| Latest pushed code | **v8.4 exact-30 auto-start + realistic daily-use A/B tools** (31 Dec 2026, commits `4433ad6` + `7b4b208`): `AutoStartPolicy` starts only at exactly 30% unplugged (levels below 30 wait, no catch-up), notification/Setup/preview copy updated, 13 `AutoStartPolicyTest` tests (69 Kotlin total); standaloneTest `DailyLoggerService` (no wake lock/mock/forced charging, 60 s samples + battery/screen events, screen-on ms/unlocks/Power Mode state), `tools/daily_ab.sh` (A1→B1→A2→B2 start/status/stop/report/normal), `tools/daily_use_report.py` validation/report and `measurements/2026-12-31/DAILY_USE_PROTOCOL.md`. Built on v8.3 (`9b85713`: 30-day trial, `PAYMENTS_OPEN = false`, AdMob activation ad). Website untouched at owner deploy `6b2f03bffc97421ab70bb656` |
+| Latest green CI | **`52883725895`** (commit `7b4b208`, v8.4): TypeScript, **140 static checks**, **69 Kotlin unit tests**, **24 backend/website tests**, debug APK, standalone release APK and standalone test APK. Release APK 53,431,964 bytes SHA-256 `bf54e380c6ba8616b7a85e87ef693be8b93dea2874dcffd1e67903dc148fdcc9`; standaloneTest APK 53,448,564 bytes SHA-256 `6f0dbc3a621b034943fa26e81f882453f7eecb0cb582202da4a54be706ee903d`. Earlier green run `52863677321` (v8.3, 136 checks / 68 tests / release SHA-256 `bdb96229…` / standaloneTest `ceca1587…`); before that `52853061370`, `52718344448`, `52689380547`, `52511740081`, `52502956414`, `52491012901` |
 | Virtual device smoke | Run **`50352885803`** green: AOSP emulators **API 24, 30 and 35** installed, launched, bound the accessibility service and passed the background-crash guard |
 | Stability (18–22 Dec 2026) | Background-service crashes no longer open a crash screen over another app; crash record committed synchronously; recovery dialog with **Copy**; `PromptGate` ignores repeated same-package window events; service callbacks guarded; lazy single `ReactHost`. **20 Dec:** app blocker status follows Android's global accessibility switch, and session runtime counts only on-battery minutes (charging pauses the clock and is never reported as achieved runtime). **22 Dec:** outbox priority ordering + `materialisePending()` before sample queue fix the live `sync_rejected` race. Phone verification in §5 |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
-| Core loop | Verified on Itel A673L: earlier 4/4 mandatory-accessibility setup and prompt Allow/Keep/Home/screen-off flow, 30% exact auto-start, charging wait, missed-crossing catch-up, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data. **23 Dec safe-mode default / optional strict flow phone-verified on CI `51329904420` standaloneTest APK** (accessibility-off 3/3 setup, exact-30 auto-start, safe launch, strict warning/opt-in, Allow/Keep, pause/resume via notification/tile/Setup/Active, tile silent-enable guard, Battery Saver settings launch, 220/0/15000 restore; details §5) |
+| Core loop | Verified on Itel A673L: earlier 4/4 mandatory-accessibility setup and prompt Allow/Keep/Home/screen-off flow, exact-30 auto-start (earlier build `50272935406`), charging wait, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data. **23 Dec safe-mode default / optional strict flow phone-verified on CI `51329904420` standaloneTest APK** (accessibility-off 3/3 setup, exact-30 auto-start, safe launch, strict warning/opt-in, Allow/Keep, pause/resume via notification/tile/Setup/Active, tile silent-enable guard, Battery Saver settings launch, 220/0/15000 restore; details §5). **v8.4 change:** the old missed-crossing catch-up below 30 (which fired at 28%/27% in v8.3) is removed; fresh v8.4 install at real 24% waited without starting (below-30 phone check, §5); positive exact-30 start, charging-wait and suppression/re-arm re-test on v8.4 are pending a charger (unit tests cover the rule) |
+| Daily-use proof | **Tools ready, no days run yet.** standaloneTest `DailyLoggerService` + `tools/daily_ab.sh` + `tools/daily_use_report.py` + `measurements/2026-12-31/DAILY_USE_PROTOCOL.md`: A1→B1→A2→B2, minimum **2 valid days per arm**, normal settings/no wake lock/no battery mock/no mid-day charging, arm A Power Mode off, arm B auto-start at exactly 30% (`auto_started=true`, `start_level=30`). Validation rejects charging rows, wrong arm state, non-30 start levels, below-95% starts and short days. Not started: test phone at 24% with no charger connected |
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
 | v8.3 trial + activation ad | **CI `52863677321` green and phone-verified 31 Dec 2026 on Itel A673L / Android 15** with the release and standaloneTest APKs. Fresh release showed `LICENCE 30D TRIAL`, `WATCHER ON`, `TRIAL ACTIVE` with 30 days left and `PAYMENTS ARE NOT OPEN YET` (no price/checkout). A real service auto-start at 28% showed `AUTO-STARTED AT 28%`, applied brightness 15 / timeout 30 s, and restored 32 / 0 / 300000 on End. Phone clock +31 days locked the app (`LOCKED · TRIAL ENDED`), stopped `PowerService`, ended the active session and restored 32 / 0 / 300000; `--ez auto_activation_ad true` while locked showed no ad. standaloneTest clean-state auto-start at 28% opened the Google test `Test Ad` full screen first, closing returned to MainActivity, manual start via `TestControlReceiver` showed no ad, and direct activation extra showed `Test Ad` without an orphan overlay. Release owner-unit activation was requested but no production ad filled within 7 s — AdMob serving/account verification remains open (§5, §11 T7) |
 | Ten-hour measurement | **Matched 10-hour pair completed under v8.2 (one pair; repeat pending).** **27–28 Dec:** old v8.0 policy pair showed no saving (100→44% both; mean current −277.9 vs −279.8 mA) because brightness stayed 220 for 92.7% of Run B. **28–29 Dec:** v8.1 Run B improved mean current 14.9% (236.5 vs 277.9 mA) and counter 16.5% (234.5 vs 281.0 mA), projecting +3.2–3.5 h, but SAVER failed to apply brightness 135 at 80% (fixed in v8.2). **29–30 Dec v8.2 Run B vs 27 Dec Run A baseline:** Run B 3,596 rows / 600.05 min / 100→69%, brightness 15 (1,312 rows) and 30 (2,284 rows), 0 charging/positive-current/counter-rise rows; Run A 3,597 rows / 600.07 min / 100→44%, brightness 220. Mean `current_now` **160.7 vs 277.9 mA = 42.2% lower**; charge counter **155.0 vs 281.0 mA = 44.8% lower**; regression slope **167.2 vs 288.7 mA = 42.1% lower**; projections **31.11 vs 17.99 h (+13.12 h)**, **32.26 vs 17.80 h (+14.47 h)** and **29.91 vs 17.32 h (+12.59 h)**. One pair only; time of day differed, mock froze voltage/temp the whole run, screen-on wake-lock scenario, trimming not isolated, started via test receiver because phone was PIN-locked — supports more than 10 extra projected hours **in this scenario only, not as a general guarantee** (§3, `measurements/2026-12-29/`) |
 | Cloud/Supabase | **Live and verified 22 Dec 2026** on project `anslpcqpsiuzpgyghfxc`: migrations 001–003 applied, **16/16 security checks passed**, live T2 passed (7 recent apps recorded as `allowed_app_count: 7`), live T8 passed (session + samples + diagnostics uploaded; payload keys counts/events only; offline queue drained 24 → 38 unique rows; no `sync_rejected` on build `0b35090c`; exactly 1 user/device/profile per fresh install), and the `v8` source snapshot is stored and fingerprint-verified (latest **`v8h`**, 145 files, id `ebc1be54-1d81-4448-888b-794934624311`, stored + SHA-256 verified 31 Dec 2026; earlier `v8g` 140 files id `8d48ef13-0392-4a1a-9063-2a22062112a5` verified 30 Dec 2026). Live credentials stay in `~/.config/quickrecharge/supabase.env`; the app ships only the publishable key |
 | Payments | **Deliberately disabled in the app for v8.3 (`PAYMENTS_OPEN = false`)**: no payment account or final price is set up, so after the 30-day free trial the paywall says **“Payments are not open yet”** and no checkout/restore request is sent. The dormant direct-APK backend remains live at https://quickrecharge-license.netlify.app in **Paystack test mode** with migration `004` applied and placeholder `₦500` — not real pricing. Existing device-bound tokens still validate; the 30 Dec 2026 live test-mode purchase/revoke/reinstall phone evidence is historical (see §9). Debug/standaloneTest bypass the trial/licence gate for testing only |
-| Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and "Launching soon on Google Play" state; **restored unchanged** to deploy `6b2f03bffc97421ab70bb656` (owner instruction: do not touch the website). Its privacy page predates v8.3 ads/trial and must not be edited without owner approval. `npm run check` now **136 checks**, `npm run test:license` 24 tests (16 licence + 8 website support/Netlify) |
+| Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and "Launching soon on Google Play" state; **restored unchanged** to deploy `6b2f03bffc97421ab70bb656` (owner instruction: do not touch the website). Its privacy page predates v8.3 ads/trial and must not be edited without owner approval. `npm run check` now **140 checks**, `npm run test:license` 24 tests (16 licence + 8 website support/Netlify) |
 | Launch | **Not ready to publish or take money:** in-app payments are switched off (`PAYMENTS_OPEN = false`); no payment account, live key or final price is configured; release is debug-signed with placeholder `com.optimizer`; AdMob account/serving status is unverified; real release keystore/AAB, unique application id, Play Console listing and declarations are still required (plus Play policy declarations for ads and Accessibility). Apple App Store is not possible (Android only) |
 | Phone after tests | See §8 — 31 Dec v8.3 test left the **release APK** (CI `52863677321`, v8.3/code 15, debug-signed, SHA-256 `bdb96229…`) installed with the 30-day trial active; brightness 32/mode 0, timeout 15000 ms, `stay_on_while_plugged_in=0`, `auto_time=1`, accessibility off, strict off, battery mock reset real 27% unplugged, no active session, watcher foreground paused at ≤30% after End |
 
@@ -92,7 +112,7 @@ and no six-app cap**.
 | Recent window | In optional strict mode, apps opened or allowed in the last **30 minutes** open without a prompt. Opening one again refreshes its 30-minute window. The recent-use map stays in on-device `SharedPreferences`; package names never enter diagnostics or cloud telemetry. |
 | Optional strict app blocking | Off by default (`strict_mode_enabled=false`). Turning it on shows an explicit warning about accessibility and interruptions; strict prompts only run when strict mode is on, accessibility is bound, a session is active and prompts are not paused. Any other launchable app gets a full-screen Accessibility overlay (`TYPE_ACCESSIBILITY_OVERLAY`, no `SYSTEM_ALERT_WINDOW` needed) explaining both choices. **Allow for 30 min** opens the app and records a fresh 30-minute window; **Keep optimised** sends it Home, increments Blocked and does not mark it recent. Home/screen-off/reconnect/teardown dismiss the prompt with no orphaned overlay. A repeated window event for the package already on screen is ignored by `PromptGate`. **Pause 30m / Resume prompts** is available from the session notification, Quick Settings tile and app UI; the tile never enables strict mode silently, and `StrictModePolicy` caps pauses at 24 h and resumes at expiry. Turning strict mode off or ending the session dismisses any prompt. |
 | System Battery Saver | Android does not allow a normal app to toggle system Battery Saver. QuickRecharge reads and shows its state and opens `Settings.ACTION_BATTERY_SAVER_SETTINGS` for the user to switch it; it never claims to control it. |
-| Automatic 30% start | The watcher starts when the app is opened (or after reboot/update via `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`) using a `specialUse` foreground service. Auto-start fires at **exactly 30%**, never above; waits while charging; a missed crossing (boot/service start/skipped step) starts at the first reading at or below 30%. Manual **End** at or below 30% pauses auto-start until the battery rises above 30%; manual **Start** always works. |
+| Automatic 30% start | The watcher starts when the app is opened (or after reboot/update via `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`) using a `specialUse` foreground service. Auto-start fires **only at exactly 30%** while unplugged (v8.4): levels above 30 never start, and levels below 30 wait for 30% again (no missed-crossing catch-up — a fresh install/restart at 28% shows `Auto-start waiting for 30%` instead of starting). Charging waits and shows the charge-to-30%/unplug copy. Manual **End** at or below 30% pauses auto-start until the battery rises above 30%; manual **Start** always works. |
 | Auto power control | On battery Power Mode stays in BALANCED (brightness cap 30) above 80%, SAVER (15) at or below 80% or whenever projected runtime is behind the target, and CRITICAL (10) at or below 8% or with 30 m projected or less. It never relaxes to FULL while discharging (FULL only pauses control while charging). Lowers brightness (never brighter than the user's own setting), shortens screen timeout, trims cached background processes in SAVER/CRITICAL. Reads live fuel-gauge capacity when available under a frozen battery mock, verifies brightness/timeout writes and records failure diagnostics. Restores the user's exact brightness mode, brightness and timeout on End, when charging, and via the notification **End** action. |
 | Truthful UI | Active screen shows the values actually applied on the phone (clamped via `PowerPolicy.effectiveBrightness` / `effectiveTimeoutMs` and `PowerController.currentSettings`), the real level name and `TRIMMING` / `NORMAL` for background state. Ending immediately refreshes the 30% notification. |
 | Always allowed | Dialer, SMS, keyboard/IME, Settings, launcher, System UI, permission dialogs and system overlays are never blocked or prompted. |
@@ -392,6 +412,42 @@ claim.
 
 ---
 
+### Realistic daily-use A/B (v8.4) — protocol ready, no days yet
+
+The 10-hour pair above used a screen-on wake-lock drain logger with manual
+brightness 220 and disabled charging. That is useful for a controlled screen-on
+comparison, **not daily-use proof**. For the real promise, v8.4 adds a paired
+normal-use protocol and test-only logger
+([`measurements/2026-12-31/DAILY_USE_PROTOCOL.md`](measurements/2026-12-31/DAILY_USE_PROTOCOL.md)):
+
+- **Arms and run order:** **A1 → B1 → A2 → B2**; minimum **two valid days per
+  arm**. A = Power Mode off (watcher stopped, only the neutral logger); B =
+  normal safe-mode Power Mode (watcher armed, auto-start only at exactly 30%).
+- **Phone controls:** same Itel A673L / Android 15, same build/Android, normal
+  settings (brightness 32 manual, 15 s timeout, strict off, accessibility off,
+  Battery Saver off), no wake lock, no battery mock, no forced charging, no
+  mid-day charger; start at 95–100% unplugged, run ≥24 h or until ≤10%.
+- **Logger (`DailyLoggerService`, standaloneTest only):** 60 s samples plus
+  throttled battery/screen events; records real `cap`, `charge_counter`,
+  `current_now`, voltage, temperature, plugged/charging, brightness/timeout,
+  interactive, cumulative `screen_on_ms`, unlocks, and Power Mode
+  `active` / `auto_started` / `start_level` / `elapsed_minutes`.
+  No wake lock, no battery mock.
+- **Tools:** `tools/daily_ab.sh start A1|B1|A2|B2`, `status`, `stop`, `report`,
+  `normal`; `tools/daily_use_report.py validate FILE` and `report DIR` compute
+  discharge segments, screen-on hours, unlocks, mean current on/off, mAh and
+  % per discharge hour, mAh per screen-on hour, low-zone active rows, max gaps
+  and auto-start level. Validation automatically rejects charging rows,
+  starts below 95%, <23 h without ending ≤10%, A with any active/auto row, B
+  without auto-start, B auto-start `start_level` other than 30, and B with
+  manual active rows.
+- **Status:** tooling is built (CI `52883725895`, 140 static checks, 69 Kotlin
+  tests), but **no daily-use day has been started**. The phone was at 24%
+  with no charger connected. Do not present anything as daily-use proof until
+  at least two valid days per arm exist; report each day's usage measures and
+  limits. Even then it is one phone's normal-use sample, not a general
+  guarantee.
+
 ## 4. Everything built so far, by roadmap stage
 
 `ROADMAP.md` holds the full plan and exit criteria. Summary:
@@ -400,11 +456,11 @@ claim.
 |---|---|---|
 | 0 | Baseline truth: v8 compiled, release lock, core flows | **Done on Itel A673L / Android 15** |
 | 1 | Core loop hardening: 30% auto-start, suppression, boot, prompt lifecycle, UI truth, live Supabase | **Exit met 22 Dec 2026** — live migrations 001–003, 16/16 security checks, T2/T8 passed live, `v8` source snapshot uploaded/verified |
-| 2 | Measure and tune: 10-hour A/B drain, thresholds from data | **One completed matched 10-hour pair under v8.2 — repeat pairs pending.** Old v8.0 policy pair (27–28 Dec) showed no saving; v8.1 pair (28–29 Dec) cut mean current 14.9% but exposed a SAVER brightness-application gap; v8.2 fixed it (live capacity + verified writes) and lowered caps to 30/15/10. New Run B 29–30 Dec vs valid Run A baseline: mean current **160.7 vs 277.9 mA (42.2% lower)**; charge counter **155.0 vs 281.0 mA (44.8% lower)**; 100→69% vs 100→44%; projections **+12.6–14.5 h** in this screen-on wake-lock scenario. One pair, time of day differed, mock froze voltage/temp all run, trimming not isolated — supports >10 extra projected hours **in this scenario only, not a general guarantee** |
+| 2 | Measure and tune: 10-hour A/B drain, daily-use A/B, thresholds from data | **One completed matched 10-hour pair under v8.2 — repeat pairs pending. Daily-use A/B tools built (v8.4), no days run yet.** Old v8.0 policy pair (27–28 Dec) showed no saving; v8.1 pair (28–29 Dec) cut mean current 14.9% but exposed a SAVER brightness-application gap; v8.2 fixed it (live capacity + verified writes) and lowered caps to 30/15/10. New Run B 29–30 Dec vs valid Run A baseline: mean current **160.7 vs 277.9 mA (42.2% lower)**; charge counter **155.0 vs 281.0 mA (44.8% lower)**; 100→69% vs 100→44%; projections **+12.6–14.5 h** in this screen-on wake-lock scenario. One pair, time of day differed, mock froze voltage/temp all run, trimming not isolated — supports >10 extra projected hours **in this scenario only, not a general guarantee**. v8.4 realistic daily-use A/B (protocol + logger + report, A1→B1→A2→B2, 2 valid days/arm) is ready but blocked by no charger (phone 24%) |
 | 3 | Trust and privacy: crash reporting, privacy policy, Delete my data | **Built, CI green, phone-verified on standalone test builds; live cloud upload/offline queue/retry verified 22 Dec; live in-app cloud device-row delete not yet exercised** |
 | 4 | OEM resilience: watcher health, per-brand guide, restart path | **Built, CI green, Itel watcher health/restart verified; multi-brand survival unverified/unavailable** |
 | 5 | Payments: real provider, restore, reinstall/re-download | **Test-mode exit met 30 Dec 2026** — backend live on Netlify with migration 004 applied + Paystack test key (`/health` true/true, placeholder ₦500); release APK phone-tested: purchase via hosted test checkout + webhook → Restore unlock, offline relaunch stays unlocked, admin revoke → Refresh locks, uninstall/reinstall locked with new key. **Pending:** live Paystack key, real `refund.processed` delivery observed, final price + first-month promo, release keystore/app id |
-| 6 | Onboarding / UX polish: setup clarity, safe-mode default, optional strict blocking + prompt pause, Battery Saver guidance, notification End action | **23 Dec safe-mode change has green CI `51329904420` (TypeScript, 123 static checks, 55 JVM tests, 16 backend tests, APKs) and is now phone-verified on Itel A673L / Android 15** (accessibility-off 3/3 setup, exact-30 auto-start, strict warning/opt-in, Allow/Keep, pause/resume via notification/tile/Setup/Active, tile no-silent-enable, Battery Saver settings launch, exact restore; §5) |
+| 6 | Onboarding / UX polish: setup clarity, safe-mode default, optional strict blocking + prompt pause, Battery Saver guidance, notification End action | **23 Dec safe-mode change has green CI `51329904420` (TypeScript, 123 static checks, 55 JVM tests, 16 backend tests, APKs) and is now phone-verified on Itel A673L / Android 15** (accessibility-off 3/3 setup, exact-30 auto-start, strict warning/opt-in, Allow/Keep, pause/resume via notification/tile/Setup/Active, tile no-silent-enable, Battery Saver settings launch, exact restore; §5). **v8.4:** below-30 notification/Setup copy `Auto-start waiting for 30%` verified on fresh install at 24%; preview has `Simulate drop to 28%`. v8.3 trial/payments-closed screens + AdMob activation flow CI `52863677321` green and phone-verified 31 Dec 2026 (Google test `Test Ad` first on automatic activation, no ad on manual start or while locked; release owner unit no production fill within 7 s — AdMob serving/account verification open) |
 | 7 | Beta and launch: real users, store policy, support, measured claims | **Not started — needs Play Console/account, signing, payment provider, beta testers; Apple App Store not possible** |
 
 ### Stage 3 — Trust and privacy
@@ -555,11 +611,13 @@ claim.
   main manifest/resource keeps release locked.
 - **Core loop (earlier v8 + Stage 1):** exact-30 unplugged auto-start with
   `AUTO-STARTED AT 30%` tag; never above 30; charging wait (including weak
-  500 mA USB issue fixed); missed-crossing catch-up at 29; manual End at ≤30
-  suppression + re-arm above 30; manual Start while suppressed; boot restart on
-  build `50201843523`; brightness/timeout apply and exact restore; clamped UI
-  values (`23%` / `15 s` case, `TRIMMING`); force-stop recovery; prompt
-  Allow/Keep/Home/screen-off/reconnect lifecycle.
+  500 mA USB issue fixed); manual End at ≤30 suppression + re-arm above 30;
+  manual Start while suppressed; boot restart on build `50201843523`;
+  brightness/timeout apply and exact restore; clamped UI values (`23%` /
+  `15 s` case, `TRIMMING`); force-stop recovery; prompt
+  Allow/Keep/Home/screen-off/reconnect lifecycle. **The earlier
+  missed-crossing catch-up at 29 was removed in v8.4** — it caused the v8.3
+  auto-starts at 28% and 27%; see issue 47/§5 v8.4 below.
 - **23 Dec safe-mode default + optional strict blocking phone verification
   (CI run `51329904420` standaloneTest APK, v8.0/code 12, Itel A673L /
   Android 15):** fresh install with accessibility off — Setup showed **3 / 3
@@ -601,12 +659,14 @@ claim.
     charged.`, plus `PAYMENTS ARE NOT OPEN YET` / `Checkout is switched off
     for now. No payment account or final price is configured, so there is no
     way to charge you.` — no price and no checkout button.
-  - **Release automatic activation:** battery mock reset to real 28%
-    unplugged; `PowerService` auto-started below 30% (missed crossing),
-    applied brightness 32→15 / timeout 300000→30000 and Active showed
-    `AUTO-STARTED AT 28%`. The activation-ad request path ran with the trial
-    unlocked, but the owner AdMob unit returned no fill inside the 7 s window
-    and the app continued on MainActivity; production AdMob serving/account
+  - **Release automatic activation (old v8.3 behaviour, removed in v8.4):**
+    battery mock reset to real 28% unplugged; `PowerService` auto-started
+    below 30% through the old missed-crossing catch-up, applied brightness
+    32→15 / timeout 300000→30000 and Active showed `AUTO-STARTED AT 28%`. This
+    was the bug Kevin flagged; v8.4 changes `AutoStartPolicy` to start only at
+    exactly 30%. The activation-ad request path ran with the trial unlocked,
+    but the owner AdMob unit returned no fill inside the 7 s window and the
+    app continued on MainActivity; production AdMob serving/account
     verification remains open.
   - **Trial expiry:** with that active session running, `auto_time` was turned
     off and the phone clock set to `Sun Jan 31 02:35:29 WAT 2027` (+31 days).
@@ -742,18 +802,21 @@ cd .. && npm start
 
 ### Artifacts from GitHub Actions
 
-Workflow: `.github/workflows/android-build.yml`. The v8.3 build adds the
-30-day trial/payments-closed gate and AdMob activation ad (136 static checks,
-68 Kotlin tests, 24 backend/website tests); **CI run `52863677321` (commit
-`9b85713`) is green** and produced the phone-tested release APK (SHA-256
-`bdb96229…`) and standaloneTest APK (SHA-256 `ceca1587…`). Earlier green run
-`52853061370` was v8.2. It produces:
+Workflow: `.github/workflows/android-build.yml`. The v8.4 build makes
+auto-start exact-30 only and adds the daily-use A/B logger/protocol/report
+tools (140 static checks, 69 Kotlin tests, 24 backend/website tests);
+**CI run `52883725895` (commit `7b4b208`) is green** and produced the
+standaloneTest APK (SHA-256 `6f0dbc3a…`) used for the below-30 phone check
+and the release APK (SHA-256 `bf54e380…`). Earlier green run `52863677321`
+was v8.3 (30-day trial/payments-closed gate + AdMob activation ad, 136
+checks + 68 Kotlin tests, release SHA-256 `bdb96229…`, standaloneTest
+`ceca1587…`). It produces:
 
 - **`optimizer-release-apk-standalone`** — embedded JS, debug-signed release
   APK. v8.3 gives a **30-day free trial from first launch**, shows the
   **“Payments are not open yet”** locked paywall after expiry (checkout
   deliberately disabled), and uses the owner AdMob interstitial on automatic
-  30% activation. CI still injects the backend URL + public signing key so an
+  exactly-30% activation (v8.4 exact-30 rule). CI still injects the backend URL + public signing key so an
   existing verified token can validate, and the placeholder `₦500` label is
   not shown as a live price (payments closed). Not an upload-ready Play
   artifact (debug-signed, placeholder application id).
@@ -1033,12 +1096,12 @@ See **[`WEBSITE.md`](WEBSITE.md)** for:
 
 ```bash
 npm run typecheck      # TypeScript, no emit
-npm run check          # 136 static consistency checks (selfcheck.mjs)
+npm run check          # 140 static consistency checks (selfcheck.mjs)
 npm run test:license   # 24 tests: 16 licence backend + 8 website support-chat/Netlify (node:test)
 npm run test-plan      # rebuild optimizer-test-plan.xlsx (Python stdlib only)
 npm run preview        # interactive v8 preview at http://localhost:8080
 
-cd android && ./gradlew testDebugUnitTest   # 68 Kotlin JVM tests (JDK 17)
+cd android && ./gradlew testDebugUnitTest   # 69 Kotlin JVM tests (JDK 17)
 ```
 
 ### Virtual-device compatibility test
@@ -1065,8 +1128,9 @@ owning every phone:
   `specialUse` service, boot receiver and Restart watcher for those cases.
 
 Kotlin tests: 17 `PowerPolicyTest` (levels, clamps, effective brightness/timeout,
-v8.2 low-brightness caps) + 12 `AutoStartPolicyTest` (30% threshold, charging
-wait, suppression/re-arm, recent window) + 7 `BatteryChargingTest` (sticky
+v8.2 low-brightness caps) + 13 `AutoStartPolicyTest` (exact 30% threshold,
+never starts below 30, waits below 30 then starts at 30, charging wait,
+suppression/re-arm, recent window) + 7 `BatteryChargingTest` (sticky
 charger/status semantics, live capacity precedence) + 6 `SessionClockTest`
 (unplugged time accrues, charging intervals skipped, transitions, clock
 rollback) + 5 `PromptGateTest` (new foreground accepted, same-package repeat
@@ -1078,11 +1142,12 @@ active strict governs when not paused, pause suppresses until expiry, expiry
 resumes, default 30 min, <=0 resumes, 24 h cap) + 5 `TrialPolicyTest` (30-day
 trial active/expired boundaries, remaining days rounding/cap, missing start
 fallback) + 3 `AdsPolicyTest` (release AdMob unit, Google test unit for
-debug/standaloneTest, distinct units + app ID) = **68 Kotlin tests** (60 in
-CI run `52863677321` for v8.3, 68 passed / 0 failed / 0 ignored; earlier 60 in
-`52511740081`, 58 in `52381992685`, 55 in `51329904420`).
+debug/standaloneTest, distinct units + app ID) = **69 Kotlin tests** (v8.4;
+69 passed / 0 failed / 0 ignored in CI `52883725895`, earlier 68 in
+`52863677321`, 60 in `52511740081`, 58 in `52381992685`, 55 in
+`51329904420`).
 
-`optimizer-test-plan.xlsx` has six sheets (Read me, Setup, Test plan with nine
+`optimizer-test-plan.xlsx` has six sheets (Read me, Setup, Test plan with ten
 on-phone tests, Drain log, Troubleshooting, Cloud + security with 16 live
 checks). Test results on the Itel A673L:
 
@@ -1091,12 +1156,13 @@ checks). Test results on the Itel A673L:
 | T1 Safe default and optional strict prompt | **Pass (23 Dec safe-mode build phone-verified)** | 23 Dec 2026 on Itel A673L / Android 15, CI `51329904420` standaloneTest APK: with accessibility off Setup 3/3 ON + Safe mode is ready, strict OFF · SAFE DEFAULT, 31% no start, exact 30% auto-started (`AUTO-STARTED AT 30%`, brightness 220→135, timeout 15000), unused Calculator opened freely; strict warning dialog + TURN ON opened Android accessibility settings; bound BlockerService and launched unused Calculator → Allow opened + recorded recent (reopened free); unused Notebook → Keep optimised sent Home and Active showed 1 BLOCKED / 5 RECENT; pause/resume verified via notification, Quick Settings tile, Setup and Active (paused VLC opened freely; tile while Calendar prompt open dismissed overlay and left Calendar focused); after strict off tile showed Strict off and tapping only opened QuickRecharge; Battery Saver OFF state + settings launch verified; manual 44% session clamped 220→135 and End restored 220 / manual mode 0 / 15000 / stay_on 0 (Summary 3m, 44→44, 5 recent, 1 blocked). Tile/pause broadcast dismissal verified; strict-off while prompt open shares the same broadcast (Setup not reachable during active session). Earlier prompt Allow/Keep/Home/screen-off/reconnect lifecycle passed on builds `50317441914`/`0b35090c` |
 | T2 No six-app cap | **Pass** | Live 22 Dec: 7 apps opened before start, Active showed `7 RECENT APPS`, cloud session had `allowed_app_count: 7`, reopening all 7 prompted none; unused VLC Allow and Shazam Keep verified; database accepts 0–500, rejects 501 (16/16 security checks) |
 | T3 Calls, messages and essentials | **Pass** | Settings/Home/system prompts stay usable; essentials list unchanged |
-| T4 Auto-start at 30% | **Pass** | Full matrix incl. boot on build `50201843523`; exact-30, tag, charging wait re-verified on `50272935406`; watcher callbacks guarded in final build `50317441914` |
-| T5 Manual End below 30% | **Pass** | Suppression, no restart, re-arm above 30, manual Start while suppressed verified |
+| T4 Auto-start at 30% | **Partial — v8.4 exact-30 rule needs positive phone re-test on charger** | Historical exact-30, tag, charging wait and boot verified on builds `50201843523` / `50272935406`, but the old `level <= 30` catch-up (still in v8.3) auto-started at 28% and 27% (observed 31 Dec 2026); v8.4 removes it (13 `AutoStartPolicyTest` tests: never starts at 29/28/27/0; waits below 30 then starts at 30). Fresh v8.4 install at real 24% showed `Auto-start waiting for 30%` / `TEST_STATUS active=false level=24 watcher=true` with no auto-start (§5). Positive exact 30% start, charging wait and manual-End suppression/re-arm on v8.4 are blocked because the phone is at 24% with no charger and mock levels do not override live capacity |
+| T5 Manual End below 30% | **Pass (historical builds; v8.4 re-test pending charger)** | Suppression, no restart, re-arm above 30, manual Start while suppressed verified on earlier builds; v8.4 changes only the below-30 wait branch (suppression still clears only above 30; 13 unit tests). Phone has no charger at 24% for a v8.4 re-test |
 | T6 Screen control and policy | **Pass** | Clamped live values, restore, force-stop recovery verified; notification End action verified on build `50286786755` |
 | T7 Trial, payments-closed lockout and activation ad | **Pass (v8.3 phone-verified; production AdMob fill open)** | 31 Dec 2026, Itel A673L / Android 15, CI `52863677321`: release APK fresh install showed `LICENCE 30D TRIAL`, `WATCHER ON`, `TRIAL ACTIVE` / 30 days left, `PAYMENTS ARE NOT OPEN YET` with no price or checkout; automatic activation at 28% (missed crossing) showed `AUTO-STARTED AT 28%`, brightness 32→15, timeout 300000→30000; clock +31 days (auto_time off) stopped `PowerService`, ended the active session, restored 32 / 0 / 300000 and showed `LOCKED · TRIAL ENDED` / “Payments are not open yet … Nothing was charged.”; `--ez auto_activation_ad true` while locked stayed on MainActivity with no `AdActivity`/ad log. After restoring `auto_time=1` (time synced back), watcher restarted and auto-started at 27%; manual UI End Summary showed 1m, 27→27%, auto-started at 27%, settings restored 32 / 0 / 300000. standaloneTest APK: manual `TestControlReceiver` start showed no ad; direct activation extra and real service auto-start at 28% (clean `pm clear`) both opened Google's fullscreen `Test Ad` first (`AdActivity`), closing returned to MainActivity with no crash/orphan overlay, `TEST_STATUS` active=true level=28 startLevel=28, settings 15/30000 restored to 32/0/300000 by `TEST_END_SESSION`. **Not observed:** release owner-unit production ad fill within 7 s (AdMob serving/account verification remains open). Historical 30 Dec test-mode Paystack flow (purchase → unlock → offline relaunch → admin revoke → reinstall lock) remains recorded in §9/ROADMAP; in-app checkout is now disabled |
 | T8 Diagnostics, cloud and privacy | **Pass** (cloud delete not separately exercised) | Live 22 Dec: diagnostics payload keys only `at,count,event,schema` (no package/app/screen strings); 7 battery samples and diagnostics uploaded; offline SEND LOG queued 1 item (38 rows, `sync_offline`) and drained after going online (`sync_flushed`, cloud logs 24 → 38 unique rows, no duplicates); new build `0b35090c` uploaded session + 7 samples + 24 diagnostics with no `sync_rejected`; background crash guard verified on builds `50317441914`/`50569060969`; on-device Delete my data path verified earlier on `50286786755`; live in-app cloud device-row delete not exercised |
 | T9 Ten-hour drain comparison | **Partial pass — one v8.2 pair** | 29–30 Dec 2026 matched 10-hour pair on Itel A673L / Android 15 (same 10 s logger, 100% start, 0 charging/positive-current/counter-rise rows): Run A reused 27 Dec baseline 3,597 rows / 600.07 min / 100→44% / brightness 220 / mean −277.9 mA / counter 281.0 mA endpoint; Run B v8.2 3,596 rows / 600.05 min / 100→69% / brightness 15 or 30 / mean −160.7 mA / counter 155.0 mA endpoint; 42.2% less mean current, 44.8% less charge-counter drain, regression 167.2 vs 288.7 mA; projections 31.11 vs 17.99 h (+13.12 h), 32.26 vs 17.80 h (+14.47 h), 29.91 vs 17.32 h (+12.59 h). One pair only, time of day differed, mock froze voltage/temp all run, screen-on wake-lock scenario, trimming not isolated, PIN-locked start via receiver — more than 10 projected extra hours **in this scenario only, not a general guarantee**; repeat pairs/real-use/multi-brand pending. Full write-up `measurements/2026-12-29/README.md` (§3) |
+| T10 Realistic daily-use A/B (v8.4) | **Not started — tools ready, blocked by charger** | Protocol `measurements/2026-12-31/DAILY_USE_PROTOCOL.md`, standaloneTest `DailyLoggerService`, `tools/daily_ab.sh`, `tools/daily_use_report.py` (CI `52883725895`). Target A1→B1→A2→B2, 2 valid days/arm, normal settings, no wake lock/mock/forced charging, no mid-day charging, arm B auto-start exactly 30% (`start_level=30`). Zero days run: phone at 24%, no charger. No daily-use claim until at least 2 valid days per arm and usage measures are reported |
 
 ---
 
@@ -1119,9 +1185,11 @@ android/                  Kotlin + Gradle project (com.optimizer)
                           samples, watcher tick/paused, crash opt-in, entitlement)
   .../Diag.kt             Event log (200 cap) + local crash ring (5 cap) + opt-in
   .../blocker/            Accessibility service, unused-app prompt, PromptGate, app catalog
-  .../power/              PowerPolicy, AutoStartPolicy, SessionClock, BatteryCharging,
-                          BatteryReader, PowerController, PowerService, AutoStartController,
-                          BootReceiver
+  .../power/              PowerPolicy, AutoStartPolicy (v8.4 exact-30 only), SessionClock,
+                          BatteryCharging, BatteryReader, PowerController, PowerService,
+                          AutoStartController, BootReceiver
+  src/standaloneTest/     Test-only DailyLoggerService, TestControlReceiver, manifest
+                          additions (licence bypass, daily-use logger, test controls)
   .../license/            LicenseProvider, LicenseManager gate, TrialPolicy (30-day
                           trial), LicenseCrypto, DirectApkLicenseProvider
   .../ads/                AdsPolicy (AdMob IDs/test unit), AdsController (GMA
@@ -1140,15 +1208,16 @@ test-plan/                xlsx builder (Python stdlib)
 preview/                  Offline interactive v8 UI preview
 website/                  Public marketing site + customer-service widget
                           (live preview: https://quickreecharge.com)
-tools/                    selfcheck.mjs (136 checks), backup-source.mjs, emulator-smoke.sh,
-                          drain-dashboard.py, deploy-website.py,
-                          verify-website-live.py
+tools/                    selfcheck.mjs (140 checks), daily_ab.sh, daily_use_report.py,
+                          backup-source.mjs, emulator-smoke.sh, drain-dashboard.py,
+                          deploy-website.py, verify-website-live.py
 .github/workflows/        android-build.yml, android-emulator-smoke.yml
 measurements/2026-12-18/  Raw drain logs and analysis scripts from the 18 Dec short runs
 measurements/2026-12-22/  22–23 Dec 60-min matched-length pilot raw logs + README
 measurements/2026-12-27/  First valid 10-hour A/B under old v8.0 policy (no saving; preserved)
 measurements/2026-12-28/  v8.1 matched Run B raw log + README (14.9% less current draw)
 measurements/2026-12-29/  v8.2 matched Run B raw log + README (42.2% less current draw; aborted_partial_41pct/ not a result)
+measurements/2026-12-31/  Realistic daily-use A/B protocol (v8.4); no days yet
 screenshots/              Real app screenshots captured on Itel A673L
 WEBSITE.md                Marketing website blueprint, copy deck, store listing
 PRIVACY.md                Privacy policy mirrored in-app
@@ -1160,7 +1229,8 @@ setup.js                  One-command project + phone setup
 
 ## 13. Next actions (in order)
 
-0. **One matched 10-hour v8.2 pair is complete (29–30 Dec 2026):** validated
+0. **Exact-30 auto-start fix (v8.4) and realistic daily-use A/B are the top priority.** v8.4 removes the below-30 catch-up: `AutoStartPolicy` starts only at exactly 30% unplugged, 13 `AutoStartPolicyTest` tests cover 29/28/27/0 waiting and starting at 30, and CI `52883725895` is green (140 static checks, 69 Kotlin tests, 24 backend/website tests). Fresh v8.4 standaloneTest at real 24% waited (`Auto-start waiting for 30%`, `active=false watcher=true`) with no auto-start. The daily-use logger/protocol/report tools are ready (`measurements/2026-12-31/DAILY_USE_PROTOCOL.md`), but **no day has been run**: the phone is at 24% with **no charger connected**. Plug in a wall charger, charge to 100%, confirm the exact-30 positive start / charging-wait / manual-End re-arm on v8.4, then run **A1 → B1 → A2 → B2** (minimum 2 valid days per arm; normal settings, no charger mid-day, no wake lock/mock). Do not claim general 10-hour runtime or daily-use proof before the days exist; report usage-normalized results (screen-on hours, unlocks, discharge hours, charging) with limits.
+1. **One matched 10-hour v8.2 pair is complete (29–30 Dec 2026):** validated
    3,596-row Run B (100→69%) vs reused 27 Dec Run A baseline (100→44%) on Itel
    A673L / Android 15. Mean current **160.7 vs 277.9 mA (42.2% lower)**,
    charge counter **155.0 vs 281.0 mA (44.8% lower)**, regression **167.2 vs
@@ -1169,41 +1239,38 @@ setup.js                  One-command project + phone setup
    this scenario; not a general guarantee.** Raw logs and limits in
    `measurements/2026-12-29/README.md`; earlier v8.1 pair in
    `measurements/2026-12-28/`; old-policy pair preserved in
-   `measurements/2026-12-27/`. Phone restored; **no wall charger is connected
-   — reconnect one** before the next run.
-1. **Stage 2 next:** repeat the matched pair (ideally same time of day) to test
-   reproducibility, then real-use / multi-brand tests; tune thresholds from
-   data and publish only measured results with method and limits. Do not claim
-   a general 10-hour guarantee from one screen-on pair. The v8.1 SAVER
-   brightness-application gap is fixed and verified in v8.2 (brightness 30→15
-   within ~60 s of crossing 80%); the orchestrator and dashboard were hardened
-   after the 30 Dec adb-outage completion incident.
+   `measurements/2026-12-27/`. The v8.1 SAVER brightness gap is fixed and
+   verified in v8.2 (brightness 30→15 within ~60 s of crossing 80%);
+   orchestrator/dashboard hardened after the 30 Dec adb-outage incident.
+   Repeat the matched pair (ideally same time of day), then real-use /
+   multi-brand tests, and tune thresholds from data. Do not claim a general
+   10-hour guarantee from one screen-on pair.
 2. **Stage 1 remains closed (22 Dec 2026):** live Supabase migrations 001–003,
    16/16 security checks, T2/T8 live passed, and `v8` source snapshot stored
-   and fingerprint-verified. Remaining trust gap: exercise the in-app Delete
-   my data cloud row live when convenient. Never paste the service-role key or
-   access token into chat.
+   and fingerprint-verified (latest v8.4 snapshot pending upload). Remaining
+   trust gap: exercise the in-app Delete my data cloud row live when
+   convenient. Never paste the service-role key or access token into chat.
 3. **Stage 5 payments / trial / ads (v8.3, 31 Dec 2026):** in-app checkout is
    deliberately **closed** (`PAYMENTS_OPEN = false`) while a 30-day free trial
    runs from first launch and then locks; the paywall says “Payments are not
    open yet”. The direct-APK backend remains live in Paystack **test mode**
    (placeholder `₦500`, not pricing). **v8.3 phone verification completed 31
    Dec 2026 on the Itel A673L (CI `52863677321`):** fresh 30-day trial state,
-   payments-closed paywall (no price/checkout), active-session auto-start at
-   28% with settings applied, clock +31 days expiry stopping the watcher,
-   ending the session and restoring 32 / 0 / 300000, locked-state ad skip,
-   time-restored watcher resume at 27% and exact End restore, and clean phone
-   state recorded in §5/§8. standaloneTest verified manual start no-ad,
-   direct activation extra and real clean-state auto-start at 28% showing
-   Google's fullscreen `Test Ad` first; release owner-unit activation was
-   requested but no production ad filled within 7 s. **Still open:** confirm
-   AdMob account/app registration, production serving/fill and policy
-   compliance in the AdMob console before publishing. When Kevin chooses a
-   payment account, live key and final price/promo, open payments deliberately
-   (`PAYMENTS_OPEN`, backend env, release label), verify a live payment and a
-   real `refund.processed` event, and replace the debug release keystore +
-   placeholder application id. The website privacy page still has pre-AdMob
-   copy and must not be edited without the owner's approval.
+   payments-closed paywall (no price/checkout), old v8.3 catch-up auto-start
+   at 28% with settings applied (fixed in v8.4 exact-30), clock +31 days expiry
+   stopping the watcher, ending the session and restoring 32 / 0 / 300000,
+   locked-state ad skip, time-restored watcher resume at 27% and exact End
+   restore. standaloneTest verified manual start no-ad, direct activation
+   extra and real clean-state auto-start at 28% showing Google's fullscreen
+   `Test Ad` first; release owner-unit activation was requested but no
+   production ad filled within 7 s. **Still open:** confirm AdMob account/app
+   registration, production serving/fill and policy compliance in the AdMob
+   console before publishing. When Kevin chooses a payment account, live key
+   and final price/promo, open payments deliberately (`PAYMENTS_OPEN`, backend
+   env, release label), verify a live payment and a real `refund.processed`
+   event, and replace the debug release keystore + placeholder application id.
+   The website privacy page still has pre-AdMob copy and must not be edited
+   without the owner's approval.
 4. **Play Store preparation:** final app name + icon, unique application id,
    release keystore + AAB workflow, privacy policy URL, store listing assets,
    Accessibility declaration/demo video, Data safety and content rating; check

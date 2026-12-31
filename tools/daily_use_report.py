@@ -199,6 +199,10 @@ def analyze_file(path: str) -> dict[str, Any]:
 
     auto_rows = [r for r in rows if r["auto_started"]]
     active_rows = [r for r in rows if r["active"]]
+    manual_active_rows = [r for r in active_rows if not r["auto_started"]]
+    cap_rises = sum(
+        1 for a, b in zip(rows, rows[1:]) if b["cap"] > a["cap"] and not b["charging"]
+    )
     low_rows = [r for r in discharge_rows if r["cap"] <= 30]
     low_active = [r for r in low_rows if r["active"]]
     active_minute_values = [r["elapsed_minutes"] for r in active_rows]
@@ -242,6 +246,9 @@ def analyze_file(path: str) -> dict[str, Any]:
             "active_rows": len(active_rows),
             "auto_started_rows": len(auto_rows),
             "auto_started_first_cap": auto_rows[0]["cap"] if auto_rows else None,
+            "auto_started_first_start_level": auto_rows[0]["start_level"] if auto_rows else None,
+            "manual_active_rows": len(manual_active_rows),
+            "cap_rises_rows": cap_rises,
             "active_hours": round(active_hours_measured, 3),
             "low_zone_rows": len(low_rows),
             "low_zone_active_rows": len(low_active),
@@ -286,8 +293,41 @@ def analyze_file(path: str) -> dict[str, Any]:
     )
     if duration_h <= 0:
         result["errors"].append("zero duration")
-    if not any(r["charging"] for r in rows) and first["cap"] == last["cap"] and duration_h > 1:
+    if not charging_rows and first["cap"] == last["cap"] and duration_h > 1:
         result["errors"].append("cap never moved over >1 h; check mock battery")
+    if charging_rows:
+        result["errors"].append(
+            f"{len(charging_rows)} charging row(s): mid-run charging; repeat the day"
+        )
+    if first["cap"] < 95:
+        result["errors"].append(f"start cap {first['cap']}% < 95%")
+    if duration_h < 23 and last["cap"] > 10:
+        result["errors"].append(
+            f"duration {duration_h:.2f} h < 23 h and end cap {last['cap']}% > 10%"
+        )
+    arm = arm_of(label)
+    if arm == "A":
+        if active_rows:
+            result["errors"].append(
+                f"arm A has {len(active_rows)} active Power Mode row(s); baseline must have Power Mode off"
+            )
+        if auto_rows:
+            result["errors"].append("arm A has auto-started rows; baseline must have Power Mode off")
+    elif arm == "B":
+        if not auto_rows:
+            result["errors"].append(
+                "arm B never auto-started; no treatment this day — repeat the day"
+            )
+        else:
+            levels = sorted({r["start_level"] for r in auto_rows})
+            if levels != [30]:
+                result["errors"].append(
+                    f"arm B auto-start start_level={levels} (must be exactly 30%)"
+                )
+        if manual_active_rows:
+            result["errors"].append(
+                f"arm B has {len(manual_active_rows)} non-auto active row(s); only automatic 30% starts are allowed"
+            )
     result["valid"] = not result["errors"]
     return result
 
@@ -348,7 +388,11 @@ def summarize_arm(files: list[dict[str, Any]]) -> dict[str, Any]:
         "low_zone_active_rows",
         "auto_started_rows",
     ]
-    out: dict[str, Any] = {"days": len(valid), "metrics": {}}
+    out: dict[str, Any] = {
+        "days": len(valid),
+        "invalid_days": len(files) - len(valid),
+        "metrics": {},
+    }
     for key in metrics:
         vals = [f[key] for f in valid if f.get(key) is not None]
         if vals:
@@ -380,11 +424,18 @@ def report(directory: str) -> dict[str, Any]:
                 comparison[key] = {"a_mean": av, "b_mean": bv, "b_minus_a_pct": delta}
             else:
                 comparison[key] = {"a_mean": av, "b_mean": bv}
+    minimum_days_met = (
+        summaries.get("A", {}).get("days", 0) >= 2
+        and summaries.get("B", {}).get("days", 0) >= 2
+    )
     return {
         "directory": directory,
         "files": files,
         "arms": summaries,
         "comparison": comparison,
+        "minimum_days_met": minimum_days_met,
+        "valid_days_A": summaries.get("A", {}).get("days", 0),
+        "valid_days_B": summaries.get("B", {}).get("days", 0),
     }
 
 
@@ -442,11 +493,18 @@ def print_markdown(data: dict[str, Any]) -> None:
             notes.append(f"{f['gap_over_15min']} gap(s) >15 min (expected when asleep)")
         if notes:
             any_issue = True
-            print(f"- **{f['label']}**: " + "; ".join(notes))
+            print(f"- **{f['label']}** ({'VALID' if f.get('valid') else 'NOT VALID'}): " + "; ".join(notes))
     if not any_issue:
-        print("- No structural errors. This is descriptive data only: real days differ in usage. Report screen-on time, unlocks, discharge hours and charging segments with every result. Minimum 2 valid days per arm; do not claim a general 10-hour guarantee.")
-    else:
-        print("- Resolve structural errors before using a day as evidence. Real days differ in usage; minimum 2 valid days per arm.")
+        print("- No structural errors.")
+    print(
+        f"- Valid days: A={data['valid_days_A']}, B={data['valid_days_B']}; "
+        f"minimum 2 per arm: {'MET' if data['minimum_days_met'] else 'NOT MET'}."
+    )
+    print(
+        "- This is descriptive data only: real days differ in usage. Report screen-on time, "
+        "unlocks, discharge hours and charging segments with every result; do not claim a "
+        "general 10-hour guarantee."
+    )
 
 
 def main() -> int:
