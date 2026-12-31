@@ -47,6 +47,10 @@ class DailyLoggerService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var label = ""
     private var running = false
+    private var waitingForUnplug = false
+    private var unplugSeen = false
+    private var pendingDurationMin = 0
+    private var durationMin = 0
     private var startedAtWall = 0L
     private var lastSampleWall = 0L
     private var screenOnMs = 0L
@@ -73,6 +77,14 @@ class DailyLoggerService : Service() {
             if (!running) {
                 return
             }
+            if (durationMin > 0 && System.currentTimeMillis() - startedAtWall >= durationMin * 60_000L) {
+                try {
+                    stopInternal()
+                } catch (_: Throwable) {
+                    stopSelf()
+                }
+                return
+            }
             try {
                 sample(force = false)
             } catch (_: Throwable) {
@@ -82,6 +94,40 @@ class DailyLoggerService : Service() {
                 handler.postDelayed(this, SAMPLE_INTERVAL_MS)
             } catch (_: Throwable) {
                 // Service is going away.
+            }
+        }
+    }
+
+    private val waitForUnplug = object : Runnable {
+        override fun run() {
+            if (!waitingForUnplug) {
+                return
+            }
+            if (!isChargingNow()) {
+                // Confirm with a second reading so the first CSV row is unplugged.
+                if (!unplugSeen) {
+                    unplugSeen = true
+                    try {
+                        handler.postDelayed(this, UNPLUG_CONFIRM_MS)
+                    } catch (_: Throwable) {
+                    }
+                    return
+                }
+                waitingForUnplug = false
+                unplugSeen = false
+                try {
+                    startForegroundCompat(buildNotification(label, waiting = false))
+                    begin(label, pendingDurationMin)
+                } catch (_: Throwable) {
+                    Diag.record(this@DailyLoggerService, "daily_log_failed")
+                    stopSelf()
+                }
+                return
+            }
+            unplugSeen = false
+            try {
+                handler.postDelayed(this, UNPLUG_POLL_MS)
+            } catch (_: Throwable) {
             }
         }
     }
@@ -145,17 +191,7 @@ class DailyLoggerService : Service() {
         try {
             if (action == ACTION_STOP) {
                 startForegroundCompat(buildNotification(label.ifEmpty { "—" }))
-                if (running) {
-                    try {
-                        sample(force = true)
-                    } catch (_: Throwable) {
-                    }
-                    writeStop()
-                    running = false
-                    prefs().edit().putBoolean(KEY_ACTIVE, false).apply()
-                    handler.removeCallbacksAndMessages(null)
-                }
-                finishService()
+                stopInternal()
                 return START_NOT_STICKY
             }
             if (action == ACTION_START) {
@@ -164,13 +200,29 @@ class DailyLoggerService : Service() {
                     .replace(Regex("[^A-Z0-9_]"), "")
                     .take(8)
                     .ifEmpty { "A1" }
+                val deferred = intent?.getBooleanExtra(EXTRA_DEFERRED_START, false) == true
+                val requestedDuration =
+                    (intent?.getIntExtra(EXTRA_DURATION_MIN, 0) ?: 0).coerceAtLeast(0)
+                if (waitingForUnplug && requested != label) {
+                    waitingForUnplug = false
+                    handler.removeCallbacksAndMessages(null)
+                }
                 if (running && requested != label) {
                     finishActive(markStop = true)
                 }
                 if (!running) {
                     label = requested
-                    startForegroundCompat(buildNotification(label))
-                    begin(label)
+                    if (deferred && isChargingNow()) {
+                        waitingForUnplug = true
+                        unplugSeen = false
+                        pendingDurationMin = requestedDuration
+                        startForegroundCompat(buildNotification(label, waiting = true))
+                        handler.removeCallbacksAndMessages(null)
+                        handler.postDelayed(waitForUnplug, UNPLUG_POLL_MS)
+                    } else {
+                        startForegroundCompat(buildNotification(label))
+                        begin(label, requestedDuration)
+                    }
                 } else {
                     startForegroundCompat(buildNotification(label))
                 }
@@ -183,7 +235,7 @@ class DailyLoggerService : Service() {
                     return START_NOT_STICKY
                 }
                 label = prefs().getString(KEY_LABEL, "A1") ?: "A1"
-                begin(label)
+                begin(label, prefs().getInt(KEY_DURATION_MIN, 0))
             }
             startForegroundCompat(buildNotification(label))
             return START_STICKY
@@ -194,7 +246,40 @@ class DailyLoggerService : Service() {
         }
     }
 
-    private fun begin(newLabel: String) {
+    private fun isChargingNow(): Boolean {
+        val intent = try {
+            val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(null, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                registerReceiver(null, filter)
+            }
+        } catch (_: Throwable) {
+            null
+        } ?: return true
+        val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+        val statusCode = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        return BatteryCharging.isPluggedOrCharging(plugged, statusCode)
+    }
+
+    private fun stopInternal() {
+        waitingForUnplug = false
+        unplugSeen = false
+        handler.removeCallbacksAndMessages(null)
+        if (running) {
+            try {
+                sample(force = true)
+            } catch (_: Throwable) {
+            }
+            writeStop()
+            running = false
+            prefs().edit().putBoolean(KEY_ACTIVE, false).apply()
+        }
+        finishService()
+    }
+
+    private fun begin(newLabel: String, newDurationMin: Int) {
         val p = prefs()
         val same = p.getString(KEY_LABEL, "") == newLabel && p.getBoolean(KEY_ACTIVE, false)
         if (!same) {
@@ -203,14 +288,18 @@ class DailyLoggerService : Service() {
                 .putLong(KEY_STARTED_AT, System.currentTimeMillis())
                 .putLong(KEY_SCREEN_ON_MS, 0L)
                 .putInt(KEY_UNLOCKS, 0)
+                .putInt(KEY_DURATION_MIN, newDurationMin)
                 .putBoolean(KEY_ACTIVE, true)
                 .apply()
             screenOnMs = 0L
             unlocks = 0
+            durationMin = newDurationMin
         } else {
             screenOnMs = p.getLong(KEY_SCREEN_ON_MS, 0L)
             unlocks = p.getInt(KEY_UNLOCKS, 0)
+            durationMin = p.getInt(KEY_DURATION_MIN, newDurationMin)
         }
+        waitingForUnplug = false
         val nowElapsed = SystemClock.elapsedRealtime()
         val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
         screenOnSince = if (pm?.isInteractive == true) nowElapsed else 0L
@@ -569,7 +658,7 @@ class DailyLoggerService : Service() {
         manager.createNotificationChannel(channel)
     }
 
-    private fun buildNotification(activeLabel: String): Notification {
+    private fun buildNotification(activeLabel: String, waiting: Boolean = false): Notification {
         val open = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
@@ -585,9 +674,14 @@ class DailyLoggerService : Service() {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
+        val text = if (waiting) {
+            "Test day $activeLabel • waiting for charger unplug"
+        } else {
+            "Test day $activeLabel • normal use, no wake lock"
+        }
         return builder
             .setContentTitle("QuickRecharge daily logger")
-            .setContentText("Test day $activeLabel • normal use, no wake lock")
+            .setContentText(text)
             .setSmallIcon(R.drawable.ic_stat_power)
             .setColor(0xFFC9FF3D.toInt())
             .setContentIntent(pending)
@@ -615,16 +709,21 @@ class DailyLoggerService : Service() {
         const val ACTION_STOP = "stop"
         const val EXTRA_ACTION = "action"
         const val EXTRA_LABEL = "label"
+        const val EXTRA_DEFERRED_START = "deferred_start"
+        const val EXTRA_DURATION_MIN = "duration_min"
         private const val CHANNEL_ID = "optimizer_daily_logger"
         private const val NOTIFICATION_ID = 7702
         private const val SAMPLE_INTERVAL_MS = 60_000L
         private const val MIN_SAMPLE_GAP_MS = 20_000L
+        private const val UNPLUG_POLL_MS = 1_000L
+        private const val UNPLUG_CONFIRM_MS = 1_500L
         private const val PREFS_NAME = "daily_logger"
         private const val KEY_LABEL = "label"
         private const val KEY_STARTED_AT = "started_at"
         private const val KEY_SCREEN_ON_MS = "screen_on_ms"
         private const val KEY_UNLOCKS = "unlocks"
         private const val KEY_ACTIVE = "active"
+        private const val KEY_DURATION_MIN = "duration_min"
         private const val CSV_HEADER =
             "unix_time,elapsed_s,cap,charge_counter,current_now,voltage,temp,status," +
                 "plugged,charging,brightness,brightness_mode,timeout,interactive," +
