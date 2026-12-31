@@ -150,7 +150,7 @@ wait_for_file() {
 }
 
 do_start() {
-    local label=${1:-} mode cap powered watcher result version res existing
+    local label=${1:-} mode cap powered watcher result version res existing deferred duration_min plugged
     check_label "$label"
     need_device
     arm_mode "$label" >/dev/null
@@ -169,8 +169,17 @@ do_start() {
     cap=$(battery_level)
     [ -n "$cap" ] || die "could not read battery level"
     powered=$(battery_powered)
+    plugged=0
     if echo "$powered" | grep -qE 'true|1'; then
-        die "charger is connected ($(echo $powered | tr '\n' ' ')); unplug it before starting a daily-use arm"
+        plugged=1
+    fi
+    deferred=${DAILY_USB_DEFERRED:-0}
+    duration_min=${DAILY_DURATION_MIN:-1440}
+    if [ "$plugged" = "1" ] && [ "$deferred" != "1" ]; then
+        die "charger is connected ($(echo $powered | tr '\n' ' ')); unplug it before starting a daily-use arm (or set DAILY_USB_DEFERRED=1 on a USB-only phone so the logger starts the moment USB is unplugged)"
+    fi
+    if [ "$plugged" = "1" ] && [ "$deferred" = "1" ] && [ "$duration_min" -lt 60 ] 2>/dev/null; then
+        die "DAILY_USB_DEFERRED needs the normal 24 h DAILY_DURATION_MIN (got $duration_min); short durations are tooling-only and must be run unplugged"
     fi
     if [ "${DAILY_ALLOW_LOW:-0}" != "1" ] && [ "$cap" -lt 95 ] 2>/dev/null; then
         die "battery is ${cap}%; charge to 95-100% before starting a daily-use arm (or set DAILY_ALLOW_LOW=1 for a short tooling test only)"
@@ -191,6 +200,8 @@ do_start() {
         echo "label=$label"
         echo "mode=$mode"
         echo "started_at=$(date -Is)"
+        echo "deferred_start=$([ "$deferred" = "1" ] && [ "$plugged" = "1" ] && echo usb_unplug || echo immediate)"
+        echo "duration_min=$duration_min"
         echo "serial=$SERIAL"
         echo "version=$version"
         echo "level=$cap"
@@ -231,18 +242,38 @@ do_start() {
     fi
     background_app
 
-    sh_ am start-foreground-service -n "$PKG/.DailyLoggerService" --es action start --es label "$label"
-    if ! wait_for_file "$DIR/daily_${label}_sys.csv"; then
-        echo "Daily logger did not write $DIR/daily_${label}_sys.csv." >&2
-        echo "Recent crash lines:" >&2
-        out "logcat -d -t 300 | grep -E 'AndroidRuntime|DailyLoggerService|FATAL' | tail -20" >&2 || true
-        die "daily logger start failed"
+    if [ "$plugged" = "1" ] && [ "$deferred" = "1" ]; then
+        # USB-only workflow: the phone is the computer's hotspot, so adb is
+        # available only over USB, and USB also charges the phone. Arm the
+        # logger now; it waits for the charger to be physically unplugged and
+        # starts the day at that moment (its first CSV row is unplugged), then
+        # stops itself after duration_min. The validator rejects any row with
+        # charging=true, so a failed unplug cannot be mistaken for evidence.
+        sh_ am start-foreground-service -n "$PKG/.DailyLoggerService" --es action start --es label "$label" --ez deferred_start true --ei duration_min "$duration_min"
+        sleep 3
+        if [ "$(logger_running)" != "yes" ]; then
+            echo "Recent crash lines:" >&2
+            out "logcat -d -t 300 | grep -E 'AndroidRuntime|DailyLoggerService|FATAL' | tail -20" >&2 || true
+            die "daily logger deferred-start service did not stay running"
+        fi
+        echo "Armed daily-use $label (mode=$mode, level=$cap%, version=$version, watcher=$watcher, logger=yes, deferred=usb-unplug, duration_min=$duration_min)"
+        echo "Mode result: $res"
+        echo "Now UNPLUG the USB cable. The logger starts the day on the first unplugged reading, runs ${duration_min} min (or until the phone dies at <=10%) and stops itself."
+        echo "Keep the phone on battery, use it normally, and do not plug it in until the run finishes."
+    else
+        sh_ am start-foreground-service -n "$PKG/.DailyLoggerService" --es action start --es label "$label" --ei duration_min "$duration_min"
+        if ! wait_for_file "$DIR/daily_${label}_sys.csv"; then
+            echo "Daily logger did not write $DIR/daily_${label}_sys.csv." >&2
+            echo "Recent crash lines:" >&2
+            out "logcat -d -t 300 | grep -E 'AndroidRuntime|DailyLoggerService|FATAL' | tail -20" >&2 || true
+            die "daily logger start failed"
+        fi
+        sleep 2
+        echo "Started daily-use $label (mode=$mode, level=$cap%, version=$version, watcher=$watcher, logger=$(logger_running), duration_min=$duration_min)"
+        echo "Mode result: $res"
+        echo "Latest row: $(latest_row "$label")"
+        echo "Logging under $DIR; leave the phone unplugged and use it normally."
     fi
-    sleep 2
-    echo "Started daily-use $label (mode=$mode, level=$cap%, version=$version, watcher=$watcher, logger=$(logger_running))"
-    echo "Mode result: $res"
-    echo "Latest row: $(latest_row "$label")"
-    echo "Logging under $DIR; leave the phone unplugged and use it normally."
 }
 
 do_status() {
