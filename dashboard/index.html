@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>QuickRecharge / Power Mode — Roadmap &amp; Launch Dashboard</title>
+<style>
+:root {
+  --bg: #070907;
+  --bg-2: #0A0D09;
+  --surface: #10130F;
+  --surface-2: #161A14;
+  --surface-3: #1D221B;
+  --line: #272D24;
+  --line-2: #343C30;
+  --text: #F1F5E9;
+  --text-2: #C7CFBE;
+  --muted: #9AA392;
+  --faint: #727B6B;
+  --lime: #C9FF3D;
+  --lime-soft: #DDFF8A;
+  --lime-dim: #7E9E26;
+  --orange: #FF6B2C;
+  --orange-soft: #FF9B6B;
+  --red: #FF6B6B;
+  --amber: #FFC857;
+  --radius-lg: 22px;
+  --radius-md: 16px;
+  --mono: "SFMono-Regular", "Cascadia Code", "Roboto Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: "Inter", "Segoe UI", "Helvetica Neue", Arial, "Liberation Sans", sans-serif;
+  --max: 1320px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text);
+  background:
+    radial-gradient(1000px 520px at 86% -6%, rgba(201,255,61,.085), transparent 62%),
+    radial-gradient(900px 500px at -8% 16%, rgba(255,107,44,.055), transparent 62%),
+    radial-gradient(rgba(241,245,233,.075) 1px, transparent 1.2px) 0 0 / 28px 28px,
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+::selection { background: var(--lime); color: #0A0D09; }
+a { color: inherit; }
+button { font: inherit; }
+img, svg { display: block; }
+h1, h2, h3, h4, p { margin-top: 0; }
+strong { color: var(--text); font-weight: 700; }
+code {
+  font-family: var(--mono);
+  font-size: .88em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  color: var(--lime-soft);
+  background: rgba(201,255,61,.07);
+  border: 1px solid rgba(201,255,61,.16);
+  white-space: nowrap;
+}
+.wrap { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.skip-link { position: absolute; left: -9999px; top: 8px; z-index: 200; background: var(--lime); color: #0A0D09; padding: 8px 14px; border-radius: 8px; font-weight: 700; text-decoration: none; }
+.skip-link:focus { left: 12px; }
+.mono { font-family: var(--mono); }
+.micro { font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; border-radius: 6px; }
+
+/* Top bar */
+.topbar {
+  position: sticky; top: 0; z-index: 80;
+  background: rgba(7,9,7,.86);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  backdrop-filter: blur(16px) saturate(1.25);
+  border-bottom: 1px solid rgba(39,45,36,.9);
+}
+.topbar-inner { max-width: var(--max); margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 18px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; }
+.brand-mark { display: grid; place-items: center; width: 32px; height: 32px; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+.brand-name { font-size: 14px; font-weight: 800; letter-spacing: -.01em; }
+.brand-sub { margin-top: 3px; font-family: var(--mono); font-size: 8.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.topnav { display: flex; align-items: center; gap: 1px; margin-left: 6px; min-width: 0; }
+.topnav a { padding: 6px 9px; border-radius: 999px; text-decoration: none; font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); white-space: nowrap; transition: color .15s ease, background .15s ease; }
+.topnav a:hover { color: var(--text); background: rgba(255,255,255,.045); }
+.topmeta { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.ver-badge { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px; font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .01em; color: var(--lime); background: rgba(201,255,61,.09); border: 1px solid rgba(201,255,61,.34); white-space: nowrap; }
+.topdate { font-family: var(--mono); font-size: 10px; color: var(--muted); white-space: nowrap; }
+.print-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--text-2); font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; transition: border-color .15s ease, color .15s ease, background .15s ease; }
+.print-btn:hover { border-color: var(--lime); color: var(--lime); background: rgba(201,255,61,.05); }
+
+/* Hero */
+.hero { padding-top: 42px; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(320px, .82fr); gap: 28px; align-items: stretch; }
+.eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px rgba(201,255,61,.12); }
+.eyebrow-sep { width: 18px; height: 1px; background: var(--line-2); }
+.hero h1 { margin: 18px 0 18px; font-size: clamp(38px, 4.6vw, 66px); line-height: .98; font-weight: 800; letter-spacing: -.048em; color: var(--text); }
+.hero h1 .accent { color: var(--lime); font-family: var(--mono); font-weight: 700; letter-spacing: -.06em; }
+.hero h1 .h1-dim { color: var(--text-2); font-weight: 700; }
+.hero h1 .accent-orange { color: var(--orange-soft); }
+.hero-lead { max-width: 700px; margin-bottom: 22px; font-size: 16.5px; line-height: 1.6; color: var(--text-2); }
+.headline-bar { display: flex; align-items: flex-start; gap: 12px; max-width: 760px; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(201,255,61,.32); background: linear-gradient(90deg, rgba(201,255,61,.115), rgba(201,255,61,.025)); }
+.headline-icon { flex: 0 0 auto; display: grid; place-items: center; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; background: var(--lime); color: #0A0D09; font-family: var(--mono); font-size: 13px; font-weight: 800; }
+.headline-copy { display: flex; flex-direction: column; gap: 3px; }
+.headline-label { font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--lime); }
+.headline-copy strong { font-size: clamp(15px, 1.45vw, 19px); line-height: 1.3; letter-spacing: -.015em; font-weight: 750; color: var(--text); }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.meta-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,.018); font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.meta-chip b { color: var(--text-2); font-weight: 600; }
+.estimate-card { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 16px; padding: 24px; border-radius: 24px; border: 1px solid var(--line-2); background: radial-gradient(320px 220px at 100% 0%, rgba(201,255,61,.16), transparent 70%), linear-gradient(160deg, #171C13 0%, #0D100C 68%); }
+.estimate-card > * { position: relative; z-index: 1; }
+.estimate-card::after { content: ""; position: absolute; right: -56px; bottom: -76px; width: 230px; height: 230px; border-radius: 50%; border: 1px solid rgba(201,255,61,.13); box-shadow: 0 0 0 26px rgba(201,255,61,.035), 0 0 0 52px rgba(201,255,61,.018); pointer-events: none; }
+.estimate-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.estimate-number { margin-top: 8px; font-family: var(--mono); font-size: clamp(58px, 6vw, 84px); font-weight: 700; line-height: .88; letter-spacing: -.075em; color: var(--lime); }
+.estimate-dots { flex: 0 0 auto; display: grid; grid-template-columns: repeat(10, 11px); gap: 6px; padding-top: 4px; }
+.estimate-dots .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--surface-3); border: 1px solid var(--line-2); }
+.estimate-dots .dot.on { background: var(--lime); border-color: var(--lime); }
+.estimate-note { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.estimate-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
+.estimate-metric { padding: 0 12px; border-left: 1px solid var(--line); }
+.estimate-metric:first-child { padding-left: 0; border-left: 0; }
+.estimate-metric:last-child { padding-right: 0; }
+.estimate-metric b { display: block; font-family: var(--mono); font-size: 20px; line-height: 1.1; letter-spacing: -.03em; color: var(--text); }
+.estimate-metric span { display: block; margin-top: 4px; font-size: 10.5px; line-height: 1.35; color: var(--muted); }
+.estimate-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.status-ribbon { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 22px; border-radius: 18px; border: 1px solid var(--line); background: rgba(16,19,15,.78); overflow: hidden; }
+.ribbon-cell { padding: 14px 18px; border-left: 1px solid var(--line); min-width: 0; }
+.ribbon-cell:first-child { border-left: 0; }
+.ribbon-cell .micro { display: block; margin-bottom: 5px; color: var(--faint); }
+.ribbon-value { display: block; font-size: 14px; font-weight: 750; letter-spacing: -.01em; color: var(--text); line-height: 1.3; }
+.ribbon-note { display: block; margin-top: 3px; font-size: 11px; line-height: 1.4; color: var(--muted); }
+.ribbon-cell.tone-orange .ribbon-value { color: var(--orange-soft); }
+.ribbon-cell.tone-lime .ribbon-value { color: var(--lime-soft); }
+
+/* Sections & shared */
+.section { padding-top: 48px; scroll-margin-top: 64px; }
+.section-head { margin-bottom: 20px; }
+.kicker { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: var(--lime); }
+.k-num { display: inline-grid; place-items: center; min-width: 27px; height: 20px; padding: 0 6px; border-radius: 999px; border: 1px solid rgba(201,255,61,.38); background: rgba(201,255,61,.07); font-size: 10px; color: var(--lime); }
+.k-div { width: 22px; height: 1px; background: var(--line-2); }
+.section-title-row { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px 32px; }
+h2 { margin: 0; max-width: 820px; font-size: clamp(26px, 3.2vw, 40px); line-height: 1.06; font-weight: 800; letter-spacing: -.038em; color: var(--text); }
+.section-lead { max-width: 520px; margin: 0; font-size: 14px; line-height: 1.6; color: var(--text-2); }
+.panel { position: relative; border-radius: var(--radius-lg); border: 1px solid var(--line); background: linear-gradient(180deg, rgba(22,27,20,.92), rgba(15,18,14,.96)); padding: 22px; }
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px 18px; margin-bottom: 16px; }
+.panel-head.tight { margin-bottom: 12px; }
+.panel-title { margin: 0; font-size: 18px; line-height: 1.25; font-weight: 750; letter-spacing: -.02em; color: var(--text); }
+.panel-sub { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255,255,255,.025); font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: .055em; line-height: 1.25; text-transform: uppercase; color: var(--text-2); white-space: nowrap; }
+.chip .c-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+.chip-done, .chip-valid, .chip-lime, .chip-ready { color: var(--lime); border-color: rgba(201,255,61,.35); background: rgba(201,255,61,.09); }
+.chip-progress, .chip-running, .chip-medium { color: var(--orange-soft); border-color: rgba(255,107,44,.4); background: rgba(255,107,44,.1); }
+.chip-waiting, .chip-pending { color: #C0C8B6; border-color: var(--line-2); background: rgba(255,255,255,.035); }
+.chip-blocked, .chip-invalid, .chip-high { color: #FF9191; border-color: rgba(255,107,107,.42); background: rgba(255,107,107,.1); }
+.chip-external, .chip-amber { color: var(--amber); border-color: rgba(255,200,87,.36); background: rgba(255,200,87,.08); }
+.ghost-btn { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--text-2); font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; transition: border-color .15s ease, color .15s ease, background .15s ease; }
+.ghost-btn:hover { border-color: var(--lime); color: var(--lime); background: rgba(201,255,61,.05); }
+.ghost-btn:disabled { opacity: .45; cursor: default; }
+.callout { display: flex; align-items: flex-start; gap: 12px; margin-top: 14px; padding: 14px 16px; border-radius: 14px; border: 1px dashed rgba(201,255,61,.24); background: rgba(201,255,61,.035); font-size: 13px; line-height: 1.55; color: var(--text-2); }
+.callout p { margin: 0; }
+.callout strong { color: var(--lime-soft); }
+.callout-orange { border-color: rgba(255,107,44,.35); background: rgba(255,107,44,.06); }
+.callout-orange strong { color: var(--orange-soft); }
+.callout-tag { flex: 0 0 auto; margin-top: 2px; padding: 4px 8px; border-radius: 999px; background: var(--orange); color: #0A0D09; font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+
+/* 01 Time */
+.answer-panel { padding: 18px; }
+.scenario-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.scenario { --sc: var(--line-2); position: relative; display: flex; flex-direction: column; min-width: 0; padding: 20px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface-2); overflow: hidden; }
+.scenario::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--sc); opacity: .95; }
+.scenario--best { --sc: var(--lime); }
+.scenario--realistic { --sc: var(--orange); border-color: rgba(255,107,44,.42); background: linear-gradient(180deg, rgba(255,107,44,.09), rgba(22,26,20,.72) 44%); }
+.scenario--slow { --sc: var(--red); }
+.scenario-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.scenario-name { font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: .11em; text-transform: uppercase; color: var(--text-2); }
+.scenario-badge { padding: 4px 8px; border-radius: 999px; background: var(--orange); color: #0A0D09; font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+.scenario-duration { margin-top: 16px; font-size: clamp(36px, 4vw, 46px); font-weight: 800; line-height: .95; letter-spacing: -.05em; color: var(--text); }
+.scenario-duration small { margin-left: 6px; font-size: .42em; font-weight: 650; letter-spacing: -.01em; color: var(--text-2); }
+.scenario-date { margin-top: 9px; font-family: var(--mono); font-size: 11px; line-height: 1.4; color: var(--lime); }
+.scenario--realistic .scenario-date { color: var(--orange-soft); }
+.scenario--slow .scenario-date { color: #FF9191; }
+.scenario-points { flex: 1; display: flex; flex-direction: column; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.48; color: var(--text-2); }
+.scenario-points li { position: relative; padding-left: 15px; }
+.scenario-points li::before { content: ""; position: absolute; left: 0; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--sc); }
+.scenario-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.answer-note { display: flex; align-items: flex-start; gap: 12px; margin-top: 12px; padding: 13px 16px; border-radius: 14px; border: 1px dashed rgba(201,255,61,.24); background: rgba(201,255,61,.035); font-size: 13px; line-height: 1.55; color: var(--text-2); }
+.answer-note p { margin: 0; }
+.timeline-panel { margin-top: 14px; }
+.timeline-badges { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+.gantt-scroll { overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.gantt { display: flex; flex-direction: column; gap: 8px; min-width: 800px; }
+.gantt-head, .gantt-row { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.gantt-axis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.gantt-axis-cell { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; padding: 0 12px 7px; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 10px; letter-spacing: .03em; color: var(--muted); white-space: nowrap; }
+.gantt-axis-cell b { font-weight: 700; color: var(--text-2); }
+.gantt-lane-label { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+.gantt-lane-id { font-family: var(--mono); font-size: 13.5px; font-weight: 700; line-height: 1.2; color: var(--text); }
+.gantt-lane-name { font-family: var(--mono); font-size: 8.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gantt-track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; min-height: 46px; }
+.gantt-slot { grid-row: 1; height: 46px; border-radius: 999px; border: 1px dashed rgba(255,255,255,.06); background: rgba(255,255,255,.016); }
+.gantt-bar { grid-row: 1; align-self: center; display: flex; align-items: center; justify-content: center; gap: 7px; height: 40px; padding: 0 12px; border-radius: 999px; overflow: hidden; white-space: nowrap; font-size: 11px; font-weight: 700; letter-spacing: -.01em; }
+.gantt-bar--A { background: #DFE6D5; color: #0B0E09; }
+.gantt-bar--B { background: var(--lime); color: #0A0D09; }
+.gantt-bar.is-ready { box-shadow: 0 0 0 2px var(--orange), 0 0 24px -8px rgba(255,107,44,.75); }
+.gb-id { font-family: var(--mono); font-size: 12.5px; font-weight: 800; }
+.gb-dates { font-family: var(--mono); font-size: 10px; font-weight: 600; opacity: .82; }
+.gb-state { padding: 2px 5px; border-radius: 999px; background: rgba(10,13,9,.12); font-family: var(--mono); font-size: 8px; font-weight: 800; letter-spacing: .07em; }
+.gantt-report-row { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 2px; }
+.milestone-track { display: flex; align-items: center; justify-content: flex-end; min-height: 36px; padding: 4px 8px; border-radius: 999px; border: 1px dashed rgba(201,255,61,.24); background: rgba(201,255,61,.025); }
+.milestone-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(201,255,61,.45); background: rgba(201,255,61,.08); font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .02em; color: var(--lime-soft); white-space: nowrap; }
+.scroll-hint { display: none; margin-top: 6px; font-family: var(--mono); font-size: 9.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
+.legend-item { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.swatch { display: inline-block; width: 22px; height: 11px; border-radius: 999px; flex: 0 0 auto; }
+.swatch-a { background: #DFE6D5; }
+.swatch-b { background: var(--lime); }
+.swatch-ready { background: transparent; border: 2px solid var(--orange); }
+.swatch-gap { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
+.swatch-report { background: rgba(201,255,61,.08); border: 1px solid rgba(201,255,61,.45); }
+.timeline-foot { margin-top: 10px; font-size: 11.5px; line-height: 1.5; color: var(--faint); }
+/* 02 Daily A/B */
+.daily-top { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.28fr); gap: 14px; }
+.daily-progress { display: flex; flex-direction: column; gap: 14px; }
+.progress-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.progress-big { margin-top: 7px; font-family: var(--mono); font-size: clamp(48px, 5.6vw, 68px); font-weight: 700; line-height: .9; letter-spacing: -.07em; color: var(--text); }
+.progress-big span { font-size: .46em; font-weight: 600; letter-spacing: -.03em; color: var(--muted); }
+.progress-big.has-valid { color: var(--lime); }
+.proof-capsules { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: auto; }
+.proof-item { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.capsule-track { height: 13px; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--line-2); overflow: hidden; }
+.capsule-track span { display: block; height: 100%; width: 0; border-radius: 999px; transition: width .2s ease; }
+.capsule-track.capsule-a.is-valid span { width: 100%; background: #DFE6D5; }
+.capsule-track.capsule-b.is-valid span { width: 100%; background: var(--lime); }
+.proof-label { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
+.proof-label b { font-size: 11px; font-weight: 700; color: var(--text-2); }
+.progress-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.protocol-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; margin: 0; padding: 0; list-style: none; counter-reset: rule; }
+.protocol-list li { position: relative; display: flex; align-items: flex-start; gap: 9px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.022); border: 1px solid rgba(39,45,36,.6); font-size: 12px; line-height: 1.48; color: var(--text-2); counter-increment: rule; }
+.protocol-list li::before { content: counter(rule, decimal-leading-zero); flex: 0 0 auto; font-family: var(--mono); font-size: 9.5px; font-weight: 700; color: var(--lime); padding-top: 1px; }
+.phone-panel { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; align-items: center; margin-top: 14px; padding: 18px 22px; border-color: rgba(52,60,48,.9); }
+.phone-id .micro { display: block; margin-bottom: 5px; }
+.phone-model { font-size: 18px; font-weight: 750; letter-spacing: -.02em; line-height: 1.2; color: var(--text); }
+.phone-model span { margin-left: 5px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.phone-build { margin-top: 4px; font-family: var(--mono); font-size: 10px; line-height: 1.4; color: var(--muted); }
+.phone-battery { min-width: 0; }
+.batt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-bottom: 8px; }
+.batt-value { font-family: var(--mono); font-size: 23px; font-weight: 700; line-height: 1; letter-spacing: -.04em; color: var(--text); }
+.batt-track { height: 12px; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--line-2); overflow: hidden; }
+.batt-track span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #FF8A4D, var(--orange)); }
+.batt-note { margin-top: 7px; font-size: 11px; line-height: 1.4; color: var(--muted); }
+.phone-facts { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fact { display: flex; align-items: flex-start; gap: 8px; font-size: 11.5px; line-height: 1.45; color: var(--text-2); }
+.fact-mark { flex: 0 0 auto; display: inline-grid; place-items: center; width: 17px; height: 17px; margin-top: 1px; border-radius: 50%; font-family: var(--mono); font-size: 10px; font-weight: 800; }
+.fact-lime .fact-mark { background: rgba(201,255,61,.14); color: var(--lime); border: 1px solid rgba(201,255,61,.35); }
+.fact-orange .fact-mark { background: rgba(255,107,44,.14); color: var(--orange-soft); border: 1px solid rgba(255,107,44,.4); }
+.tooling-banner { align-items: flex-start; }
+.tooling-banner p { font-size: 12.5px; }
+.days-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.day-card { --day-accent: var(--line-2); display: flex; flex-direction: column; min-width: 0; padding: 18px; border-radius: 18px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(22,27,20,.9), rgba(15,18,14,.97)); }
+.day-card.day--A { --day-accent: #DFE6D5; }
+.day-card.day--B { --day-accent: var(--lime); }
+.day-card.day--ready { border-color: rgba(255,107,44,.46); background: linear-gradient(180deg, rgba(255,107,44,.09), rgba(18,22,16,.96) 38%); box-shadow: 0 0 0 1px rgba(255,107,44,.08) inset; }
+.day-card.day--running { border-color: rgba(255,107,44,.5); }
+.day-card.day--valid { border-color: rgba(201,255,61,.45); }
+.day-card.day--invalid { border-color: rgba(255,107,107,.4); }
+.day-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.day-id { font-family: var(--mono); font-size: 29px; font-weight: 700; line-height: .95; letter-spacing: -.05em; color: var(--text); }
+.day-card.day--ready .day-id { color: var(--orange-soft); }
+.day-card.day--valid .day-id { color: var(--lime); }
+.day-head .chip { white-space: normal; text-align: left; line-height: 1.3; }
+.day-arm { display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); }
+.arm-pill { display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 6px; font-family: var(--mono); font-size: 10px; font-weight: 800; flex: 0 0 auto; }
+.arm-A { background: #DFE6D5; color: #0B0E09; }
+.arm-B { background: var(--lime); color: #0A0D09; }
+.day-window { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+.day-window svg { flex: 0 0 auto; opacity: .7; }
+.day-facts { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 0; padding: 13px 0 0; border-top: 1px solid var(--line); }
+.day-facts div { margin: 0; }
+.day-facts dt { margin-bottom: 2px; font-family: var(--mono); font-size: 8.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.day-facts dd { margin: 0; font-size: 12px; line-height: 1.48; color: var(--text-2); }
+.day-note { margin: 12px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+.day-card.day--ready .day-note { color: var(--orange-soft); }
+.day-result { margin-top: auto; padding-top: 14px; }
+.day-result-inner { padding: 9px 10px; border-radius: 10px; background: rgba(255,255,255,.025); border: 1px solid rgba(39,45,36,.75); }
+.day-result .micro { display: block; margin-bottom: 2px; color: var(--faint); }
+.day-result-text { font-size: 11.5px; line-height: 1.42; color: var(--text-2); }
+
+/* 03 Roadmap */
+.stage-rail { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.rail-item { --st: var(--line-2); display: flex; flex-direction: column; gap: 7px; padding: 11px 12px 12px; border-radius: 14px; border: 1px solid var(--line); border-top: 2px solid var(--st); background: rgba(16,19,15,.8); text-decoration: none; min-width: 0; transition: border-color .15s ease, transform .15s ease, background .15s ease; }
+.rail-item:hover { border-color: var(--line-2); border-top-color: var(--st); background: var(--surface-2); transform: translateY(-1px); }
+.rail-top { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+.rail-n { font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--st); }
+.rail-pct { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--text-2); }
+.rail-name { font-size: 11.5px; font-weight: 650; line-height: 1.25; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail-bar { height: 5px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.rail-bar span { display: block; height: 100%; border-radius: 999px; background: var(--st); }
+.st-done { --st: var(--lime); }
+.st-progress { --st: var(--orange); }
+.st-pending { --st: #8B9485; }
+.st-blocked { --st: var(--red); }
+.st-external { --st: var(--amber); }
+.roadmap-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.toolbar-note { font-size: 11.5px; color: var(--muted); }
+.toolbar-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.stage-list { display: flex; flex-direction: column; gap: 10px; }
+.stage-card { --st: var(--line-2); border-radius: 18px; border: 1px solid var(--line); border-left: 3px solid var(--st); background: linear-gradient(180deg, rgba(22,27,20,.9), rgba(15,18,14,.97)); overflow: hidden; scroll-margin-top: 80px; }
+.stage-card[open] { border-color: var(--line-2); border-left-color: var(--st); }
+.stage-card summary { display: grid; grid-template-columns: 54px minmax(0, 1fr) 152px 22px; gap: 16px; align-items: center; padding: 17px 20px 17px 17px; cursor: pointer; list-style: none; }
+.stage-card summary::-webkit-details-marker { display: none; }
+.stage-card summary:hover { background: rgba(255,255,255,.018); }
+.stage-card summary:focus-visible { outline-offset: -4px; border-radius: 14px; }
+.stage-num { font-family: var(--mono); font-size: 25px; font-weight: 700; line-height: 1; letter-spacing: -.04em; color: var(--st); }
+.stage-main { min-width: 0; }
+.stage-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 3px; }
+.stage-title-row h3 { margin: 0; font-size: 18px; line-height: 1.25; font-weight: 750; letter-spacing: -.02em; color: var(--text); }
+.stage-focus { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.stage-headline { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--text-2); }
+.stage-meter { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.stage-pct { font-family: var(--mono); font-size: 15px; font-weight: 700; line-height: 1; letter-spacing: -.02em; color: var(--text); text-align: right; }
+.stage-pct span { margin-left: 1px; font-size: 10px; font-weight: 500; color: var(--muted); }
+.stage-meter .bar { height: 7px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.stage-meter .bar span { display: block; height: 100%; border-radius: 999px; background: var(--st); }
+.chev { width: 9px; height: 9px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s ease; justify-self: center; margin-top: -4px; }
+.stage-card[open] .chev { transform: rotate(-135deg); margin-top: 4px; border-color: var(--lime); }
+.stage-body { padding: 4px 20px 20px 87px; border-top: 1px solid rgba(255,255,255,.04); margin-top: 0; padding-top: 16px; }
+.stage-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 26px; }
+.stage-col-title { display: flex; align-items: center; gap: 7px; margin: 0 0 9px; font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.stage-col-title .mark { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); }
+.stage-col-title.open .mark { background: var(--orange); }
+.stage-list-ul { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.stage-list-ul li { position: relative; padding-left: 15px; font-size: 12.5px; line-height: 1.52; color: var(--text-2); }
+.stage-list-ul li::before { position: absolute; left: 0; top: 0; font-family: var(--mono); font-size: 10px; font-weight: 700; }
+.stage-list-ul.done-list li::before { content: "✓"; color: var(--lime); top: 1px; }
+.stage-list-ul.open-list li::before { content: "→"; color: var(--orange-soft); top: 1px; }
+.stage-empty { margin: 0; font-size: 12.5px; color: var(--muted); }
+.stage-exit { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; padding-top: 13px; border-top: 1px dashed rgba(52,60,48,.8); font-size: 12px; line-height: 1.5; color: var(--muted); }
+.stage-exit .exit-tag { flex: 0 0 auto; margin-top: 1px; padding: 3px 7px; border-radius: 999px; border: 1px solid var(--line-2); font-family: var(--mono); font-size: 8.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.stage-exit p { margin: 0; }
+/* 04 Tasks */
+.task-panel { padding: 0; overflow: hidden; }
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 15px 20px; border-bottom: 1px solid var(--line); }
+.filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.filter-label { margin-right: 2px; font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.filter-btn { appearance: none; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text-2); font-size: 12px; font-weight: 600; line-height: 1.2; cursor: pointer; transition: background .15s ease, border-color .15s ease, color .15s ease; }
+.filter-btn:hover { border-color: var(--line-2); color: var(--text); }
+.filter-btn.is-active { background: var(--lime); border-color: var(--lime); color: #0A0D09; }
+.filter-count { margin-left: auto; font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.table-wrap { overflow-x: auto; }
+.tasks-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tasks-table thead th { padding: 11px 16px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.018); font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: .09em; text-align: left; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.tasks-table thead th:nth-child(1) { width: 31%; }
+.tasks-table thead th:nth-child(2) { width: 13%; }
+.tasks-table thead th:nth-child(3) { width: 15%; }
+.tasks-table thead th:nth-child(4) { width: 27%; }
+.tasks-table thead th:nth-child(5) { width: 14%; }
+.tasks-table tbody tr.group-row th { padding: 14px 20px 9px; border-top: 1px solid var(--line); border-bottom: 1px solid rgba(39,45,36,.65); background: rgba(201,255,61,.028); text-align: left; }
+.tasks-table tbody:first-of-type tr.group-row th { border-top: 0; }
+.group-title { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--lime); }
+.group-note { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.task-row th, .task-row td { padding: 14px 16px; border-bottom: 1px solid rgba(39,45,36,.65); vertical-align: top; text-align: left; font-weight: 400; line-height: 1.46; color: var(--text-2); }
+.task-row th.cell-task { padding-left: 20px; }
+.task-row td:last-child { padding-right: 20px; }
+.task-row:hover th, .task-row:hover td { background: rgba(255,255,255,.018); }
+.cell-body { min-width: 0; }
+.cell-task strong { display: block; margin-bottom: 3px; font-size: 13px; font-weight: 650; line-height: 1.4; color: var(--text); }
+.task-detail { display: block; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.critical-tag { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 6px; padding: 3px 7px; border-radius: 999px; border: 1px solid rgba(255,107,44,.4); background: rgba(255,107,44,.13); font-family: var(--mono); font-size: 8.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--orange-soft); }
+.critical-tag::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--orange); }
+.owner-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.owner-chip { display: inline-flex; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line-2); background: rgba(255,255,255,.025); font-family: var(--mono); font-size: 9.5px; font-weight: 600; line-height: 1.3; color: var(--text-2); white-space: nowrap; }
+.owner-dev { color: var(--lime-soft); border-color: rgba(201,255,61,.28); background: rgba(201,255,61,.06); }
+.owner-kevin { color: var(--orange-soft); border-color: rgba(255,107,44,.32); background: rgba(255,107,44,.07); }
+.owner-external { color: var(--amber); border-color: rgba(255,200,87,.3); background: rgba(255,200,87,.06); }
+.est-cell { font-family: var(--mono); font-size: 10.8px; line-height: 1.55; color: var(--text-2); }
+.status-cell .chip { white-space: normal; text-align: left; line-height: 1.35; }
+.table-foot { padding: 13px 20px 15px; border-top: 1px solid var(--line); font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+.empty-state { padding: 24px 20px; text-align: center; font-size: 13px; color: var(--muted); }
+
+/* 05 Today */
+.today-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 14px; align-items: start; }
+.today-card { border-radius: var(--radius-lg); border: 1px solid var(--line); padding: 20px; background: linear-gradient(180deg, rgba(22,27,20,.92), rgba(15,18,14,.97)); }
+.today-card--can { border-top: 3px solid var(--lime); }
+.today-card--cannot { border-top: 3px solid var(--orange); }
+.today-card-head { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 14px; }
+.today-bullet { flex: 0 0 auto; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-family: var(--mono); font-size: 14px; font-weight: 800; }
+.today-card--can .today-bullet { background: var(--lime); color: #0A0D09; }
+.today-card--cannot .today-bullet { background: rgba(255,107,44,.15); border: 1px solid rgba(255,107,44,.45); color: var(--orange-soft); }
+.today-card-head h3 { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 750; letter-spacing: -.025em; color: var(--text); }
+.today-card-head p { margin: 3px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+.today-list { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+.today-item { display: flex; align-items: flex-start; gap: 11px; padding: 13px 0; border-top: 1px solid rgba(39,45,36,.75); }
+.today-item:first-child { border-top: 0; padding-top: 4px; }
+.today-item:last-child { padding-bottom: 2px; }
+.today-mark { flex: 0 0 auto; display: inline-grid; place-items: center; width: 19px; height: 19px; margin-top: 1px; border-radius: 50%; font-family: var(--mono); font-size: 10px; font-weight: 800; }
+.today-item.is-done .today-mark { background: rgba(201,255,61,.14); border: 1px solid rgba(201,255,61,.4); color: var(--lime); }
+.today-item.is-progress .today-mark { background: rgba(255,107,44,.14); border: 1px solid rgba(255,107,44,.45); color: var(--orange-soft); }
+.today-item.is-possible .today-mark { background: rgba(255,255,255,.04); border: 1px solid var(--line-2); color: var(--text-2); }
+.today-item.is-impossible .today-mark { background: rgba(255,107,44,.12); border: 1px solid rgba(255,107,44,.4); color: var(--orange-soft); }
+.today-copy { min-width: 0; }
+.today-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
+.today-title-row strong { font-size: 13px; font-weight: 650; line-height: 1.4; color: var(--text); }
+.mini-tag { display: inline-flex; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255,255,255,.03); font-family: var(--mono); font-size: 8.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.is-done .mini-tag { color: var(--lime); border-color: rgba(201,255,61,.32); background: rgba(201,255,61,.07); }
+.is-progress .mini-tag { color: var(--orange-soft); border-color: rgba(255,107,44,.38); background: rgba(255,107,44,.08); }
+.is-possible .mini-tag { color: var(--text-2); }
+.today-item p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.is-impossible .mini-tag { color: var(--orange-soft); border-color: rgba(255,107,44,.32); background: rgba(255,107,44,.06); }
+.today-verdict { display: flex; align-items: flex-start; gap: 12px; margin-top: 14px; padding: 16px 18px; border-radius: 16px; border: 1px solid rgba(201,255,61,.3); background: linear-gradient(90deg, rgba(201,255,61,.1), rgba(201,255,61,.02)); font-size: 13px; line-height: 1.55; color: var(--text-2); }
+.today-verdict .verdict-tag { flex: 0 0 auto; padding: 3px 8px; border-radius: 999px; background: var(--lime); color: #0A0D09; font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.today-verdict p { margin: 0; }
+.today-verdict strong { color: var(--lime-soft); }
+/* 06 Evidence */
+.claim-banner { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 18px; border: 1px solid rgba(255,107,44,.42); background: linear-gradient(90deg, rgba(255,107,44,.11), rgba(16,19,15,.72) 56%); }
+.claim-dots { flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, 14px); gap: 5px; }
+.claim-dot { width: 12px; height: 26px; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--line-2); }
+.claim-dot.on.is-A { background: #DFE6D5; border-color: #DFE6D5; }
+.claim-dot.on.is-B { background: var(--lime); border-color: var(--lime); }
+.claim-title { font-size: clamp(18px, 2vw, 24px); font-weight: 780; line-height: 1.2; letter-spacing: -.025em; color: var(--text); }
+.claim-title .claim-warn { color: var(--orange-soft); }
+.claim-note { margin: 5px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
+.evidence-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 14px; margin-top: 14px; align-items: start; }
+.pair-card { padding: 22px; }
+.pair-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 4px; }
+.pair-title { margin: 0; font-size: 21px; line-height: 1.2; font-weight: 780; letter-spacing: -.028em; color: var(--text); }
+.pair-sub { margin: 6px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+.pair-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.run-key { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 14px 0 4px; padding: 10px 12px; border-radius: 11px; background: rgba(255,255,255,.022); border: 1px solid rgba(39,45,36,.7); font-size: 11px; line-height: 1.4; color: var(--muted); }
+.run-key b { color: var(--text-2); font-weight: 650; }
+.metric { margin-top: 15px; }
+.metric-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.metric-name { font-size: 12px; font-weight: 650; letter-spacing: .01em; color: var(--text-2); }
+.metric-delta { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--lime); }
+.bar-line { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.run-tag { flex: 0 0 auto; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; font-family: var(--mono); font-size: 9.5px; font-weight: 800; }
+.run-tag.run-a { background: #DFE6D5; color: #0B0E09; }
+.run-tag.run-b { background: var(--lime); color: #0A0D09; }
+.bar-track { flex: 1; height: 13px; border-radius: 999px; background: var(--surface-3); border: 1px solid rgba(52,60,48,.7); overflow: hidden; }
+.bar-fill { display: block; height: 100%; border-radius: 999px; }
+.bar-fill.fill-a { background: #DFE6D5; }
+.bar-fill.fill-b { background: var(--lime); }
+.bar-value { flex: 0 0 86px; font-family: var(--mono); font-size: 11px; font-weight: 600; line-height: 1; color: var(--text-2); text-align: right; white-space: nowrap; }
+.endpoints { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--line); }
+.endpoint { min-width: 0; }
+.ep-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 11px; color: var(--muted); }
+.ep-head strong { margin-left: auto; font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.ep-track { height: 11px; border-radius: 999px; background: var(--surface-3); border: 1px solid rgba(52,60,48,.7); overflow: hidden; }
+.ep-track span { display: block; height: 100%; border-radius: 999px; }
+.ep-track.ep-a span { background: #DFE6D5; }
+.ep-track.ep-b span { background: var(--lime); }
+.ep-gain { padding-left: 4px; text-align: right; }
+.ep-gain b { display: block; font-family: var(--mono); font-size: 19px; line-height: 1; letter-spacing: -.04em; color: var(--lime); }
+.ep-gain span { display: block; margin-top: 3px; font-size: 9.5px; line-height: 1.3; color: var(--muted); }
+.projection { margin-top: 16px; padding: 14px; border-radius: 14px; border: 1px solid rgba(201,255,61,.22); background: rgba(201,255,61,.035); }
+.proj-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.proj-big { margin-top: 4px; font-family: var(--mono); font-size: 27px; font-weight: 700; line-height: 1; letter-spacing: -.05em; color: var(--lime); }
+.proj-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.proj-item { padding: 9px 10px; border-radius: 10px; background: rgba(7,9,7,.35); border: 1px solid rgba(39,45,36,.8); min-width: 0; }
+.proj-item .micro { display: block; margin-bottom: 4px; font-size: 8.5px; color: var(--faint); }
+.proj-run { display: block; font-family: var(--mono); font-size: 10.5px; line-height: 1.4; color: var(--text-2); }
+.proj-gain { display: block; margin-top: 3px; font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--lime-soft); }
+.pair-notes { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.55; color: var(--faint); }
+.pair-notes b { color: var(--muted); font-weight: 600; }
+.evidence-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.limits-card, .proof-card { padding: 20px; }
+.limits-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.limits-head h3, .proof-head h3 { margin: 0; font-size: 17px; line-height: 1.25; font-weight: 750; letter-spacing: -.02em; color: var(--text); }
+.limits-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.limits-list li { position: relative; padding-left: 15px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.limits-list li::before { content: ""; position: absolute; left: 0; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--orange); }
+.limits-list b { color: var(--text-2); font-weight: 650; }
+.proof-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.proof-score { flex: 0 0 auto; font-family: var(--mono); font-size: 26px; font-weight: 700; line-height: 1; letter-spacing: -.05em; color: var(--orange-soft); white-space: nowrap; }
+.proof-score small { font-size: .5em; font-weight: 500; letter-spacing: -.01em; color: var(--muted); }
+.proof-dots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 11px; }
+.proof-dot-item { display: flex; flex-direction: column; gap: 5px; align-items: center; }
+.proof-pill { width: 100%; height: 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-3); }
+.proof-dot-item.is-valid.is-A .proof-pill { background: #DFE6D5; border-color: #DFE6D5; }
+.proof-dot-item.is-valid.is-B .proof-pill { background: var(--lime); border-color: var(--lime); }
+.proof-dot-item span { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+.proof-text { margin: 0; font-size: 12px; line-height: 1.52; color: var(--muted); }
+.proof-exact { display: flex; align-items: flex-start; gap: 8px; margin-top: 11px; padding-top: 11px; border-top: 1px dashed rgba(52,60,48,.8); font-size: 11.5px; line-height: 1.5; color: var(--text-2); }
+.proof-exact::before { content: "30%"; flex: 0 0 auto; margin-top: 1px; padding: 2px 5px; border-radius: 5px; background: rgba(201,255,61,.1); border: 1px solid rgba(201,255,61,.3); font-family: var(--mono); font-size: 8.5px; font-weight: 700; color: var(--lime); }
+.claims-boundary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-top: 14px; padding: 0; overflow: hidden; }
+.say { padding: 18px 20px; }
+.say + .say { border-left: 1px solid var(--line); }
+.say .micro { display: block; margin-bottom: 6px; }
+.say p { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--text-2); }
+.say-can { background: rgba(201,255,61,.035); }
+.say-can .micro { color: var(--lime); }
+.say-cannot { background: rgba(255,107,44,.035); }
+.say-cannot .micro { color: var(--orange-soft); }
+
+/* 07 Risks */
+.risk-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.risk-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.risk-card { --rk: var(--line-2); display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 17px; border: 1px solid var(--line); border-top: 3px solid var(--rk); background: linear-gradient(180deg, rgba(22,27,20,.9), rgba(15,18,14,.97)); min-width: 0; }
+.risk-card.risk-high { --rk: var(--red); }
+.risk-card.risk-medium { --rk: var(--amber); }
+.risk-card.risk-low { --rk: #9AA392; }
+.risk-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.risk-tag { font-family: var(--mono); font-size: 8.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.risk-card h3 { margin: 1px 0 0; font-size: 16px; line-height: 1.28; font-weight: 750; letter-spacing: -.02em; color: var(--text); }
+.risk-card p { margin: 0; font-size: 12px; line-height: 1.52; color: var(--muted); }
+.risk-next { margin-top: auto; padding-top: 10px; border-top: 1px dashed rgba(52,60,48,.8); font-size: 11.5px; line-height: 1.48; color: var(--text-2); }
+.risk-next .micro { display: block; margin-bottom: 3px; color: var(--faint); font-size: 8.5px; }
+
+/* Footer */
+.footer-section { padding-bottom: 40px; }
+.update-panel { padding: 24px; }
+.update-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr); gap: 28px; margin-top: 4px; }
+.footer-h2 { margin: 0 0 8px; font-size: clamp(22px, 2.6vw, 30px); line-height: 1.1; letter-spacing: -.035em; }
+.footer-lead { max-width: 720px; margin: 0 0 14px; font-size: 13px; line-height: 1.6; color: var(--text-2); }
+.update-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.update-step { padding: 10px 12px; border-radius: 11px; border: 1px solid rgba(39,45,36,.8); background: rgba(255,255,255,.022); }
+.update-step b { display: block; margin-bottom: 2px; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .01em; color: var(--lime-soft); }
+.update-step span { display: block; font-size: 11.5px; line-height: 1.48; color: var(--muted); }
+.update-facts { min-width: 0; padding: 16px; border-radius: 14px; border: 1px solid rgba(39,45,36,.8); background: rgba(7,9,7,.32); align-self: start; }
+.update-facts .micro { display: block; margin-bottom: 8px; color: var(--faint); }
+.update-facts ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.update-facts li { display: flex; align-items: flex-start; gap: 7px; }
+.update-facts li::before { content: "▪"; color: var(--lime); font-size: 10px; line-height: 1.6; }
+.hard-rules { margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(52,60,48,.8); }
+.hard-rules li::before { content: "!"; color: var(--orange-soft); font-family: var(--mono); font-weight: 700; }
+.page-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; margin-top: 14px; padding: 0 4px; font-family: var(--mono); font-size: 10px; line-height: 1.5; color: var(--faint); }
+/* Responsive */
+@media (max-width: 1180px) {
+  .topnav { display: none; }
+  .stage-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 1040px) {
+  .hero-grid { grid-template-columns: 1fr; }
+  .estimate-card { max-width: none; }
+  .estimate-head { align-items: center; }
+  .estimate-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .status-ribbon { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ribbon-cell:nth-child(odd) { border-left: 0; }
+  .ribbon-cell:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .daily-top { grid-template-columns: 1fr; }
+  .days-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .phone-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .phone-facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .today-grid { grid-template-columns: 1fr; }
+  .evidence-grid { grid-template-columns: 1fr; }
+  .risk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .update-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .scenario-grid { grid-template-columns: 1fr; }
+  .scenario { padding: 18px; }
+  .scenario-duration { font-size: 42px; }
+  .stage-card summary { grid-template-columns: 46px minmax(0, 1fr) 22px; gap: 12px; padding: 16px; align-items: start; }
+  .stage-num { font-size: 22px; padding-top: 2px; }
+  .stage-meter { grid-column: 2 / span 2; flex-direction: row; align-items: center; gap: 10px; }
+  .stage-meter .bar { flex: 1; }
+  .stage-pct { order: 2; flex: 0 0 auto; text-align: right; }
+  .stage-meter .bar { order: 1; }
+  .stage-card .chev { grid-column: 3; grid-row: 1; margin-top: 7px; }
+  .stage-body { padding: 14px 16px 18px; }
+  .stage-cols { grid-template-columns: 1fr; gap: 14px; }
+}
+@media (max-width: 760px) {
+  .wrap { padding: 0 16px; }
+  .topbar-inner { padding: 9px 16px; gap: 10px; flex-wrap: wrap; }
+  .brand-sub { display: none; }
+  .brand { gap: 8px; }
+  .topmeta { gap: 7px; margin-left: auto; }
+  .topdate { font-size: 9px; }
+  .ver-badge { font-size: 9.5px; padding: 4px 8px; }
+  .print-btn { padding: 5px 8px; }
+  .print-btn span { display: none; }
+  .hero { padding-top: 28px; }
+  .hero h1 { font-size: clamp(36px, 10.2vw, 52px); margin: 14px 0 14px; }
+  .hero-lead { font-size: 14.5px; margin-bottom: 16px; }
+  .headline-bar { padding: 12px 13px; }
+  .estimate-card { padding: 18px; border-radius: 20px; gap: 14px; }
+  .estimate-dots { grid-template-columns: repeat(10, 9px); gap: 5px; }
+  .estimate-dots .dot { width: 9px; height: 9px; }
+  .estimate-metric { padding: 0 8px; }
+  .estimate-metric b { font-size: 17px; }
+  .status-ribbon { border-radius: 16px; margin-top: 16px; }
+  .ribbon-cell { padding: 12px 13px; }
+  .ribbon-value { font-size: 13px; }
+  .section { padding-top: 34px; scroll-margin-top: 58px; }
+  .section-head { margin-bottom: 15px; }
+  .section-title-row { align-items: flex-start; gap: 9px; }
+  h2 { font-size: clamp(25px, 7.6vw, 33px); }
+  .section-lead { max-width: none; font-size: 13px; }
+  .panel { padding: 16px; border-radius: 18px; }
+  .answer-panel { padding: 12px; }
+  .panel-head { gap: 8px; }
+  .panel-title { font-size: 16.5px; }
+  .timeline-badges { justify-content: flex-start; }
+  .gantt-scroll { margin-right: -6px; }
+  .scroll-hint { display: block; }
+  .gantt { min-width: 740px; }
+  .gantt-head, .gantt-row, .gantt-report-row { grid-template-columns: 88px minmax(0, 1fr); gap: 8px; }
+  .gantt-axis-cell { padding: 0 8px 6px; font-size: 9px; }
+  .gantt-bar { padding: 0 8px; gap: 5px; }
+  .gb-dates { font-size: 9px; }
+  .legend { gap: 6px 12px; font-size: 10.5px; margin-top: 11px; padding-top: 11px; }
+  .proof-capsules { gap: 7px; }
+  .protocol-list { grid-template-columns: 1fr; gap: 6px; }
+  .protocol-list li { padding: 7px 9px; }
+  .phone-panel { grid-template-columns: 1fr; gap: 13px; padding: 16px; }
+  .phone-facts { display: flex; flex-direction: column; gap: 8px; grid-column: auto; padding-top: 11px; }
+  .days-grid { grid-template-columns: 1fr; gap: 10px; }
+  .day-card { padding: 16px; }
+  .day-id { font-size: 26px; }
+  .tooling-banner { flex-direction: column; gap: 8px; }
+  .callout { padding: 12px 13px; font-size: 12px; }
+  .stage-rail { display: flex; overflow-x: auto; margin: 0 -16px 12px; padding: 2px 16px 6px; scrollbar-width: thin; }
+  .rail-item { flex: 0 0 124px; }
+  .roadmap-toolbar { align-items: flex-start; }
+  .toolbar-note { max-width: 100%; font-size: 10.5px; }
+  .stage-card summary { padding: 14px; gap: 10px; grid-template-columns: 38px minmax(0, 1fr) 16px; }
+  .stage-num { font-size: 19px; }
+  .stage-title-row h3 { font-size: 16px; }
+  .stage-focus { font-size: 11.5px; }
+  .stage-headline { font-size: 11.5px; }
+  .stage-body { padding: 12px 14px 16px; }
+  .stage-list-ul li { font-size: 12px; }
+  .stage-exit { flex-direction: column; gap: 6px; font-size: 11.5px; }
+
+  .task-panel { padding: 0; }
+  .filter-bar { padding: 12px; gap: 8px 12px; }
+  .filter-count { margin-left: 0; width: 100%; }
+  .table-wrap { overflow: visible; }
+  .tasks-table, .tasks-table tbody, .tasks-table tr, .tasks-table td, .tasks-table th { display: block; width: 100%; }
+  .tasks-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+  .tasks-table tbody { padding: 0 12px; }
+  .tasks-table tbody:first-of-type { padding-top: 4px; }
+  .tasks-table tbody tr.group-row th { display: block; padding: 14px 2px 8px; border: 0; background: transparent; }
+  .tasks-table .task-row { display: grid; grid-template-columns: 1fr; margin-bottom: 10px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+  .tasks-table .task-row th, .tasks-table .task-row td { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px; width: 100%; padding: 7px 0; border-bottom: 1px dashed rgba(39,45,36,.8); background: transparent !important; }
+  .tasks-table .task-row th.cell-task { padding-left: 0; }
+  .tasks-table .task-row td:last-child { padding-right: 0; border-bottom: 0; padding-bottom: 0; }
+  .tasks-table .task-row th::before, .tasks-table .task-row td::before { content: attr(data-label); padding-top: 2px; font-family: var(--mono); font-size: 8.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--faint); }
+  .task-detail { font-size: 11px; }
+  .table-foot { padding: 12px; }
+
+  .claim-banner { flex-direction: column; align-items: flex-start; gap: 10px; padding: 15px; }
+  .claim-dots { grid-template-columns: repeat(4, 14px); }
+  .pair-card, .limits-card, .proof-card { padding: 16px; }
+  .pair-title { font-size: 19px; }
+  .endpoints { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ep-gain { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 7px; padding: 9px 10px; border-radius: 10px; background: rgba(201,255,61,.05); border: 1px solid rgba(201,255,61,.18); text-align: left; padding-left: 10px; }
+  .ep-gain b { font-size: 18px; }
+  .proj-grid { grid-template-columns: 1fr; }
+  .claims-boundary { grid-template-columns: 1fr; }
+  .say { padding: 15px; }
+  .say + .say { border-left: 0; border-top: 1px solid var(--line); }
+  .risk-grid { grid-template-columns: 1fr; }
+  .today-card { padding: 16px; }
+  .today-card-head h3 { font-size: 18px; }
+  .today-verdict { flex-direction: column; gap: 8px; padding: 14px; }
+  .update-panel { padding: 16px; }
+  .update-steps { grid-template-columns: 1fr; }
+  .page-foot { font-size: 9px; }
+}
+@media (max-width: 560px) {
+  .brand-name { font-size: 13px; }
+  .topmeta { width: auto; }
+  .status-ribbon { grid-template-columns: 1fr; }
+  .ribbon-cell { border-left: 0; }
+  .ribbon-cell + .ribbon-cell { border-top: 1px solid var(--line); }
+  .estimate-head { align-items: flex-start; }
+  .estimate-number { font-size: 60px; }
+  .estimate-dots { grid-template-columns: repeat(5, 9px); gap: 5px; padding-top: 2px; }
+  .estimate-metrics { gap: 0; }
+  .estimate-metric b { font-size: 15px; }
+  .estimate-metric span { font-size: 9.5px; }
+  .day-head .chip { font-size: 8.5px; white-space: normal; }
+  .bar-value { flex-basis: 78px; font-size: 10px; }
+  .ep-head { flex-wrap: wrap; }
+  .ep-head strong { margin-left: 0; }
+  .lead-head { flex-wrap: wrap; }
+  .footer-lead code { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* Print */
+@media print {
+  :root {
+    --bg: #fff; --bg-2: #fff; --surface: #fff; --surface-2: #f7f8f4; --surface-3: #ecefe7;
+    --line: #d3d9cb; --line-2: #b9c1b0; --text: #11140f; --text-2: #2d322a; --muted: #4d5548; --faint: #66705f;
+    --lime: #557700; --lime-soft: #4f6d00; --lime-dim: #7e983c; --orange: #c2410c; --orange-soft: #b43c0b; --red: #b42318; --amber: #7d5500;
+  }
+  @page { margin: 12mm; }
+  html { scroll-behavior: auto; }
+  body { background: #fff !important; color: var(--text); font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .topbar, .skip-link, .print-btn, .toolbar-actions, .filter-bar, .scroll-hint { display: none !important; }
+  .wrap { max-width: none; padding: 0; }
+  .hero { padding-top: 0; }
+  .section { padding-top: 22px; break-inside: auto; }
+  .hero-grid { grid-template-columns: 1.5fr 1fr; gap: 14px; }
+  .estimate-card { background: #f7f8f4 !important; border: 1px solid #c9d0c0 !important; color: var(--text); }
+  .estimate-dots .dot { border-color: #9daa90; background: #e5e9df; }
+  .estimate-dots .dot.on { background: var(--lime); border-color: var(--lime); }
+  .status-ribbon { grid-template-columns: repeat(4, 1fr); background: #fafbf8 !important; }
+  .ribbon-cell { border-left-color: #d3d9cb; }
+  .panel, .scenario, .day-card, .stage-card, .risk-card, .today-card, .rail-item, .update-facts { background: #fff !important; border-color: #cfd5c8 !important; box-shadow: none !important; }
+  .scenario--realistic, .day-card.day--ready, .claim-banner, .today-verdict { background: #f7f8f4 !important; }
+  .scenario-duration, .claim-title, h2, h3, .footer-h2 { color: #11140f !important; }
+  .scenario-grid, .stage-card, .risk-card, .day-card, .today-card, .pair-card, .limits-card, .proof-card, .claim-banner { break-inside: avoid; }
+  .day-card { break-inside: avoid; }
+  .table-wrap { overflow: visible; }
+  .tasks-table .task-row { break-inside: avoid; }
+  .stage-card .stage-body { display: block !important; }
+  .gantt-scroll { overflow: visible; }
+  .gantt { min-width: 0; }
+  .gantt-bar--A { background: #dfe6d5 !important; color: #0b0e09 !important; }
+  .gantt-bar--B { background: #c9ff3d !important; color: #0a0d09 !important; }
+  .bar-fill.fill-a, .run-tag.run-a, .ep-track.ep-a span { background: #cfd8c2 !important; }
+  .bar-fill.fill-b, .run-tag.run-b, .ep-track.ep-b span { background: #a8dd2a !important; }
+  .batt-track span { background: #e06a2c !important; }
+  a { text-decoration: none; color: inherit; }
+  .stage-card[open] .chev, .chev { border-color: #66705f; }
+  .footer-section { padding-bottom: 0; }
+  details.stage-card { border-left-color: #9aa392 !important; }
+}
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="QuickRecharge dashboard, back to top">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28">
+          <rect x="1" y="1" width="30" height="30" rx="9" fill="#121610" stroke="#343C30"/>
+          <circle cx="9" cy="9" r="2.2" fill="#C9FF3D"/><circle cx="16" cy="9" r="2.2" fill="#3A4234"/><circle cx="23" cy="9" r="2.2" fill="#C9FF3D"/>
+          <circle cx="9" cy="16" r="2.2" fill="#C9FF3D"/><circle cx="16" cy="16" r="2.2" fill="#C9FF3D"/><circle cx="23" cy="16" r="2.2" fill="#FF6B2C"/>
+          <circle cx="9" cy="23" r="2.2" fill="#3A4234"/><circle cx="16" cy="23" r="2.2" fill="#C9FF3D"/><circle cx="23" cy="23" r="2.2" fill="#C9FF3D"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">QuickRecharge</span>
+        <span class="brand-sub">Power Mode · Owner dashboard</span>
+      </span>
+    </a>
+    <nav class="topnav" aria-label="Dashboard sections">
+      <a href="#time">Time</a>
+      <a href="#daily">Daily A/B</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#tasks">What's left</a>
+      <a href="#today">Today</a>
+      <a href="#evidence">Evidence</a>
+      <a href="#risks">Risks</a>
+    </nav>
+    <div class="topmeta">
+      <span class="ver-badge" id="brandVersion">v8.4 (code 16)</span>
+      <span class="topdate" id="topDate">31 Dec 2026 13:20 WAT</span>
+      <button class="print-btn" id="printBtn" type="button" aria-label="Print or save as PDF">
+        <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V3h10v4"/><rect x="3" y="7" width="14" height="7" rx="2"/><path d="M5 12h10v5H5z"/></svg>
+        <span>Print</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- HERO -->
+  <section class="hero wrap" aria-labelledby="heroTitle">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          <span>Roadmap dashboard · Owner view</span>
+          <span class="eyebrow-sep" aria-hidden="true"></span>
+          <span id="heroUpdated">Data: 31 Dec 2026 13:20 WAT</span>
+        </div>
+        <h1 id="heroTitle">The app is <span class="accent" id="heroCompletionInline">~65%</span> built.<br><span class="h1-dim">The finish line is</span><br><span class="accent-orange">daily-use proof.</span></h1>
+        <p class="hero-lead" id="heroLead"></p>
+        <div class="headline-bar">
+          <span class="headline-icon" aria-hidden="true">!</span>
+          <div class="headline-copy">
+            <span class="headline-label">The short answer</span>
+            <strong id="heroHeadline">Earliest daily-use proof: 4–5 Jan 2027 • Realistic full launch: 4–6 weeks</strong>
+          </div>
+        </div>
+        <div class="hero-meta" id="heroMeta"></div>
+      </div>
+      <aside class="estimate-card" aria-labelledby="estimateLabel">
+        <div class="estimate-head">
+          <div>
+            <div class="micro" id="estimateLabel">Rough completion estimate</div>
+            <div class="estimate-number"><span id="completionPct">~65%</span></div>
+          </div>
+          <div class="estimate-dots" id="completionDots" role="img" aria-label="Rough completion estimate: 65 percent"></div>
+        </div>
+        <p class="estimate-note">A judgement across Stages 0–7 — <strong>not a release promise</strong>. The launch date is set by daily-use proof, accounts and devices, not by code volume.</p>
+        <div class="estimate-metrics" id="heroMetrics"></div>
+        <div class="estimate-foot"><span class="micro">Last build</span><span class="mono">v8.4 · CI green · snapshot v8j</span></div>
+      </aside>
+    </div>
+    <div class="status-ribbon" id="statusRibbon"></div>
+  </section>
+
+  <!-- 01 TIME -->
+  <section class="section" id="time">
+    <div class="wrap">
+      <header class="section-head">
+        <div class="kicker"><span class="k-num">01</span><span class="k-div" aria-hidden="true"></span>The straight answer on time</div>
+        <div class="section-title-row">
+          <h2>How long will this actually take?</h2>
+          <p class="section-lead" id="timeLead"></p>
+        </div>
+      </header>
+      <div class="panel answer-panel">
+        <div class="scenario-grid" id="scenarioGrid"></div>
+        <div class="answer-note" id="answerNote"></div>
+      </div>
+      <div class="panel timeline-panel">
+        <div class="panel-head">
+          <div>
+            <h3 class="panel-title">Daily-use critical path — earliest finish</h3>
+            <p class="panel-sub" id="timelineSub"></p>
+          </div>
+          <div class="timeline-badges" id="timelineBadges"></div>
+        </div>
+        <div class="gantt-scroll" tabindex="0" role="region" aria-label="Daily-use A/B timeline, scroll sideways if needed">
+          <div class="gantt" id="gantt"></div>
+        </div>
+        <div class="scroll-hint" aria-hidden="true">Swipe sideways to see the full timeline →</div>
+        <div class="legend" id="ganttLegend"></div>
+        <div class="timeline-foot" id="timelineFoot"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 DAILY A/B -->
+  <section class="section" id="daily">
+    <div class="wrap">
+      <header class="section-head">
+        <div class="kicker"><span class="k-num">02</span><span class="k-div" aria-hidden="true"></span>Daily-use A/B tracker</div>
+        <div class="section-title-row">
+          <h2 id="dailyHeadline">0 of 4 valid days. The clock starts with A1.</h2>
+          <p class="section-lead">Normal use, real battery, no wake lock and no mock. Two valid baseline days (A) and two valid Power Mode days (B) — one 24-hour run per day.</p>
+        </div>
+      </header>
+      <div class="daily-top">
+        <div class="panel daily-progress" id="dailyProgress"></div>
+        <div class="panel protocol-panel">
+          <div class="panel-head tight">
+            <div>
+              <h3 class="panel-title">Non-negotiable protocol</h3>
+              <p class="panel-sub">Every run must clear all six checks, or it is discarded and repeated.</p>
+            </div>
+          </div>
+          <ol class="protocol-list" id="protocolList"></ol>
+        </div>
+      </div>
+      <div class="panel phone-panel" id="phonePanel"></div>
+      <div class="callout callout-orange" id="toolingBanner"></div>
+      <div class="days-grid" id="dayCards"></div>
+      <div class="callout" id="dailyFootnote"></div>
+    </div>
+  </section>
+
+  <!-- 03 ROADMAP -->
+  <section class="section" id="roadmap">
+    <div class="wrap">
+      <header class="section-head">
+        <div class="kicker"><span class="k-num">03</span><span class="k-div" aria-hidden="true"></span>Roadmap · Stages 0–7</div>
+        <div class="section-title-row">
+          <h2>Two stages closed. Six still carry exit criteria.</h2>
+          <p class="section-lead">A stage is only done when it passes on a real phone, CI is green and the docs say exactly what was and was not proven. Click any stage for the detail.</p>
+        </div>
+      </header>
+      <div class="stage-rail" id="stageRail"></div>
+      <div class="roadmap-toolbar">
+        <div class="toolbar-note" id="roadmapNote"></div>
+        <div class="toolbar-actions">
+          <button class="ghost-btn" type="button" id="expandStages">Expand all</button>
+          <button class="ghost-btn" type="button" id="collapseStages">Collapse all</button>
+        </div>
+      </div>
+      <div class="stage-list" id="stageList"></div>
+    </div>
+  </section>
+
+  <!-- 04 WHAT IS LEFT -->
+  <section class="section" id="tasks">
+    <div class="wrap">
+      <header class="section-head">
+        <div class="kicker"><span class="k-num">04</span><span class="k-div" aria-hidden="true"></span>What is left</div>
+        <div class="section-title-row">
+          <h2>13 work items. One clock. The rest is parallel or waiting on someone else.</h2>
+          <p class="section-lead">Grouped by workstream. Filter by owner or status. Only the daily-use A/B is on the launch clock; everything else can run alongside it or needs an external gate to open.</p>
+        </div>
+      </header>
+      <div class="panel task-panel">
+        <div class="filter-bar" id="taskFilters"></div>
+        <div class="table-wrap">
+          <table class="tasks-table" id="tasksTable">
+            <caption class="sr-only">Remaining work grouped by area with owner, estimate, dependency or blocker, and status</caption>
+          </table>
+        </div>
+        <div class="empty-state" id="taskEmpty" hidden>No items match these filters. Choose “All” to see everything.</div>
+        <div class="table-foot" id="taskFoot"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 TODAY -->
+  <section class="section" id="today">
+    <div class="wrap">
+      <header class="section-head">
+        <div class="kicker"><span class="k-num">05</span><span class="k-div" aria-hidden="true"></span>Today, honestly</div>
+        <div class="section-title-row">
+          <h2>What can finish today — and what physically cannot.</h2>
+          <p class="section-lead" id="todayLead"></p>
+        </div>
+      </header>
+      <div class="today-grid">
+        <div class="today-card today-card--can">
+          <div class="today-card-head">
+            <span class="today-bullet" aria-hidden="true">✓</span>
+            <div><h3>Can finish today</h3><p id="todayCanSub"></p></div>
+          </div>
+          <ul class="today-list" id="todayCan"></ul>
+        </div>
+        <div class="today-card today-card--cannot">
+          <div class="today-card-head">
+            <span class="today-bullet" aria-hidden="true">×</span>
+            <div><h3>Cannot finish today</h3><p id="todayCannotSub"></p></div>
+          </div>
+          <ul class="today-list" id="todayCannot"></ul>
+        </div>
+      </div>
+      <div class="today-verdict" id="todayVerdict"></div>
+    </div>
+  </section>
+
+  <!-- 06 EVIDENCE -->
+  <section class="section" id="evidence">
+    <div class="wrap">
+      <header class="section-head">
+        <div class="kicker"><span class="k-num">06</span><span class="k-div" aria-hidden="true"></span>Measured evidence vs claims</div>
+        <div class="section-title-row">
+          <h2>One strong scenario result. Zero daily-use proof.</h2>
+          <p class="section-lead">The numbers below are real, measured and narrow. Use them with the limits attached — and do not turn them into a daily battery-life claim.</p>
+        </div>
+      </header>
+      <div id="evidenceWrap"></div>
+    </div>
+  </section>
+
+  <!-- 07 RISKS -->
+  <section class="section" id="risks">
+    <div class="wrap">
+      <header class="section-head">
+        <div class="kicker"><span class="k-num">07</span><span class="k-div" aria-hidden="true"></span>Risks &amp; blockers</div>
+        <div class="section-title-row">
+          <h2>What can move the date.</h2>
+          <p class="section-lead">The critical path is short but brittle. These are the things most likely to add days — and the next move for each.</p>
+        </div>
+      </header>
+      <div class="risk-summary" id="riskSummary"></div>
+      <div class="risk-grid" id="riskGrid"></div>
+    </div>
+  </section>
+
+  <!-- FOOTER / UPDATE -->
+  <footer class="section footer-section" id="update">
+    <div class="wrap">
+      <div class="panel update-panel">
+        <div class="kicker"><span class="k-num">08</span><span class="k-div" aria-hidden="true"></span>Keeping this current</div>
+        <div class="update-grid">
+          <div>
+            <h2 class="footer-h2">How to update this dashboard</h2>
+            <p class="footer-lead">The single source of truth is the <code>DATA</code> object at the top of the inline script. No build step, no external fonts, scripts, images or CDN — edit this file in any text editor, reload, and everything re-renders.</p>
+            <div class="update-steps" id="updateGuide"></div>
+          </div>
+          <aside class="update-facts">
+            <div class="micro">Current build</div>
+            <ul id="buildFacts"></ul>
+            <div class="hard-rules">
+              <div class="micro">Hard rules</div>
+              <ul id="hardRules"></ul>
+            </div>
+          </aside>
+        </div>
+      </div>
+      <div class="page-foot" id="pageFoot"></div>
+    </div>
+  </footer>
+</main>
+
+<script>
+/* ============================================================================
+   SINGLE SOURCE OF TRUTH — edit DATA below, reload the page. Nothing else needed.
+   Status vocab: daily day = ready | waiting | running | valid | invalid
+                 stage     = done | progress | pending | blocked | external
+                 task      = ready | progress | waiting | blocked | external
+                 risk      = high | medium | low
+   ========================================================================== */
+const DATA = {
+  meta: {
+    project: "QuickRecharge",
+    mode: "Power Mode",
+    owner: "Kevin",
+    version: "v8.4",
+    code: 16,
+    updated: "31 Dec 2026 13:20 WAT",
+    completion: 65,
+    headline: "Earliest daily-use proof: 4–5 Jan 2027 • Realistic full launch: 4–6 weeks",
+    lead: "You asked how long. Without padding: the app is far along, but launch is gated by four real-use days, external accounts, two more phone brands and a beta. Only A1 can start today — and that is the clock.",
+    ci: { run: "52893368256", commit: "e3f1feb", checks: "140 static checks · 69 Kotlin tests · 24 backend/website tests · APKs" },
+    snapshot: "v8j · 149 files · verified",
+    matchedPairs: 1,
+    brandsTested: 1,
+    brandsRequired: 3,
+    phone: "Itel A673L / Android 15"
+  },
+
+  phone: {
+    model: "Itel A673L",
+    os: "Android 15",
+    build: "v8.4 standaloneTest · freshly installed",
+    batteryPct: 90,
+    batteryLabel: "89–90%",
+    batteryState: "Plugged · USB slow charge",
+    chargingWait: "Charging wait verified today at 90% plugged — “Charging • auto-start waiting” / “Battery 90% • auto-start pauses while charging”.",
+    adb: "USB-only adb: the phone is also the laptop's Wi-Fi hotspot, so wireless adb is unavailable.",
+    wallNote: "Wall-charge to 100% before unplugging for A1. Unplugging USB otherwise drops adb."
+  },
+
+  timeLead: "Plan around 4–6 weeks. The best case needs everything to land first time; the slow case is mid-February 2027 or later if external gates or devices slip. Dates assume A1 starts today, 31 Dec 2026.",
+
+  scenarios: [
+    {
+      key: "best", name: "Best case", value: "~2", unit: "weeks", date: "≈ 14 Jan 2027", badge: "Everything lands first time",
+      points: [
+        "A1–B2 clean with no repeats (31 Dec–4 Jan) and report on 5 Jan.",
+        "Accounts, AdMob, Paystack and signing ready in parallel by ~8 Jan.",
+        "Two more brand devices or a cloud real-device farm available immediately.",
+        "Beta and Play closed test/review unusually fast."
+      ],
+      foot: "Requires every dependency — internal and external — to land first time."
+    },
+    {
+      key: "realistic", name: "Realistic", value: "4–6", unit: "weeks", date: "≈ 28 Jan – 11 Feb 2027", badge: "Plan around this",
+      points: [
+        "Daily A/B: 5–7 days with recharges and one or two repeats.",
+        "AdMob verification + live Paystack account/refund: 3–7 days.",
+        "Multi-brand testing: 1–2 weeks (needs 2 more devices or a farm).",
+        "Five-user setup test: 3–5 days. Beta: 1–2 weeks.",
+        "Play closed testing (14 days if applicable) + review."
+      ],
+      foot: "Parallel work must start now — not after the A/B finishes."
+    },
+    {
+      key: "slow", name: "Slow / blocked", value: "Mid-Feb+", unit: "or later", date: "whenever dependencies clear", badge: "If gates slip",
+      points: [
+        "AdMob production fill fails or account/app verification stalls.",
+        "Paystack KYC or live key delayed; real refund event not observed.",
+        "No second or third phone brand available for testing.",
+        "Beta testers or retention slow; Play 14-day closed test starts late."
+      ],
+      foot: "Trigger: any two of these slip at the same time."
+    }
+  ],
+
+  answerNote: "**The critical path is daily-use proof: A1 → B1 → A2 → B2.** Four valid days, one 24-hour run per day. Accounts, AdMob, Paystack, signing and device sourcing are not on the daily clock — but they take days too, so they must start today in parallel.",
+
+  timeline: {
+    sub: "Dates assume A1 begins today, 31 Dec 2026. Each bar is one 24-hour run; gaps between bars are recharge time.",
+    badges: ["4 valid days + 1 report day", "Earliest report: 5 Jan 2027"],
+    windows: [
+      { from: "31 Dec", to: "1 Jan" },
+      { from: "1 Jan", to: "2 Jan" },
+      { from: "2 Jan", to: "3 Jan" },
+      { from: "3 Jan", to: "4 Jan" }
+    ],
+    lanes: [
+      { id: "A1", arm: "A", name: "Baseline · off", dates: "31 Dec → 1 Jan", window: 0, state: "ready" },
+      { id: "B1", arm: "B", name: "Power Mode on", dates: "1 Jan → 2 Jan", window: 1, state: "waiting" },
+      { id: "A2", arm: "A", name: "Baseline · off", dates: "2 Jan → 3 Jan", window: 2, state: "waiting" },
+      { id: "B2", arm: "B", name: "Power Mode on", dates: "3 Jan → 4 Jan", window: 3, state: "waiting" }
+    ],
+    report: "Report + threshold tuning from real data",
+    reportDate: "5 Jan",
+    foot: "Recharge ~0.5–2 h between runs (not to scale). If A1 starts late, or any day is invalid, the finish shifts day-for-day. B days must auto-start at exactly 30% (`start_level=30`) or they are repeated."
+  },
+
+  daily: {
+    requiredPerArm: 2,
+    progressNote: "Four capsules: A1, B1, A2, B2. A day only fills its capsule after the CSV passes validation. Minimum 2 valid days per arm. A1 starts the clock today; the other three cannot happen before their day.",
+    rules: [
+      "Start 95–100% unplugged (aim for 100%); same phone, APK and settings throughout.",
+      "24 h per run — or stop early if battery reaches ≤10%.",
+      "No mid-day charging. Any `charging=true` row invalidates the day.",
+      "Arm A: Power Mode OFF for the whole run (no active or auto-started rows).",
+      "Arm B: normal watcher auto-starts at exactly 30% (`start_level=30`); no manual start.",
+      "One run per day, normal use. Invalid or missed day = repeat."
+    ],
+    tooling: {
+      tag: "Today's tooling",
+      text: "**USB-only deferred start + 24 h auto-stop** for the daily logger. Unplugging USB loses adb because the phone is the laptop's Wi-Fi hotspot, so the run is armed while plugged, starts on the first unplugged reading, and stops itself after 24 h (or ≤10%). Until that is ready, A1 waits at 100%."
+    },
+    footnote: "**Exact-30 positive phone proof comes naturally from B1** (`start_level=30`); charging wait was verified today on v8.4 at 90% plugged. Manual-End suppression/re-arm + boot/update watcher re-test on v8.4 are still pending — about 1 h during a charge cycle; the phone's PIN lock limits reboot testing. None of the four daily runs beyond A1 can finish today.",
+    days: [
+      {
+        id: "A1", arm: "A", armName: "Baseline · Power Mode off",
+        window: "31 Dec → 1 Jan", status: "ready", statusLabel: "Ready to start today",
+        startRule: "Unplugged at 95–100%; Power Mode OFF for the full 24 h.",
+        validRule: "24 h or ends ≤10% · no charging rows · 60 s samples · 95–100% start.",
+        note: "Gate: phone is 89–90% on slow USB. Wall-charge to 100%, finish deferred-start tooling, unplug and start.",
+        result: "Awaiting run — starts the 4-day clock."
+      },
+      {
+        id: "B1", arm: "B", armName: "Power Mode on",
+        window: "1 Jan → 2 Jan", status: "waiting", statusLabel: "Waiting",
+        startRule: "Unplugged at 95–100%; Power Mode ON. Do not start it manually — the watcher must auto-start at exactly 30%.",
+        validRule: "24 h or ends ≤10% · auto_started=true · `start_level=30` · no manual active rows · no charging rows.",
+        note: "Exact-30 positive phone proof comes from this run. Charging wait already verified today at 90% plugged.",
+        result: "Awaiting B1."
+      },
+      {
+        id: "A2", arm: "A", armName: "Baseline · Power Mode off",
+        window: "2 Jan → 3 Jan", status: "waiting", statusLabel: "Waiting",
+        startRule: "Unplugged at 95–100%; Power Mode OFF for the full 24 h. Second valid baseline day.",
+        validRule: "Same protocol and similar usage as A1 and B days; 24 h or ends ≤10%; no charging rows.",
+        note: "Only starts after B1 ends and the phone recharges. If A1 or B1 is invalid, this slot repeats the missing arm instead.",
+        result: "Awaiting A2."
+      },
+      {
+        id: "B2", arm: "B", armName: "Power Mode on",
+        window: "3 Jan → 4 Jan", status: "waiting", statusLabel: "Waiting",
+        startRule: "Unplugged at 95–100%; normal watcher must auto-start at exactly 30%. Second valid Power Mode day.",
+        validRule: "24 h or ends ≤10% · auto_started=true · `start_level=30` · no manual active rows · no charging rows.",
+        note: "Earliest B2 finish is 4 Jan; report and tuning start 5 Jan once four valid days exist.",
+        result: "Awaiting B2."
+      }
+    ]
+  },
+
+  stages: [
+    {
+      n: 0, short: "Baseline", title: "Baseline truth", focus: "v8 compiled; paywall lock and core flows proven.",
+      percent: 100, status: "done", statusLabel: "Done",
+      headline: "Closed — CI green, release paywall honestly locked, core flows phone-verified.",
+      done: [
+        "Debug + release APKs built; TypeScript, static checks and Kotlin unit tests green.",
+        "Release APK stayed honestly locked on the paywall; core flows verified on Itel A673L / Android 15.",
+        "UI truth bug found (Background PAUSED while trimming was active) and fixed in Stage 1."
+      ],
+      left: [],
+      exit: "Met on the phone. Stage closed."
+    },
+    {
+      n: 1, short: "Core loop", title: "Core loop hardening", focus: "30% start, suppression, boot, prompt lifecycle, UI truth.",
+      percent: 100, status: "done", statusLabel: "Done",
+      headline: "Exit met 22 Dec 2026. v8.4 hardens exact-30-only auto-start; 13 AutoStartPolicy tests (69 Kotlin total).",
+      done: [
+        "Core loop verified on Itel A673L / Android 15: 30% start, never above; charging wait; prompt lifecycle; session clock; exact settings restore.",
+        "Live Supabase migrations 001–003 applied; 16/16 security checks passed; live T2/T8 passed; source snapshot uploaded and verified.",
+        "v8.4 removes the 28%/27% below-30 catch-up: auto-start only at exactly 30% (`AutoStartPolicy`, 13 tests); below-30 waiting copy added.",
+        "31 Dec: charging-wait notification verified on v8.4 at 90% plugged — “Charging • auto-start waiting” / “Battery 90% • auto-start pauses while charging”."
+      ],
+      left: [
+        "Exact-30 positive phone start: will be proven by B1 (`start_level=30`).",
+        "Manual-End suppression/re-arm + boot/update watcher re-test on v8.4: pending, ~1 h during a charge cycle.",
+        "Boot re-test is limited by the phone's PIN lock."
+      ],
+      exit: "Met 22 Dec 2026. v8.4 additions are covered by JVM tests; positive exact-30 / re-arm phone checks are tracked above."
+    },
+    {
+      n: 2, short: "Measure", title: "Measure and tune", focus: "Real 10-hour A/B drain test, realistic daily-use A/B, thresholds from data.",
+      percent: 50, status: "progress", statusLabel: "In progress",
+      headline: "One matched 10 h wake-lock pair done; 0 / 4 valid daily-use days. This is the critical path.",
+      done: [
+        "Matched 10 h v8.2 pair: mean current 160.7 vs 277.9 mA (−42.2%), charge counter 155.0 vs 281.0 mA (−44.8%), regression 167.2 vs 288.7 mA (−42.1%); 100→69% vs 100→44%.",
+        "SAVER brightness gap fixed in v8.2 (live capacity + read-back writes; caps 30/15/10); +12.6–14.5 h projected in that one screen-on wake-lock scenario only.",
+        "Daily-use tooling built: standaloneTest DailyLoggerService, tools/daily_ab.sh, tools/daily_use_report.py, protocol A1→B1→A2→B2; CI green with 140 checks / 69 Kotlin / 24 backend-web tests.",
+        "Synthetic validation + short tooling-only dry run passed (A9/B9 at 18%, not evidence); report ms-timestamp bug found and fixed."
+      ],
+      left: [
+        "A1 → B1 → A2 → B2: 4 valid days (2 per arm), one 24 h run per day, no mid-day charging. 0 of 4 days done.",
+        "B days must auto-start at exactly 30% (`start_level=30`), else they are repeated.",
+        "Tune thresholds from complete real data and publish measured results with method + limits (1–2 days after B2).",
+        "Repeat the matched 10 h wake-lock pair, ideally same time of day (~2 days incl. charge)."
+      ],
+      exit: "A completed, repeatable measured result with method attached plus daily-use evidence from 2 valid days per arm. Today: one wake-lock pair only — not daily-use proof and not a general 10-hour guarantee.",
+      open: true
+    },
+    {
+      n: 3, short: "Privacy", title: "Trust and privacy", focus: "Crash reporting, privacy policy, delete my data, cloud sync.",
+      percent: 85, status: "progress", statusLabel: "In progress",
+      headline: "Crash guard, privacy, delete-my-data and cloud sync verified. One live cloud delete check remains.",
+      done: [
+        "Crash guard, local crash log, opt-in upload, Privacy screen, Delete my data and watcher restart built; phone-verified on standaloneTest builds.",
+        "Live cloud upload, counts-only diagnostics, offline queue and retry drain verified 22 Dec (no duplicates, no sync_rejected).",
+        "Cloud telemetry holds counts and events only — never app names or screen content."
+      ],
+      left: ["Exercise live in-app cloud device-row delete (“Delete my data”) against Supabase (1 h)."],
+      exit: "Crash-free sessions measurable, delete works including cloud, and a non-technical person can understand the data policy."
+    },
+    {
+      n: 4, short: "OEM", title: "OEM resilience", focus: "Watcher health, per-brand battery-manager guide, restart path.",
+      percent: 45, status: "blocked", statusLabel: "Blocked · devices",
+      headline: "Watcher health/restart + OEM brand guides built; verified only on Itel/Transsion. Needs 2 more brands.",
+      done: [
+        "Persisted watcher tick, paused flag, 3-minute stale check, RUNNING/STALE/PAUSED/STOPPED status and Restart watcher action.",
+        "Per-brand battery-manager guides for Itel/Tecno/Infinix, Xiaomi/Redmi/POCO, Samsung, Oppo/Realme/OnePlus, Vivo/iQOO, Huawei/Honor and stock Android; untested brands labelled “not yet verified”.",
+        "Verified on Itel A673L: watcher tick, restart, brand guide, Delete my data pauses watcher, Restart re-arms it."
+      ],
+      left: [
+        "Multi-brand testing on ≥3 brands total (Itel + 2 others); no other devices available yet.",
+        "Reboot/update survival and real OEM-killed-service recovery on those brands; a cloud real-device farm is an option."
+      ],
+      exit: "Watcher survival and recovery verified on at least three brands, not just Transsion/Itel."
+    },
+    {
+      n: 5, short: "Payments", title: "Payments and entitlement", focus: "Real provider, restore, reinstall/re-download entitlement, activation ad.",
+      percent: 60, status: "external", statusLabel: "External · accounts",
+      headline: "Backend live in Paystack TEST mode; 30-day trial + payments deliberately closed since v8.3. Real money is not open.",
+      done: [
+        "Direct-APK backend live at quickrecharge-license.netlify.app; migration 004 applied; Paystack test key; /health storeReady + providerConfigured true; placeholder ₦500.",
+        "30 Dec phone flow on release APK: locked → purchase → unlock → offline relaunch unlocked → admin revoke → Refresh locked → uninstall/reinstall locked.",
+        "v8.3: 30-day free trial from first launch; `PAYMENTS_OPEN=false` → paywall says “Payments are not open yet”; expiry stops the watcher and ends any active session, restoring settings.",
+        "AdMob activation interstitial wired: Google test unit verified on standaloneTest; owner app id/unit in release."
+      ],
+      left: [
+        "Kevin: final price + first-month promo decision (₦500 is only a placeholder).",
+        "Live Paystack account + live secret key; live low-value payment; observe a real `refund.processed` event lock the app (2–7 days).",
+        "AdMob account/app verification, production serving/fill and policy compliance (owner unit did not fill in 7 s on 31 Dec).",
+        "Release signing keystore + final application id + signed AAB (currently debug-signed, placeholder `com.optimizer`).",
+        "Reopen payments deliberately (`PAYMENTS_OPEN`, backend env, release label) only when the above are ready."
+      ],
+      exit: "A live paid unlock works, a real refund event revokes access, release is properly signed with final application id, and AdMob serves production ads."
+    },
+    {
+      n: 6, short: "UX polish", title: "Onboarding and UX polish", focus: "Setup clarity, safe mode default, optional strict blocking, Battery Saver guidance.",
+      percent: 80, status: "progress", statusLabel: "In progress",
+      headline: "Safe mode default + optional strict blocking verified; trial lockout + test activation ad verified. Five-user test and accessibility sweep open.",
+      done: [
+        "Safe mode default (3 core permissions, no accessibility); optional strict blocking behind warning with Allow for 30 min / Keep optimised; 30-min pause via notification, Quick Settings tile, Setup and Active.",
+        "Battery Saver guidance opens system settings (no silent toggle); TalkBack labels on prompt buttons; honest mode/watcher status in Diagnostics/Setup/Active.",
+        "Trial/payments-closed lockout and AdMob activation flow phone-verified on Itel A673L: Test Ad first on automatic activation (standaloneTest); never on manual start or while locked.",
+        "v8.4 below-30 waiting copy verified; 31 Dec charging-wait notification verified on v8.4 at 90% plugged."
+      ],
+      left: [
+        "Five new users complete setup unaided (3–5 days recruitment/run).",
+        "Accessibility sweep: large text, contrast, TalkBack (1–2 days).",
+        "AdMob policy copy on website privacy page — website stays untouched at deploy `6b2f03bffc97421ab70bb656` until Kevin approves; public support email + owner inbox confirmation (1–2 days)."
+      ],
+      exit: "Five new users succeed unaided, accessibility sweep passes, and policy copy + support path are live."
+    },
+    {
+      n: 7, short: "Beta + launch", title: "Beta and launch", focus: "Real users, store policy, support, measured claims.",
+      percent: 10, status: "pending", statusLabel: "Pending · not started",
+      headline: "Not started: no beta users and no store submission. 10% = launch blueprint and listing draft only.",
+      done: [
+        "Pre-launch website live at quickreecharge.com (untouched at owner deploy `6b2f03bffc97421ab70bb656`); launch blueprint and Play listing draft written."
+      ],
+      left: [
+        "Beta with 20–50 real users; track second-session rate, 7-day retention, average battery gained and crash-free sessions (1–3 weeks).",
+        "Play Console: listing, assets, signed AAB, declarations, accessibility declaration + short demo video for optional strict blocking, privacy/support URL, review (1–3 weeks external).",
+        "Direct-APK fallback + public support email + owner inbox confirmation.",
+        "Constraint to confirm: a new personal Play Console account may require 12 testers for 14 days continuous closed testing before production access.",
+        "Publish only measured claims with method + limits (A1–B2 + repeat pair + multi-brand)."
+      ],
+      exit: "Beta targets met, store submission ready/approved, measured claim published honestly, and no unverified promise in the listing."
+    }
+  ],
+
+  taskAreas: [
+    { id: "prove", title: "Prove it", note: "Measurement and honest claims — the launch clock lives here." },
+    { id: "harden", title: "Harden & trust", note: "Reliability and privacy across real phones." },
+    { id: "money", title: "Money & release", note: "Accounts, ads and signing — run these in parallel starting today." },
+    { id: "launch", title: "Launch & learn", note: "Users, store, support and review." }
+  ],
+
+  tasks: [
+    {
+      id: 1, area: "prove", critical: true,
+      task: "Daily-use A/B: A1 → B1 → A2 → B2",
+      detail: "4 valid days (2 per arm), one 24 h run per day. A1 starts today once the phone is at 100% and deferred-start tooling is ready.",
+      owners: ["Dev", "Kevin"], estimate: "4 days min (31 Dec–4 Jan) + recharge; report 5 Jan",
+      dependency: "Phone charged to 100% and unplugged · USB-only deferred start + 24 h auto-stop tooling · B days must auto-start at exactly 30% (`start_level=30`) or repeat",
+      status: "progress", statusLabel: "In progress · A1 today"
+    },
+    {
+      id: 2, area: "prove",
+      task: "Threshold tuning from real data + publish honest measured results",
+      detail: "Use the complete daily-use curve, then update policy thresholds and write the result with method and limits.",
+      owners: ["Dev"], estimate: "1–2 days after B2",
+      dependency: "Valid A1–B2 complete (2 valid days per arm) and validated by the report; then repeat pair data improves confidence.",
+      status: "waiting", statusLabel: "Waiting"
+    },
+    {
+      id: 3, area: "prove",
+      task: "Repeat matched 10-hour wake-lock pair",
+      detail: "Second matched pair, ideally same time of day; tests whether the 42% scenario result holds.",
+      owners: ["Dev"], estimate: "~2 days incl. charge",
+      dependency: "Charge cycle + wake lock/battery mock. One pair already exists — this is still a scenario result, not daily-use proof.",
+      status: "waiting", statusLabel: "Waiting"
+    },
+    {
+      id: 4, area: "harden",
+      task: "Live cloud device-row delete test (“Delete my data”)",
+      detail: "Exercise the in-app delete path against live Supabase with throwaway data.",
+      owners: ["Dev"], estimate: "1 h",
+      dependency: "Live Supabase test data; UI path already built and phone-tested locally.",
+      status: "ready", statusLabel: "Ready now"
+    },
+    {
+      id: 5, area: "harden",
+      task: "Manual-End suppression/re-arm + boot/update watcher re-test on v8.4",
+      detail: "Close the remaining v8.4 watcher matrix: manual End at ≤30% pauses auto-start until charged above 30%; manual Start still works; reboot/update restarts watcher.",
+      owners: ["Dev"], estimate: "1 h during a charge cycle",
+      dependency: "Charge cycle. Phone PIN lock limits reboot testing; charging wait is already verified today.",
+      status: "ready", statusLabel: "Ready now"
+    },
+    {
+      id: 6, area: "harden",
+      task: "Multi-brand testing on ≥3 brands total (Itel + 2 other brands)",
+      detail: "Test watcher kill/restart, reboot/update survival and OEM battery-manager recovery on two more brands.",
+      owners: ["External", "Dev"], estimate: "1–2 weeks incl. sourcing",
+      dependency: "Needs 2 other phones or a cloud real-device farm — none available yet. Itel/Transsion is the only verified brand.",
+      status: "blocked", statusLabel: "Blocked · no devices"
+    },
+    {
+      id: 7, area: "money",
+      task: "Release signing keystore + final application id + signed AAB",
+      detail: "Replace debug-signed release and placeholder id with a real upload keystore, final id and signed AAB.",
+      owners: ["Kevin", "Dev"], estimate: "0.5–1 day",
+      dependency: "Kevin: final application id (currently placeholder `com.optimizer`) and keystore custody decision.",
+      status: "waiting", statusLabel: "Waiting on Kevin"
+    },
+    {
+      id: 8, area: "money",
+      task: "Final price + first-month promo; live Paystack account/key; live low-value payment + real refund.processed lock",
+      detail: "Decide commercial terms, switch from Paystack test key to live, take a low-value live payment and observe a real refund event revoke access.",
+      owners: ["Kevin", "External", "Dev"], estimate: "2–7 days",
+      dependency: "Kevin: final price + promo (₦500 is placeholder) · Paystack KYC/live secret key · real refund delivery. Payments are closed now (`PAYMENTS_OPEN=false`).",
+      status: "external", statusLabel: "External"
+    },
+    {
+      id: 9, area: "money",
+      task: "AdMob account/app verification + production serving/fill + policy compliance",
+      detail: "Get the release owner ad unit actually serving; test unit already shows Test Ad on standaloneTest.",
+      owners: ["External"], estimate: "2–10 days (start today, parallel)",
+      dependency: "Google account/app verification. Owner unit did not fill in 7 s on 31 Dec; policy compliance still to confirm.",
+      status: "external", statusLabel: "External"
+    },
+    {
+      id: 10, area: "launch",
+      task: "Website privacy/support copy update + public support email + owner inbox confirmation",
+      detail: "Align privacy copy with AdMob activation ad, publish support email and confirm Netlify form emails reach the owner inbox.",
+      owners: ["Kevin"], estimate: "1–2 days",
+      dependency: "Kevin approval required — website must stay untouched at deploy `6b2f03bffc97421ab70bb656`; privacy page still has pre-AdMob copy.",
+      status: "waiting", statusLabel: "Waiting on Kevin"
+    },
+    {
+      id: 11, area: "launch",
+      task: "Five-new-user unaided setup test + accessibility sweep",
+      detail: "Five new people complete setup with no help; sweep large text, contrast and TalkBack.",
+      owners: ["Dev", "Kevin"], estimate: "3–5 days + 1–2 days",
+      dependency: "Recruit 5 new users; stable standaloneTest/release candidate build.",
+      status: "waiting", statusLabel: "Waiting"
+    },
+    {
+      id: 12, area: "launch",
+      task: "Beta with 20–50 real users; track 4 numbers",
+      detail: "Second-session rate, 7-day retention, average battery gained and crash-free sessions. Fix what users struggle with.",
+      owners: ["Dev", "Kevin", "External"], estimate: "1–3 weeks",
+      dependency: "Signed release build, daily-use proof, recruited users and analytics ready.",
+      status: "waiting", statusLabel: "Waiting"
+    },
+    {
+      id: 13, area: "launch",
+      task: "Play listing/assets/AAB/declarations/accessibility demo + review; direct-APK fallback",
+      detail: "Prepare store listing, accessibility declaration and short demo for optional strict blocking; submit and respond to review. If a new personal Play account: expect 12 testers × 14 days closed testing (confirm).",
+      owners: ["Kevin", "External"], estimate: "1–3 weeks external (+14 days if closed test applies)",
+      dependency: "Play Console account, signed AAB, listing/assets, privacy + support URL, demo video, Google review. 14-day rule to confirm.",
+      status: "external", statusLabel: "External"
+    }
+  ],
+
+  today: {
+    lead: "Thursday 31 Dec 2026, before midnight WAT. Today can close the setup gap and start Day 1. It cannot compress four 24-hour days, external verification or a 14-day store clock.",
+    canSub: "Thursday 31 Dec 2026 · before midnight WAT",
+    cannotSub: "Time, external gates or missing hardware — not effort",
+    can: [
+      { state: "done", stateLabel: "Done today", title: "v8.4 standaloneTest installed + charging wait verified", detail: "Fresh install. At 90% plugged the notification shows “Charging • auto-start waiting” / “Battery 90% • auto-start pauses while charging”." },
+      { state: "progress", stateLabel: "In progress", title: "Finish USB-only deferred start + 24 h auto-stop tooling", detail: "Phone is the laptop hotspot → wireless adb unavailable; unplugging USB drops adb. Tooling arms while plugged, starts on first unplugged reading, stops after 24 h." },
+      { state: "possible", stateLabel: "Possible today", title: "Wall-charge to 100%, then start A1 unplugged", detail: "Phone is 89–90% on slow USB charge. Once at 100% and tooling is ready, A1 starts the 4-day clock — and the USB cable must come out." },
+      { state: "done", stateLabel: "Done today", title: "Owner roadmap dashboard", detail: "This page — one self-contained offline HTML file; update everything through the single DATA object." },
+      { state: "possible", stateLabel: "Admin today", title: "Rotate exposed Paystack test key + Supabase PAT", detail: "Housekeeping from earlier chat exposure; rotate today or before live payment setup. Test-scope only, but should not wait." }
+    ],
+    cannot: [
+      { why: "One run per day", title: "B1, A2, B2 and all 4 valid daily days", detail: "Earliest A1–B2 finish is 4 Jan; report 5 Jan. Each invalid day repeats. Not all daily runs can happen today." },
+      { why: "Needs real data", title: "Threshold tuning + honest measured results", detail: "1–2 days after B2; needs validated results from both arms first." },
+      { why: "~2 days + charge", title: "Repeat matched 10 h wake-lock pair", detail: "Second pair, ideally same time of day. Still a scenario result, not daily-use proof." },
+      { why: "1 h, still pending", title: "Manual-End suppression/re-arm + boot/update watcher re-test", detail: "Doable in about 1 h during a charge cycle, but not done; phone PIN lock limits reboot testing." },
+      { why: "2–7 days external", title: "Live payment + real refund.processed lock", detail: "Needs final price/promo, live Paystack account/key and an observed real refund event. Payments are closed now." },
+      { why: "2–10 days external", title: "AdMob production serving + account verification", detail: "Owner unit did not fill within 7 s on 31 Dec; Google verification and policy compliance sit outside our clock." },
+      { why: "1–2 weeks", title: "Multi-brand testing on 2 more brands", detail: "No second/third phones yet; needs devices or a cloud real-device farm." },
+      { why: "Weeks", title: "Beta with 20–50 users + Play review / full launch", detail: "Needs signed AAB, listing/declarations, testers and external review; a new personal Play account may need 12 testers × 14 days closed testing (confirm)." },
+      { why: "Not from one pair", title: "A daily battery-life claim or general 10-hour guarantee", detail: "Hold until A1–B2 + repeat pair + multi-brand evidence exist. One wake-lock pair is not enough." }
+    ],
+    verdict: "**Today's realistic outcome:** charging wait verified, deferred-start tooling finished, and A1 started if the phone reaches 100% and is unplugged. That is **Day 1 of 4** — real progress, but not proof and not launch."
+  },
+
+  evidence: {
+    claimNote: "No daily battery-life claim yet. The single v8.2 pair is a matched 10-hour screen-on wake-lock test — not daily use and not a 10-hour guarantee.",
+    pair: {
+      title: "v8.2 matched 10-hour pair",
+      sub: "Run A baseline: 27 Dec 2026, Power Mode off · Run B: 29–30 Dec 2026, v8.2 Power Mode on · Itel A673L / Android 15 · safe mode, strict off.",
+      chips: ["Screen-on wake-lock", "1 pair only"],
+      metrics: [
+        { name: "Mean current", a: 277.9, b: 160.7, unit: "mA", delta: 42.2 },
+        { name: "Charge counter", a: 281.0, b: 155.0, unit: "mA", delta: 44.8 },
+        { name: "Regression slope", a: 288.7, b: 167.2, unit: "mA", delta: 42.1 }
+      ],
+      endpoints: { aStart: 100, aEnd: 44, bStart: 100, bEnd: 69 },
+      projections: [
+        { label: "Mean current", before: 17.99, after: 31.11, gain: 13.12 },
+        { label: "Charge counter", before: 17.80, after: 32.26, gain: 14.47 },
+        { label: "Regression", before: 17.32, after: 29.91, gain: 12.59 }
+      ],
+      projectionRange: "+12.6–14.5 h",
+      runNotes: "Run A: 3,597 rows · 600.07 min · 100→44% · 220 manual brightness. Run B: 3,596 rows · 600.05 min · 100→69% · brightness 15 (1,312 rows) / 30 (2,284 rows). Every B row active=true, charging=false, interactive=true.",
+      raw: "Raw logs: measurements/2026-12-27/ (Run A baseline) and measurements/2026-12-29/ (Run B + README)."
+    },
+    limits: [
+      { title: "One pair only.", text: "Not repeated yet. It is v8.2; later builds have no new matched pair." },
+      { title: "Time of day close, not identical.", text: "Run A 20:35–06:35 WAT; Run B 19:06–05:06 WAT." },
+      { title: "Screen-on wake-lock scenario.", text: "220 manual-brightness baseline — not normal daily use." },
+      { title: "Battery mock froze voltage and temperature.", text: "4,391,000 µV / 354 raw for the entire run." },
+      { title: "Trimming not isolated.", text: "recent_count=0; the saving comes from display/policy changes, not app trimming." },
+      { title: "PIN-locked start via standaloneTest receiver.", text: "Host Wi-Fi adb dropped 04:51–06:23; session ended at 67% after the CSV finished (69→67 outside CSV)." },
+      { title: "Scope of the claim.", text: "Supports >10 extra projected hours in this one scenario only — not a general guarantee for real use or other phones." }
+    ],
+    proofText: "Four valid daily days needed: 2 baseline (A) and 2 Power Mode (B), normal use, no mid-day charging. The short tooling-only dry run (A9/B9 at 18%) was not evidence; it found and fixed a ms-timestamp bug in the report.",
+    exact30: "Charging wait verified on v8.4 at 90% plugged (31 Dec). Positive exact-30 auto-start will be proven by B1 (`start_level=30`); manual-End suppression/re-arm is still pending.",
+    canSay: "With v8.2, in one matched 10-hour screen-on wake-lock test on one Itel A673L / Android 15, Power Mode cut mean current by 42.2%, charge-counter drain by 44.8% and regression slope by 42.1%. Battery left at 10 h: 69% vs 44%.",
+    cannotSay: "That daily use saves X hours. That any phone or user gets +12–14 h. That Power Mode guarantees 10 extra hours. A daily battery-life claim needs 2 valid days per arm; a general claim needs repeats and other brands."
+  },
+
+  risks: [
+    {
+      severity: "high", tag: "Critical path", title: "Daily-use A/B has zero slack",
+      text: "Four valid days minimum, one 24 h run per day. A missed start, mid-day charge or B day that auto-starts at the wrong level is discarded and repeated — each repeat moves launch a day.",
+      next: "Start A1 today. Check B1's first auto-start row for start_level=30. Validate every CSV the same day."
+    },
+    {
+      severity: "high", tag: "Operations", title: "Battery, USB tether and PIN lock",
+      text: "Phone is the laptop's Wi-Fi hotspot, so wireless adb is unavailable. Unplugging USB cuts adb, and the battery is at 89–90% on slow USB charge. A1 needs 100% unplugged; PIN lock limits reboot tests.",
+      next: "Wall-charge to 100%. Finish USB-only deferred start + 24 h auto-stop tooling. Do the manual-End/re-arm check during a charge cycle."
+    },
+    {
+      severity: "high", tag: "Payments", title: "Payments deliberately closed",
+      text: "`PAYMENTS_OPEN=false`; paywall says “Payments are not open yet”. Backend is live only in Paystack TEST mode with placeholder ₦500. No live key, no final price/promo, real refund.processed not observed.",
+      next: "Kevin decides price + first-month promo; open Paystack live account/KYC; run a live low-value payment + real refund test (2–7 days)."
+    },
+    {
+      severity: "high", tag: "Ads", title: "AdMob production serving unverified",
+      text: "Release owner unit did not fill in 7 s on 31 Dec. Account/app verification, production fill and policy compliance remain open; only Google's test unit showed a Test Ad on standaloneTest.",
+      next: "Start AdMob account/app verification in parallel today; re-test release fill; align privacy copy once Kevin approves."
+    },
+    {
+      severity: "high", tag: "Claims", title: "One pair is not daily-use proof",
+      text: "The v8.2 42% result is a single screen-on wake-lock pair on one phone with a frozen mock. Presenting it as daily battery life or a general 10-hour guarantee would overclaim.",
+      next: "Hold public claims until A1–B2 (2 valid days/arm) + repeat pair + tuning; publish method and limits every time."
+    },
+    {
+      severity: "medium", tag: "Hardware", title: "Multi-brand evidence missing",
+      text: "Only the Itel A673L / Transsion is tested. OEM battery managers on Xiaomi, Samsung, Oppo, Vivo, Huawei and others are unknown; the brand guide itself labels them “not yet verified”.",
+      next: "Source 2 more phones or a cloud real-device farm; test watcher kill/restart and reboot/update survival (1–2 weeks)."
+    },
+    {
+      severity: "medium", tag: "Store", title: "Play Console and policy gates",
+      text: "No Play listing, AAB or declarations yet. A new personal Play Console account may require 12 testers for 14 days continuous closed testing before production (confirm). Website privacy page still has pre-AdMob copy and must not be edited without owner approval.",
+      next: "Confirm the account rule now; prepare listing + accessibility declaration/demo; Kevin approves website privacy/support update."
+    },
+    {
+      severity: "medium", tag: "Release", title: "Release signing still placeholder",
+      text: "Release APK is debug-signed with placeholder application id `com.optimizer`. A real upload keystore, final id and signed AAB are prerequisites for Play and for trusted direct-APK distribution.",
+      next: "Kevin picks the final application id; create upload keystore with safe custody; build signed AAB (0.5–1 day)."
+    },
+    {
+      severity: "low", tag: "Housekeeping", title: "Exposed test credentials",
+      text: "The Paystack test key and Supabase PAT were pasted in chat earlier. They are test-scope, but should be rotated before live payment work and not left as a loose end.",
+      next: "Rotate both after today's tooling work; update mode-600 env files; never commit secrets."
+    }
+  ],
+
+  updateGuide: [
+    { key: "meta.updated · meta.completion", text: "Header timestamp, hero date and the rough overall percentage (~65). The 20-dot matrix recalculates." },
+    { key: "daily.days[].status · .result", text: "Use ready, waiting, running, valid or invalid. The valid-day count, capsules, headline and evidence banner recompute." },
+    { key: "stages[].percent · .status", text: "Update progress and chips (done, progress, pending, blocked, external). Change .headline, .done, .left and .exit for detail." },
+    { key: "tasks[].status · .estimate", text: "Filter buttons and table render from this list; use ready, progress, waiting, blocked or external and keep owners as Dev/Kevin/External." },
+    { key: "scenarios · timeline · evidence", text: "Update dates and facts as A1–B2 run. Timeline lanes use window 0–3; evidence numbers drive the bars." },
+    { key: "risks · today · phone", text: "Keep severities high/medium/low; update today's can/cannot lists and live phone status. Reload the file — no build step." }
+  ],
+
+  hardRules: [
+    "Never present short/tooling logs or the single wake-lock pair as daily-use proof or a general 10-hour guarantee.",
+    "B days must auto-start at exactly 30% (`start_level=30`) or be repeated.",
+    "Payments stay closed (`PAYMENTS_OPEN=false`) until price, promo, live key and signing are ready.",
+    "Website stays untouched at deploy `6b2f03bffc97421ab70bb656` without Kevin's approval.",
+    "Phone battery, charger, PIN lock and USB-only adb slow the tests; mock levels cannot advance the watcher.",
+    "Rotate the exposed Paystack test key + Supabase PAT as housekeeping; never commit secrets."
+  ]
+};
+
+/* ---------- helpers ---------- */
+const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ESC[c]);
+const rich = v => esc(v).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+const $ = id => document.getElementById(id);
+const validCount = () => DATA.daily.days.filter(d => d.status === "valid").length;
+const pct = n => Math.round(n) + "%";
+const STAGE_CHIP = { done: "chip-done", progress: "chip-progress", pending: "chip-waiting", blocked: "chip-blocked", external: "chip-external" };
+const TASK_CHIP = { ready: "chip-ready", progress: "chip-progress", waiting: "chip-waiting", blocked: "chip-blocked", external: "chip-external" };
+const DAY_CHIP = { ready: "chip-ready", waiting: "chip-waiting", running: "chip-progress", valid: "chip-done", invalid: "chip-invalid" };
+const DAY_SHORT = { ready: "ready", waiting: "waiting", running: "running", valid: "valid", invalid: "invalid" };
+const OWNER_CLASS = { Dev: "owner-dev", Kevin: "owner-kevin", External: "owner-external" };
+
+function renderMeta() {
+  const m = DATA.meta;
+  $("brandVersion").textContent = `${m.version} (code ${m.code})`;
+  $("topDate").textContent = m.updated;
+  $("heroUpdated").textContent = `Data: ${m.updated}`;
+  $("heroCompletionInline").textContent = `~${m.completion}%`;
+  $("completionPct").textContent = `~${m.completion}%`;
+  $("heroLead").textContent = m.lead;
+  $("heroHeadline").textContent = m.headline;
+  document.title = `${m.project} / ${m.mode} — Roadmap Dashboard · ${m.version}`;
+  const lit = Math.max(0, Math.min(20, Math.round(m.completion / 5)));
+  $("completionDots").innerHTML = Array.from({ length: 20 }, (_, i) => `<span class="dot${i < lit ? " on" : ""}"></span>`).join("");
+  $("completionDots").setAttribute("aria-label", `Rough completion estimate: ${m.completion} percent`);
+  const v = validCount();
+  $("heroMetrics").innerHTML = `
+    <div class="estimate-metric"><b>${v} / ${DATA.daily.days.length}</b><span>valid daily-use days</span></div>
+    <div class="estimate-metric"><b>${m.matchedPairs}</b><span>matched 10 h pair · wake-lock only</span></div>
+    <div class="estimate-metric"><b>${m.brandsTested} / ${m.brandsRequired}</b><span>phone brands tested</span></div>`;
+  $("heroMeta").innerHTML = `
+    <span class="meta-chip">CI green <b>#${esc(m.ci.run)}</b></span>
+    <span class="meta-chip">commit <b>${esc(m.ci.commit)}</b></span>
+    <span class="meta-chip">snapshot <b>${esc(m.snapshot)}</b></span>
+    <span class="meta-chip">phone <b>${esc(m.phone)}</b></span>
+    <span class="meta-chip">${esc(m.ci.checks)}</span>`;
+  $("statusRibbon").innerHTML = `
+    <div class="ribbon-cell tone-orange"><span class="micro">On the clock</span><span class="ribbon-value">Daily-use A/B · A1 → B2</span><span class="ribbon-note">4 valid days · 1 run per day</span></div>
+    <div class="ribbon-cell ${v === DATA.daily.days.length ? "tone-lime" : "tone-orange"}"><span class="micro">Daily-use evidence</span><span class="ribbon-value">${v} / ${DATA.daily.days.length} valid days</span><span class="ribbon-note">${v === 0 ? "No daily battery-life claim yet" : "Daily-use evidence collected"}</span></div>
+    <div class="ribbon-cell tone-lime"><span class="micro">Test phone now</span><span class="ribbon-value">${esc(DATA.phone.batteryLabel)} · USB charging</span><span class="ribbon-note">${esc(DATA.phone.model)} / ${esc(DATA.phone.os)} · standaloneTest</span></div>
+    <div class="ribbon-cell tone-lime"><span class="micro">Build</span><span class="ribbon-value">${esc(m.version)} green · ${esc(m.ci.run)}</span><span class="ribbon-note">${esc(m.ci.commit)} · ${esc(m.snapshot)}</span></div>`;
+}
+
+/* ---------- 01 time ---------- */
+function renderTime() {
+  $("timeLead").textContent = DATA.timeLead;
+  $("scenarioGrid").innerHTML = DATA.scenarios.map(s => `
+    <article class="scenario scenario--${esc(s.key)}">
+      <div class="scenario-head"><span class="scenario-name">${esc(s.name)}</span>${s.badge ? `<span class="scenario-badge">${esc(s.badge)}</span>` : ""}</div>
+      <div class="scenario-duration">${esc(s.value)}${s.unit ? `<small>${esc(s.unit)}</small>` : ""}</div>
+      <div class="scenario-date">${esc(s.date)}</div>
+      <ul class="scenario-points">${s.points.map(p => `<li>${rich(p)}</li>`).join("")}</ul>
+      <div class="scenario-foot">${rich(s.foot)}</div>
+    </article>`).join("");
+  $("answerNote").innerHTML = `<p>${rich(DATA.answerNote)}</p>`;
+
+  const t = DATA.timeline;
+  $("timelineSub").textContent = t.sub;
+  $("timelineBadges").innerHTML = t.badges.map((b, i) => `<span class="chip ${i === 1 ? "chip-lime" : "chip-amber"}">${esc(b)}</span>`).join("");
+  const axis = t.windows.map(w => `<div class="gantt-axis-cell"><b>${esc(w.from)}</b><span>→ ${esc(w.to)}</span></div>`).join("");
+  const slots = [0, 1, 2, 3].map(i => `<span class="gantt-slot" style="grid-column:${i + 1}" aria-hidden="true"></span>`).join("");
+  const lanes = t.lanes.map(l => `
+    <div class="gantt-row">
+      <div class="gantt-lane-label"><span class="gantt-lane-id">${esc(l.id)}</span><span class="gantt-lane-name">${esc(l.name)}</span></div>
+      <div class="gantt-track">
+        ${slots}
+        <div class="gantt-bar gantt-bar--${esc(l.arm)}${l.state === "ready" ? " is-ready" : ""}" style="grid-column:${l.window + 1} / span 1" title="${esc(l.id)}: ${esc(l.dates)} — ${esc(l.name)}">
+          <span class="gb-id">${esc(l.id)}</span><span class="gb-dates">${esc(l.dates)}</span>${l.state === "ready" ? `<span class="gb-state">TODAY</span>` : ""}
+        </div>
+      </div>
+    </div>`).join("");
+  $("gantt").innerHTML = `
+    <div class="gantt-head"><div></div><div class="gantt-axis">${axis}</div></div>
+    ${lanes}
+    <div class="gantt-report-row">
+      <div class="gantt-lane-label"><span class="gantt-lane-id">${esc(t.reportDate)}</span><span class="gantt-lane-name">Report</span></div>
+      <div class="milestone-track"><span class="milestone-pill">${esc(t.report)} <span aria-hidden="true">→</span></span></div>
+    </div>`;
+  $("ganttLegend").innerHTML = `
+    <span class="legend-item"><span class="swatch swatch-a"></span>Arm A · Power Mode off</span>
+    <span class="legend-item"><span class="swatch swatch-b"></span>Arm B · Power Mode on</span>
+    <span class="legend-item"><span class="swatch swatch-ready"></span>Starts today (A1)</span>
+    <span class="legend-item"><span class="swatch swatch-gap"></span>Recharge between runs</span>
+    <span class="legend-item"><span class="swatch swatch-report"></span>Report &amp; tuning (5 Jan)</span>`;
+  $("timelineFoot").innerHTML = rich(t.foot);
+}
+
+/* ---------- 02 daily A/B ---------- */
+function renderDaily() {
+  const d = DATA.daily;
+  const v = validCount();
+  const total = d.days.length;
+  $("dailyHeadline").textContent = v === 0
+    ? `0 of ${total} valid days. The clock starts with A1.`
+    : `${v} of ${total} valid days collected.${v < total ? " Keep going." : " Proof set complete — report and tune."}`;
+  $("dailyProgress").innerHTML = `
+    <div class="progress-head">
+      <div><div class="micro">Valid daily-use days</div><div class="progress-big${v > 0 ? " has-valid" : ""}">${v}<span> / ${total}</span></div></div>
+      <span class="chip ${v >= total ? "chip-done" : "chip-waiting"}">Min ${d.requiredPerArm} per arm</span>
+    </div>
+    <div class="proof-capsules">
+      ${d.days.map(x => `<div class="proof-item"><div class="capsule-track capsule-${esc(x.arm.toLowerCase())}${x.status === "valid" ? " is-valid" : ""}" title="${esc(x.id)}: ${esc(x.status)}"><span></span></div><div class="proof-label"><b>${esc(x.id)}</b><span>${esc(DAY_SHORT[x.status] || x.status)}</span></div></div>`).join("")}
+    </div>
+    <p class="progress-note">${rich(d.progressNote)}</p>`;
+  $("protocolList").innerHTML = d.rules.map(r => `<li><span>${rich(r)}</span></li>`).join("");
+
+  const p = DATA.phone;
+  $("phonePanel").innerHTML = `
+    <div class="phone-id">
+      <div class="micro">Test phone · live status</div>
+      <div class="phone-model">${esc(p.model)} <span>${esc(p.os)}</span></div>
+      <div class="phone-build">${esc(p.build)}</div>
+    </div>
+    <div class="phone-battery">
+      <div class="batt-head"><span class="batt-value">${esc(p.batteryLabel)}</span><span class="chip chip-progress"><i class="c-dot"></i>${esc(p.batteryState)}</span></div>
+      <div class="batt-track" role="img" aria-label="Battery ${esc(p.batteryLabel)}, charging over USB"><span style="width:${Math.max(0, Math.min(100, Number(p.batteryPct) || 0))}%"></span></div>
+      <div class="batt-note">${rich(p.wallNote)}</div>
+    </div>
+    <div class="phone-facts">
+      <div class="fact fact-lime"><span class="fact-mark" aria-hidden="true">✓</span><span>${rich(p.chargingWait)}</span></div>
+      <div class="fact fact-orange"><span class="fact-mark" aria-hidden="true">!</span><span>${rich(p.adb)}</span></div>
+    </div>`;
+  $("toolingBanner").innerHTML = `<span class="callout-tag">${esc(d.tooling.tag)}</span><p>${rich(d.tooling.text)}</p>`;
+
+  $("dayCards").innerHTML = d.days.map(x => `
+    <article class="day-card day--${esc(x.arm)} day--${esc(x.status)}" aria-labelledby="day-${esc(x.id)}-title">
+      <div class="day-head">
+        <div class="day-id" id="day-${esc(x.id)}-title">${esc(x.id)}</div>
+        <span class="chip ${DAY_CHIP[x.status] || "chip-waiting"}"><i class="c-dot"></i>${esc(x.statusLabel || x.status)}</span>
+      </div>
+      <div class="day-arm"><span class="arm-pill arm-${esc(x.arm)}">${esc(x.arm)}</span><span>${esc(x.armName)}</span></div>
+      <div class="day-window">
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.8v2.6M10.5 1.8v2.6"/></svg>
+        <span>${esc(x.window)}</span>
+      </div>
+      <dl class="day-facts">
+        <div><dt>Start rule</dt><dd>${rich(x.startRule)}</dd></div>
+        <div><dt>Valid when</dt><dd>${rich(x.validRule)}</dd></div>
+      </dl>
+      <p class="day-note">${rich(x.note)}</p>
+      <div class="day-result"><div class="day-result-inner"><span class="micro">Result</span><span class="day-result-text">${rich(x.result || "Awaiting run.")}</span></div></div>
+    </article>`).join("");
+  $("dailyFootnote").innerHTML = `<p>${rich(d.footnote)}</p>`;
+}
+
+/* ---------- 03 roadmap ---------- */
+function renderStages() {
+  $("roadmapNote").textContent = `Rough completion estimates, not a release promise. Overall ~${DATA.meta.completion}% is a judgement across all eight stages; external work runs in parallel.`;
+  $("stageRail").innerHTML = DATA.stages.map(s => `
+    <a class="rail-item st-${esc(s.status)}" href="#stage-${s.n}" title="Jump to Stage ${s.n}: ${esc(s.title)}">
+      <span class="rail-top"><span class="rail-n">S${s.n}</span><span class="rail-pct">${pct(s.percent)}</span></span>
+      <span class="rail-name">${esc(s.short || s.title)}</span>
+      <span class="rail-bar" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, s.percent))}%"></span></span>
+    </a>`).join("");
+  $("stageList").innerHTML = DATA.stages.map(s => {
+    const done = (s.done || []).length
+      ? `<ul class="stage-list-ul done-list">${s.done.map(x => `<li>${rich(x)}</li>`).join("")}</ul>`
+      : `<p class="stage-empty">Nothing completed yet.</p>`;
+    const left = (s.left || []).length
+      ? `<ul class="stage-list-ul open-list">${s.left.map(x => `<li>${rich(x)}</li>`).join("")}</ul>`
+      : `<p class="stage-empty">No open items.</p>`;
+    return `
+    <details class="stage-card st-${esc(s.status)}" id="stage-${s.n}"${s.open ? " open" : ""}>
+      <summary>
+        <span class="stage-num" aria-hidden="true">${String(s.n).padStart(2, "0")}</span>
+        <span class="stage-main">
+          <span class="stage-title-row"><h3>Stage ${s.n} — ${esc(s.title)}</h3><span class="chip ${STAGE_CHIP[s.status] || "chip-waiting"}"><i class="c-dot"></i>${esc(s.statusLabel || s.status)}</span></span>
+          <span class="stage-focus" style="display:block">${rich(s.focus)}</span>
+          <span class="stage-headline" style="display:block">${rich(s.headline)}</span>
+        </span>
+        <span class="stage-meter"><span class="stage-pct">${s.percent}<span>%</span></span><span class="bar" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, s.percent))}%"></span></span></span>
+        <span class="chev" aria-hidden="true"></span>
+      </summary>
+      <div class="stage-body">
+        <div class="stage-cols">
+          <div><h4 class="stage-col-title"><span class="mark" aria-hidden="true"></span>Done / in place</h4>${done}</div>
+          <div><h4 class="stage-col-title open"><span class="mark" aria-hidden="true"></span>Still open / exit criteria</h4>${left}</div>
+        </div>
+        <div class="stage-exit"><span class="exit-tag">Exit</span><p>${rich(s.exit)}</p></div>
+      </div>
+    </details>`;
+  }).join("");
+  $("stageRail").querySelectorAll("a.rail-item").forEach(a => {
+    a.addEventListener("click", () => {
+      const target = document.querySelector(a.getAttribute("href"));
+      if (target && target.tagName === "DETAILS") target.open = true;
+    });
+  });
+}
+
+/* ---------- 04 tasks ---------- */
+const taskFilter = { owner: "all", status: "all" };
+const OWNER_OPTIONS = [{ v: "all", l: "All" }, { v: "Dev", l: "Dev" }, { v: "Kevin", l: "Kevin" }, { v: "External", l: "External" }];
+const STATUS_OPTIONS = [{ v: "all", l: "All statuses" }, { v: "ready", l: "Ready now" }, { v: "progress", l: "In progress" }, { v: "waiting", l: "Waiting" }, { v: "blocked", l: "Blocked" }, { v: "external", l: "External" }];
+
+function renderTaskFilters() {
+  const btn = (group, o) => `<button class="filter-btn${taskFilter[group] === o.v ? " is-active" : ""}" type="button" data-group="${group}" data-value="${esc(o.v)}" aria-pressed="${taskFilter[group] === o.v ? "true" : "false"}">${esc(o.l)}</button>`;
+  $("taskFilters").innerHTML = `
+    <div class="filter-group" role="group" aria-label="Filter tasks by owner"><span class="filter-label">Owner</span>${OWNER_OPTIONS.map(o => btn("owner", o)).join("")}</div>
+    <div class="filter-group" role="group" aria-label="Filter tasks by status"><span class="filter-label">Status</span>${STATUS_OPTIONS.map(o => btn("status", o)).join("")}</div>
+    <div class="filter-count" aria-live="polite"><span id="taskCount">${DATA.tasks.length}</span> of ${DATA.tasks.length} items</div>`;
+  $("taskFilters").querySelectorAll(".filter-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      const group = b.dataset.group;
+      taskFilter[group] = b.dataset.value;
+      $("taskFilters").querySelectorAll(`.filter-btn[data-group="${group}"]`).forEach(x => {
+        const on = x === b;
+        x.classList.toggle("is-active", on);
+        x.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      applyTaskFilters();
+    });
+  });
+}
+
+function applyTaskFilters() {
+  const rows = Array.from(document.querySelectorAll("#tasksTable tr.task-row"));
+  let shown = 0;
+  rows.forEach(tr => {
+    const owners = (tr.dataset.owners || "").split(",");
+    const okOwner = taskFilter.owner === "all" || owners.includes(taskFilter.owner);
+    const okStatus = taskFilter.status === "all" || tr.dataset.status === taskFilter.status;
+    const show = okOwner && okStatus;
+    tr.hidden = !show;
+    if (show) shown++;
+  });
+  document.querySelectorAll("#tasksTable tbody").forEach(tb => {
+    const any = Array.from(tb.querySelectorAll("tr.task-row")).some(tr => !tr.hidden);
+    const gr = tb.querySelector("tr.group-row");
+    if (gr) gr.hidden = !any;
+    tb.hidden = !any;
+  });
+  $("taskCount").textContent = shown;
+  $("taskEmpty").hidden = shown !== 0;
+  $("taskFoot").innerHTML = `Showing <strong>${shown}</strong> of ${rows.length} items. Estimates are elapsed calendar days from 31 Dec 2026, assuming A1 starts today. <strong>External</strong> = Google, Paystack, devices or testers. Only the daily-use A/B sits on the launch clock.`;
+}
+
+function renderTasks() {
+  const areas = DATA.taskAreas.map(area => {
+    const rows = DATA.tasks.filter(t => t.area === area.id);
+    if (!rows.length) return "";
+    return `<tbody data-area="${esc(area.id)}">
+      <tr class="group-row"><th colspan="5" scope="colgroup"><span class="group-title">${esc(area.title)}</span><span class="group-note">${esc(area.note)}</span></th></tr>
+      ${rows.map(t => `
+      <tr class="task-row" data-owners="${esc(t.owners.join(","))}" data-status="${esc(t.status)}">
+        <th scope="row" class="cell-task" data-label="Task"><div class="cell-body">${t.critical ? `<span class="critical-tag">On the clock</span>` : ""}<strong>${rich(t.task)}</strong><span class="task-detail">${rich(t.detail)}</span></div></th>
+        <td data-label="Owner"><div class="cell-body owner-list">${t.owners.map(o => `<span class="owner-chip ${OWNER_CLASS[o] || ""}">${esc(o)}</span>`).join("")}</div></td>
+        <td data-label="Estimate" class="est-cell"><div class="cell-body">${rich(t.estimate)}</div></td>
+        <td data-label="Dependency / blocker"><div class="cell-body">${rich(t.dependency)}</div></td>
+        <td data-label="Status" class="status-cell"><div class="cell-body"><span class="chip ${TASK_CHIP[t.status] || "chip-waiting"}"><i class="c-dot"></i>${esc(t.statusLabel || t.status)}</span></div></td>
+      </tr>`).join("")}
+    </tbody>`;
+  }).join("");
+  $("tasksTable").innerHTML = `<thead><tr><th scope="col">Task</th><th scope="col">Owner</th><th scope="col">Estimate</th><th scope="col">Dependency / blocker</th><th scope="col">Status</th></tr></thead>${areas}`;
+  renderTaskFilters();
+  applyTaskFilters();
+}
+
+/* ---------- 05 today ---------- */
+function renderToday() {
+  const t = DATA.today;
+  $("todayLead").textContent = t.lead;
+  $("todayCanSub").textContent = t.canSub;
+  $("todayCannotSub").textContent = t.cannotSub;
+  const canMap = { done: ["is-done", "✓"], progress: ["is-progress", "…"], possible: ["is-possible", "→"] };
+  $("todayCan").innerHTML = t.can.map(x => {
+    const [cls, mark] = canMap[x.state] || canMap.possible;
+    return `<li class="today-item ${cls}"><span class="today-mark" aria-hidden="true">${mark}</span><div class="today-copy"><div class="today-title-row"><strong>${rich(x.title)}</strong><span class="mini-tag">${esc(x.stateLabel)}</span></div><p>${rich(x.detail)}</p></div></li>`;
+  }).join("");
+  $("todayCannot").innerHTML = t.cannot.map(x => `
+    <li class="today-item is-impossible"><span class="today-mark" aria-hidden="true">×</span><div class="today-copy"><div class="today-title-row"><strong>${rich(x.title)}</strong><span class="mini-tag">${esc(x.why)}</span></div><p>${rich(x.detail)}</p></div></li>`).join("");
+  $("todayVerdict").innerHTML = `<span class="verdict-tag">Today's realistic win</span><p>${rich(t.verdict)}</p>`;
+}
+
+/* ---------- 06 evidence ---------- */
+function renderEvidence() {
+  const e = DATA.evidence, p = e.pair, v = validCount(), total = DATA.daily.days.length;
+  const claimTitle = v === 0
+    ? `${v} valid daily-use days — <span class="claim-warn">no daily battery-life claim yet.</span>`
+    : `${v} of ${total} valid daily-use days — <span class="claim-warn">${v >= total ? "proof set complete; report due." : "no daily battery-life claim yet."}</span>`;
+  const endpoints = p.endpoints;
+  const gainPts = endpoints.bEnd - endpoints.aEnd;
+  const metricHtml = p.metrics.map(m => {
+    const bWidth = Math.max(2, Math.min(100, (m.b / m.a) * 100));
+    return `
+      <div class="metric">
+        <div class="metric-head"><span class="metric-name">${esc(m.name)}</span><span class="metric-delta">−${m.delta}% lower</span></div>
+        <div class="bar-line" aria-label="${esc(m.name)}: Run A ${m.a} ${esc(m.unit)}, Run B ${m.b} ${esc(m.unit)}"><span class="run-tag run-a">A</span><div class="bar-track"><span class="bar-fill fill-a" style="width:100%"></span></div><span class="bar-value">${m.a.toFixed(1)} ${esc(m.unit)}</span></div>
+        <div class="bar-line"><span class="run-tag run-b">B</span><div class="bar-track"><span class="bar-fill fill-b" style="width:${bWidth.toFixed(1)}%"></span></div><span class="bar-value">${m.b.toFixed(1)} ${esc(m.unit)}</span></div>
+      </div>`;
+  }).join("");
+  const projHtml = p.projections.map(x => `
+    <div class="proj-item"><span class="micro">${esc(x.label)}</span><span class="proj-run">${x.before.toFixed(2)} → ${x.after.toFixed(2)} h</span><span class="proj-gain">+${x.gain.toFixed(2)} h</span></div>`).join("");
+  $("evidenceWrap").innerHTML = `
+    <div class="claim-banner">
+      <div class="claim-dots" aria-hidden="true">${DATA.daily.days.map(d => `<span class="claim-dot${d.status === "valid" ? " on is-" + esc(d.arm) : ""}"></span>`).join("")}</div>
+      <div class="claim-copy">
+        <div class="claim-title">${claimTitle}</div>
+        <p class="claim-note">${rich(e.claimNote)}</p>
+      </div>
+    </div>
+    <div class="evidence-grid">
+      <div class="panel pair-card">
+        <div class="pair-head">
+          <h3 class="pair-title">${esc(p.title)}</h3>
+          <div class="pair-chips">${p.chips.map((c, i) => `<span class="chip ${i === 0 ? "chip-progress" : "chip-waiting"}">${esc(c)}</span>`).join("")}</div>
+        </div>
+        <p class="pair-sub">${rich(p.sub)}</p>
+        <div class="run-key"><span><b>A</b> = Power Mode off (27 Dec baseline)</span><span><b>B</b> = v8.2 Power Mode on (29–30 Dec)</span></div>
+        ${metricHtml}
+        <div class="endpoints">
+          <div class="endpoint">
+            <div class="ep-head"><span class="run-tag run-a">A</span><span>Battery left at 10 h</span><strong>${endpoints.aStart} → ${endpoints.aEnd}%</strong></div>
+            <div class="ep-track ep-a" role="img" aria-label="Run A battery 100 to ${endpoints.aEnd} percent"><span style="width:${endpoints.aEnd}%"></span></div>
+          </div>
+          <div class="endpoint">
+            <div class="ep-head"><span class="run-tag run-b">B</span><span>Battery left at 10 h</span><strong>${endpoints.bStart} → ${endpoints.bEnd}%</strong></div>
+            <div class="ep-track ep-b" role="img" aria-label="Run B battery 100 to ${endpoints.bEnd} percent"><span style="width:${endpoints.bEnd}%"></span></div>
+          </div>
+          <div class="ep-gain"><b>+${gainPts} pts</b><span>battery left at 10 h</span></div>
+        </div>
+        <div class="projection">
+          <div class="proj-head">
+            <div><div class="micro">Projected runtime · same scenario only</div><div class="proj-big">${esc(p.projectionRange)}</div></div>
+            <span class="chip chip-progress">Projection, not a promise</span>
+          </div>
+          <div class="proj-grid">${projHtml}</div>
+        </div>
+        <p class="pair-notes"><b>Run detail:</b> ${rich(p.runNotes)}<br><b>Source:</b> ${rich(p.raw)}</p>
+      </div>
+      <div class="evidence-side">
+        <div class="panel limits-card">
+          <div class="limits-head"><h3>Limits on this result</h3><span class="chip chip-progress">Read before quoting</span></div>
+          <ul class="limits-list">${e.limits.map(l => `<li><b>${rich(l.title)}</b> ${rich(l.text)}</li>`).join("")}</ul>
+        </div>
+        <div class="panel proof-card">
+          <div class="proof-head"><h3>Daily-use proof</h3><div class="proof-score">${v} / ${total} <small>valid days</small></div></div>
+          <div class="proof-dots">${DATA.daily.days.map(d => `<div class="proof-dot-item ${d.status === "valid" ? "is-valid " : ""}is-${esc(d.arm)}"><div class="proof-pill" aria-hidden="true"></div><span>${esc(d.id)}</span></div>`).join("")}</div>
+          <p class="proof-text">${rich(e.proofText)}</p>
+          <div class="proof-exact">${rich(e.exact30)}</div>
+        </div>
+      </div>
+    </div>
+    <div class="panel claims-boundary">
+      <div class="say say-can"><span class="micro">What we can say today</span><p>${rich(e.canSay)}</p></div>
+      <div class="say say-cannot"><span class="micro">What we cannot say yet</span><p>${rich(e.cannotSay)}</p></div>
+    </div>`;
+}
+
+/* ---------- 07 risks ---------- */
+function renderRisks() {
+  const sevChip = { high: "chip-high", medium: "chip-medium", low: "chip-waiting" };
+  const counts = { high: 0, medium: 0, low: 0 };
+  DATA.risks.forEach(r => { counts[r.severity] = (counts[r.severity] || 0) + 1; });
+  $("riskSummary").innerHTML = `
+    <span class="chip chip-high"><i class="c-dot"></i>${counts.high} high</span>
+    <span class="chip chip-medium"><i class="c-dot"></i>${counts.medium} medium</span>
+    <span class="chip chip-waiting"><i class="c-dot"></i>${counts.low} low</span>
+    <span class="toolbar-note">Severity = chance of moving the launch date, not code difficulty.</span>`;
+  $("riskGrid").innerHTML = DATA.risks.map(r => `
+    <article class="risk-card risk-${esc(r.severity)}">
+      <div class="risk-top"><span class="chip ${sevChip[r.severity] || "chip-waiting"}"><i class="c-dot"></i>${esc(r.severity)}</span><span class="risk-tag">${esc(r.tag)}</span></div>
+      <h3>${esc(r.title)}</h3>
+      <p>${rich(r.text)}</p>
+      <div class="risk-next"><span class="micro">Next move</span>${rich(r.next)}</div>
+    </article>`).join("");
+}
+
+/* ---------- footer, events, init ---------- */
+function renderFooter() {
+  const m = DATA.meta;
+  $("updateGuide").innerHTML = DATA.updateGuide.map(g => `<div class="update-step"><b>${esc(g.key)}</b><span>${rich(g.text)}</span></div>`).join("");
+  $("buildFacts").innerHTML = [
+    `${esc(m.project)} / ${esc(m.mode)} · ${esc(m.version)} (code ${m.code})`,
+    `CI green #${esc(m.ci.run)} · commit ${esc(m.ci.commit)}`,
+    esc(m.ci.checks),
+    `Source snapshot ${esc(m.snapshot)}`,
+    `Test phone: ${esc(DATA.phone.model)} / ${esc(DATA.phone.os)} · ${esc(DATA.phone.batteryLabel)} USB charging`,
+    `Owner: ${esc(m.owner)} · data timestamp ${esc(m.updated)}`
+  ].map(x => `<li>${x}</li>`).join("");
+  $("hardRules").innerHTML = DATA.hardRules.map(r => `<li>${rich(r)}</li>`).join("");
+  $("pageFoot").innerHTML = `<span>Self-contained owner dashboard · no external fonts, scripts, images or CDN · works offline via file://</span><span>${esc(m.project)} / ${esc(m.mode)} · ${esc(m.updated)}</span>`;
+}
+
+function resetTaskFilters() {
+  taskFilter.owner = "all";
+  taskFilter.status = "all";
+  $("taskFilters").querySelectorAll(".filter-btn").forEach(x => {
+    const on = x.dataset.value === "all";
+    x.classList.toggle("is-active", on);
+    x.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  applyTaskFilters();
+}
+
+let printOpenState = null;
+window.addEventListener("beforeprint", () => {
+  printOpenState = Array.from(document.querySelectorAll("details.stage-card")).map(d => d.open);
+  document.querySelectorAll("details.stage-card").forEach(d => { d.open = true; });
+  resetTaskFilters();
+});
+window.addEventListener("afterprint", () => {
+  if (printOpenState) {
+    document.querySelectorAll("details.stage-card").forEach((d, i) => { d.open = !!printOpenState[i]; });
+    printOpenState = null;
+  }
+});
+
+function init() {
+  renderMeta();
+  renderTime();
+  renderDaily();
+  renderStages();
+  renderTasks();
+  renderToday();
+  renderEvidence();
+  renderRisks();
+  renderFooter();
+  $("printBtn").addEventListener("click", () => window.print());
+  $("expandStages").addEventListener("click", () => document.querySelectorAll("details.stage-card").forEach(d => { d.open = true; }));
+  $("collapseStages").addEventListener("click", () => document.querySelectorAll("details.stage-card").forEach(d => { d.open = false; }));
+}
+init();
+</script>
+</body>
+</html>
