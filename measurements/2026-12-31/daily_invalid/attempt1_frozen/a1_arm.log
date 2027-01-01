@@ -1,0 +1,9 @@
+armed watcher 2026-12-31T14:53:30+01:00
+unplugged 2026-12-31T14:57:23+01:00
+  status: 3
+  level: 100
+Started daily-use A1 (mode=off, level=100%, version=versionName=8.4, watcher=no, logger=yes, duration_min=1440)
+Mode result: daily_mode=off watcher_paused=true
+Latest row: 1798725455136,0,100,4995000,-641000,4316000,362,Discharging,0,false,32,0,15000,true,28,0,false,false,0,0,0
+Logging under /sdcard/Android/data/com.optimizer/files; leave the phone unplugged and use it normally.
+start_exit=0

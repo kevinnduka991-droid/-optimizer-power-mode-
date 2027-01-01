@@ -1,0 +1,7 @@
+unix_time,elapsed_s,cap,charge_counter,current_now,voltage,temp,status,plugged,charging,brightness,brightness_mode,timeout,interactive,screen_on_ms,unlocks,active,auto_started,start_level,elapsed_minutes,recent_count
+1798726787656,0,99,4950000,-546000,4286000,393,Discharging,0,false,32,0,15000,true,35,0,false,false,0,0,0
+1798726847714,60,99,4950000,-240000,4286000,393,Discharging,0,false,32,0,15000,true,60105,0,false,false,0,0,0
+1798726907792,120,99,4945000,-237000,4286000,393,Discharging,0,false,32,0,15000,true,120174,0,false,false,0,0,0
+1798726967813,180,99,4945000,-526000,4286000,393,Discharging,0,false,32,0,15000,true,180200,0,false,false,0,0,0
+1798727022147,234,99,4940000,-493000,4256000,400,Discharging,0,false,32,0,15000,false,234577,0,false,false,0,0,0
+1798727023860,236,99,4940000,-726000,4256000,400,Discharging,0,false,32,0,15000,false,236235,0,false,false,0,0,0

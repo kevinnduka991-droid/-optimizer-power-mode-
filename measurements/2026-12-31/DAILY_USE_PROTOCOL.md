@@ -21,9 +21,13 @@ repeated, never quietly dropped in favour of a better day.
 
 ## Build and logging
 
-- Use the **standaloneTest APK** built from the same v8.4 commit (code 16,
-  CI run recorded with the results). It is a non-distributed test build with
-  the licence bypass and Google test ad unit enabled.
+- Use the **standaloneTest APK** built from the v8.4 code (code 16). The
+  current test build is CI run **`52964500376`** (commit `1adafa56850e`,
+  SHA-256 `f9d83bd9e2e725aca75ccf7b1676a71ee8a10669ef4fdd8d5df8eb18ab4ed6d5`,
+  installed fresh on 1 Jan 2027 08:57 WAT). It is a non-distributed test
+  build with the licence bypass and Google test ad unit enabled, and adds
+  USB deferred start + `duration_min` auto-stop (see below). Keep the same
+  APK for all four days.
 - `DailyLoggerService` (standaloneTest only) writes
   `/sdcard/Android/data/com.optimizer/files/daily_<label>_sys.csv`:
   real battery level, charge counter, current, voltage, temperature, plugged /
@@ -54,8 +58,29 @@ repeated, never quietly dropped in favour of a better day.
   auto-time on, `stay_on_while_plugged_in=0`, animations normal, Wi-Fi/cellular
   as normal, strict app blocking **off** (safe mode), accessibility off,
   system Battery Saver off. No performance hacks or app freezing.
-- No battery mock. Start commands run `dumpsys battery reset` and refuse a
-  connected charger. The phone must be unplugged at 95–100% (aim for 100%).
+- **HiOS background setting (required on this phone and recommended to
+  users):** the Itel A673L shipping default, Battery Lab → Power Saving
+  Management for Apps → QuickRecharge → *Intelligent Management*, places the
+  app’s UID cgroup in Transsion’s Hiber freezer whenever QuickRecharge is not
+  in the foreground — even while `DailyLoggerService` is a running foreground
+  service (observed 31 Dec 2026: `/sys/fs/cgroup/uid_10382/cgroup.freeze=1`,
+  logger rows only while the app was briefly foregrounded). That would also
+  stop the 30% watcher from running while other apps are in use. For the
+  pair, set **Battery Lab → Power Saving Management for Apps → QuickRecharge
+  → No Restrictions** and **Phone Master → App Launch → QuickRecharge →
+  Allowed**, and keep both unchanged for all four days (A and B). This is the
+  normal OEM per-app battery exemption, not a wake lock, mock or forced
+  charging; verified on 31 Dec 2026 (cgroup stayed unfrozen and the logger
+  wrote its 60 s rows with the launcher in front).
+- No battery mock. `start` runs `dumpsys battery reset` and refuses a
+  connected charger **unless** `DAILY_USB_DEFERRED=1` is used on this
+  USB/hotspot phone: then the logger is armed while plugged (laptop USB or a
+  wall charger, with the phone hotspot on so TCP adb works) at 95–100% and
+  starts writing only after the charger is physically unplugged. The phone
+  must be unplugged at 95–100% at the real start (aim for 96–100%). **Do not
+  swap chargers after arming**: the logger treats any unplug as the start of
+  the day, and reconnecting a charger writes `charging=true` rows that
+  invalidate the day.
 - Each day starts at 100% unplugged at a similar clock time (aim for 08:00
   local, record actual time). Carry and use the phone normally: calls, messages,
   browsing, music/video, standby and overnight sleep. Do not use a synthetic
@@ -94,6 +119,50 @@ POST_NOTIFICATIONS on the standaloneTest build so the foreground notification
 is visible. `stop` stops the logger, ends an active session through the normal
 End path (restoring settings), then pulls and validates the files.
 
+### USB/hotspot phone (laptop hotspot + TCP adb) workflow
+
+The test Itel is normally the laptop's Wi-Fi hotspot, and USB or a wall
+charger can charge the phone. Builds from CI run `52964500376` (commit
+`1adafa56850e`, v8.4 code 16) add two standaloneTest-only options to
+`DailyLoggerService`:
+
+- `--ez deferred_start true` (script: `DAILY_USB_DEFERRED=1`): start the
+  logger while plugged (USB or wall charger) at **95–100%**. It shows a
+  foreground notification “Test day <label> • waiting for charger unplug”,
+  writes no CSV yet, and begins the day on the first unplugged reading after
+  confirming the charger is gone twice. The first CSV row is therefore
+  unplugged. After the command returns, **unplug the charger and wake the
+  phone screen once** (no wake lock: in deep sleep the deferred poll may not
+  run until the next wake), confirm the first CSV row exists, then use the
+  phone normally. Do not reconnect any charger until the run is over — it
+  both charges the phone and invalidates the CSV (`attempt4_charged` below).
+- `--ei duration_min 1440` (script default `DAILY_DURATION_MIN=1440`): the
+  logger checks elapsed time on its 60 s handler tick and stops itself after
+  24 h, samples one last row and writes `daily_<label>_stop.txt`. Because
+  there is no wake lock, the tick (and therefore the auto-stop) runs at the
+  next wake after 24 h; the host watcher (`~/.config/quickrecharge/daily_watch.sh`)
+  still monitors over TCP adb and stops/pulls/validates at **24 h + 5 min**
+  or **≤10% real battery**, without plugging anything in. Do not plug USB in
+  to force a stop. For arm B the Power Mode session may still be active after
+  the logger stops; once the day is stopped/pulled, a charger may be
+  connected for recovery and `stop <label>` ends the session normally,
+  restoring settings.
+- Command (phone plugged in and ≥95%):
+  `DAILY_USB_DEFERRED=1 ADB_SERIAL=192.168.113.118:5555 tools/daily_ab.sh start A1`,
+  then **unplug the charger** and wake the phone once; use it normally. Keep
+  the host on the phone's Wi-Fi hotspot (TCP adb `192.168.113.118:5555`) for
+  status/stop; unplugging USB removes USB adb and USB tethering, and a wall
+  charger works too as long as the hotspot stays on. The host helper
+  `~/.config/quickrecharge/charge_gate_loop.sh` polls over TCP, arms A1
+  deferred automatically at ≥96% while charging, starts `daily_watch.sh`, and
+  reminds every 10 min until the first CSV row exists. After the day ends
+  (stop file or ≤10% or host stop), reconnect for charging and
+  `tools/daily_ab.sh stop A1` to end any session and pull/validate.
+  `daily_use_report.py` still rejects any `charging=true` row, so a failed
+  unplug is never counted.
+- The script refuses `DAILY_USB_DEFERRED=1` with a short `DAILY_DURATION_MIN`
+  (<60 min) as a guard against tooling runs being mistaken for daily arms.
+
 ## Validation (before any day is counted)
 
 `daily_use_report.py validate FILE` checks CSV structure and computes:
@@ -125,39 +194,78 @@ this or the wake-lock pair. Real days differ; report screen-on hours, unlocks,
 discharge hours and charging segments with the result. If B does not beat A on
 the normalized measures, or usage differs too much to tell, say so.
 
-## Current status (31 Dec 2026)
+## Current status (1 Jan 2027 09:15 WAT)
 
-- v8.4 exact-30 fix and daily logger are built (commits `4433ad6`, `7b4b208`;
-  CI `52883725895` green: 140 static checks, 69 Kotlin tests, 24 backend
-  tests, all APKs; tool-hardening commit `8ca4ce9`, CI `52889091811` green;
-  source snapshot `v8i`, 149 files, SHA-256 verified 31 Dec 2026; follow-up
-  report ms fix + cleanup docs commit `e3f1feb`, CI `52893368256` green,
-  backed up as `v8j`, 149 files, id `1c655c48-4c26-45a8-8b61-c1d3cac198e5`,
-  SHA-256 verified 31 Dec 2026). Tools are ready.
-- **Tooling-only dry run (31 Dec 2026, 04:13–04:15 WAT, NOT evidence):** on
-  the v8.4 standaloneTest APK at real 18% unplugged with
-  `DAILY_ALLOW_LOW=1` and `DAILY_OUT=/tmp/opencode/daily-tooling`,
-  `daily_ab.sh start A9` (mode off, watcher paused, logger on; 3 samples over
-  77 s) and `stop A9` pulled CSV/meta/stop and validated (rejected for low
-  start/short duration as expected); `start B9` (mode auto, watcher armed)
-  and `stop B9` recorded no active session at 18% (another below-30 wait);
-  `daily_ab.sh normal` restored `daily_mode=normal watcher_paused=false`. The
-  dry run found and fixed a timestamp bug: `DailyLoggerService` writes
-  `unix_time` in milliseconds and the report treated it as seconds (a 77 s
-  log read as 21.41 h); values above `100_000_000_000` are now normalised to
-  seconds, and synthetic 24 h ms and seconds CSVs both validate at 23.9833 h,
-  max gap 60 s. Phone-side daily/test files were removed afterwards.
-- **No valid daily-use day has been started yet.** The 24% session seen
-  earlier during phone use was confirmed manual (`TEST_STATUS startLevel=24`,
-  `elapsedMinutes=56`), ended via `TEST_END_SESSION` (`ended level=18`) and
-  settings restored (32/0/15000). The phone is now **clean**: standaloneTest
-  uninstalled and the v8.4 release APK installed fresh at real 18%,
-  unplugged, **no charger connected**, watcher waiting (`Auto-start waiting
-  for 30%` / `Battery 18% • waits for 30%`). Daily-use days cannot start
-  until a wall charger charges the phone to 100%. The phone must be awake and
-  unlocked at start and stop (or have `ADB_SERIAL` set and be woken when the
-  script asks).
-- Next: plug in a wall charger, charge to 100%, reinstall the v8.4
-  standaloneTest APK (CI `52883725895`, SHA-256 `6f0dbc3a…`), re-test the
-  exact-30 positive start/charging wait/manual-End re-arm, then run
-  A1 → B1 → A2 → B2 and `tools/daily_use_report.py report`.
+- **Builds / snapshot:** v8.4 exact-30 and daily logger built (commits
+  `4433ad6`, `7b4b208`; CI `52883725895` green: 140 static checks, 69 Kotlin
+  tests, 24 backend tests, all APKs; tool-hardening commit `8ca4ce9`, CI
+  `52889091811` green; report ms fix + cleanup docs commit `e3f1feb`, CI
+  `52893368256` green; source snapshot `v8j`, 149 files, id
+  `1c655c48-4c26-45a8-8b61-c1d3cac198e5`, SHA-256 verified 31 Dec 2026).
+  USB deferred-start + 24 h duration tooling committed as `322b2c077578` /
+  `1adafa56850e`; CI `52964500376` green.
+- **Installed APK (1 Jan 2027 08:57 WAT):** newer standaloneTest APK from CI
+  `52964500376`, SHA-256
+  `f9d83bd9e2e725aca75ccf7b1676a71ee8a10669ef4fdd8d5df8eb18ab4ed6d5`,
+  v8.4 code 16, `TestControlReceiver` present, deferred-start/duration
+  strings confirmed. `POST_NOTIFICATIONS` granted; phone settings verified
+  32 / mode 0 / timeout 15000 / `stay_on_while_plugged_in=0` / `auto_time=1`;
+  app data fresh; no daily logger running; no daily files on phone.
+  Battery Lab → No Restrictions is set; Phone Master is temporarily
+  disabled-user (`enabled=3`) until A1–B2 finish.
+- **Invalid attempts (all archived in `daily_invalid/`, NOT evidence):**
+  - attempt 1 (`attempt1_frozen/`): HiOS Battery Lab *Intelligent Management*
+    froze the app cgroup in the background; fixed with No Restrictions.
+  - attempt 2 (`attempt2_phonemaster/`): Phone Master lock-screen cleanup
+    force-stopped QuickRecharge ~1 s after screen off; fixed for the test by
+    temporarily disabling Phone Master.
+  - attempt 3 (`attempt3_stale_restart/`): stale logger prefs after the
+    force-stop reused old elapsed/screen values; fixed by `pm clear` and
+    fresh install.
+  - **attempt 4 (`attempt4_charged/`):** old APK, clean start 31 Dec
+    15:38:49 WAT at 98% unplugged (mode off, watcher paused), clean discharge
+    98→15% over 16.58 h (834 pre-charge rows, last clean row 1 Jan 08:13:39,
+    screen-on 2.4642 h, unlocks 0). Laptop USB was plugged at ~08:15 WAT;
+    40 charging rows 08:15:31–08:47:50 (battery 15→25%) contaminated the day.
+    Stopped 08:47:50 WAT via `tools/daily_ab.sh stop A1`; total 17.1504 h,
+    882 rows; validator invalid: `40 charging row(s): mid-run charging;
+    repeat the day` and `duration 17.15 h < 23 h and end cap 25% > 10%`.
+    Archived files: `daily_A1_sys.csv`, `_meta.txt`, `_stop.txt`,
+    `_host_start.txt`, `_validate.json`, `README.md`. Phone-side files removed
+    and app data cleared before the new install.
+- **Tooling-only dry run (31 Dec 04:13–04:15 WAT, NOT evidence):** A9/B9 at
+  18% with `DAILY_ALLOW_LOW=1`; validated pull/parse and fixed ms timestamp
+  handling in `tools/daily_use_report.py`.
+- **Phone state now (1 Jan 09:15 WAT):** Itel A673L / Android 15, **26%
+  charging** on laptop USB (`Max charging current 500000` µA, status
+  Charging), keyguard securely locked (PIN unknown, headless adb only).
+  Phone hotspot `空所 ` is ON (`wlan0 192.168.113.118/24`); host Wi-Fi
+  `wlp1s0` is connected to it (`192.168.113.49`, HTTPS through hotspot works)
+  and TCP adb `192.168.113.118:5555` answers. USB serial
+  `152934558S004858` is also online while plugged. **No daily run active;
+  0 valid daily days.**
+- **Next steps:**
+  1. Keep the phone on USB until **≥95%** (26% now). Keep the host awake and
+     powered (`keep_awake.sh` + systemd-inhibit active).
+  2. At ≥95% arm A1 deferred while still plugged:
+     `DAILY_USB_DEFERRED=1 DAILY_DURATION_MIN=1440 ADB_SERIAL=152934558S004858 tools/daily_ab.sh start A1`
+     (mode off, watcher paused, logger waiting for unplug), start the host
+     watcher over TCP adb, then **physically unplug USB immediately**. Verify
+     the first CSV row is unplugged and `charging=false`.
+  3. Keep the phone unplugged for the whole day; use phone normally; never
+     reconnect USB until the logger has written its stop file / host stop
+     completed. Host should use TCP adb `192.168.113.118:5555` over the phone
+     hotspot; host Wi-Fi is single-path so staying connected to the hotspot
+     keeps both monitoring and internet alive. Do not plug USB in to stop it.
+  4. Validate with `tools/daily_use_report.py validate`; only a valid day
+     counts. Recharge to 95–100% and repeat B1 (mode auto, must auto-start at
+     exactly 30% with `start_level=30`), then A2, B2. Earliest honest daily
+     report is ~7 Jan 2027 if A1 starts today and recharges cooperate.
+  5. After A1–B2: re-enable Phone Master
+     (`pm enable com.transsion.phonemaster`), restore/clean phone state, and
+     update the Transsion OEM guide in `ResilienceScreen.kt` with Battery Lab
+     No Restrictions + Phone Master lock-screen cleanup/recents lock.
+- **Historical note:** the earlier 24% manual session (31 Dec 03:15–04:11)
+  was confirmed manual (`startLevel=24`, `elapsedMinutes=56`), ended via
+  `TEST_END_SESSION` (`ended level=18`) with settings restored
+  32/0/15000; it is not a daily day.

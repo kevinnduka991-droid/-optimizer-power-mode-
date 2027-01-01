@@ -1,0 +1,33 @@
+label=A1
+mode=off
+started_at=2026-12-31T15:37:41+01:00
+deferred_start=immediate
+duration_min=1440
+serial=192.168.113.118:5555
+version=versionName=8.4
+level=98
+battery:
+Current Battery Service state:
+  AC powered: false
+  USB powered: false
+  Wireless powered: false
+  Dock powered: false
+  Max charging current: 0
+  Max charging voltage: 0
+  Charge counter: 4905000
+  status: 3
+  health: 2
+  present: true
+  level: 98
+  scale: 100
+  voltage: 4262
+  temperature: 403
+  technology: Li-ion
+  Charging state: 0
+  Charging policy: 0
+settings:
+brightness=32
+brightness_mode=0
+timeout=15000
+stay_on_while_plugged_in=0
+auto_time=1

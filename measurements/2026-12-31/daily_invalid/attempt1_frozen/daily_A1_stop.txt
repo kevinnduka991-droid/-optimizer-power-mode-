@@ -1,0 +1,6 @@
+label=A1
+stopped_at=2026-12-31T15:19:22+0100
+end_cap=99
+end_charge_counter=4950000
+screen_on_ms=1307166
+unlocks=0

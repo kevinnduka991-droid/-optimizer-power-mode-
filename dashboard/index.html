@@ -762,7 +762,7 @@ h2 { margin: 0; max-width: 820px; font-size: clamp(26px, 3.2vw, 40px); line-heig
     </nav>
     <div class="topmeta">
       <span class="ver-badge" id="brandVersion">v8.4 (code 16)</span>
-      <span class="topdate" id="topDate">31 Dec 2026 13:20 WAT</span>
+      <span class="topdate" id="topDate">1 Jan 2027 09:20 WAT</span>
       <button class="print-btn" id="printBtn" type="button" aria-label="Print or save as PDF">
         <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V3h10v4"/><rect x="3" y="7" width="14" height="7" rx="2"/><path d="M5 12h10v5H5z"/></svg>
         <span>Print</span>
@@ -780,15 +780,15 @@ h2 { margin: 0; max-width: 820px; font-size: clamp(26px, 3.2vw, 40px); line-heig
           <span class="eyebrow-dot" aria-hidden="true"></span>
           <span>Roadmap dashboard · Owner view</span>
           <span class="eyebrow-sep" aria-hidden="true"></span>
-          <span id="heroUpdated">Data: 31 Dec 2026 13:20 WAT</span>
+          <span id="heroUpdated">Data: 1 Jan 2027 09:20 WAT</span>
         </div>
-        <h1 id="heroTitle">The app is <span class="accent" id="heroCompletionInline">~65%</span> built.<br><span class="h1-dim">The finish line is</span><br><span class="accent-orange">daily-use proof.</span></h1>
+        <h1 id="heroTitle">The app is <span class="accent" id="heroCompletionInline">~62%</span> built.<br><span class="h1-dim">The finish line is</span><br><span class="accent-orange">daily-use proof.</span></h1>
         <p class="hero-lead" id="heroLead"></p>
         <div class="headline-bar">
           <span class="headline-icon" aria-hidden="true">!</span>
           <div class="headline-copy">
             <span class="headline-label">The short answer</span>
-            <strong id="heroHeadline">Earliest daily-use proof: 4–5 Jan 2027 • Realistic full launch: 4–6 weeks</strong>
+            <strong id="heroHeadline">A1 attempt 4 invalid (USB charging at 08:15 WAT) • phone 26% charging • 0/4 valid daily-use days • earliest honest report ~7 Jan 2027 if A1 starts today</strong>
           </div>
         </div>
         <div class="hero-meta" id="heroMeta"></div>
@@ -797,9 +797,9 @@ h2 { margin: 0; max-width: 820px; font-size: clamp(26px, 3.2vw, 40px); line-heig
         <div class="estimate-head">
           <div>
             <div class="micro" id="estimateLabel">Rough completion estimate</div>
-            <div class="estimate-number"><span id="completionPct">~65%</span></div>
+            <div class="estimate-number"><span id="completionPct">~62%</span></div>
           </div>
-          <div class="estimate-dots" id="completionDots" role="img" aria-label="Rough completion estimate: 65 percent"></div>
+          <div class="estimate-dots" id="completionDots" role="img" aria-label="Rough completion estimate: 62 percent"></div>
         </div>
         <p class="estimate-note">A judgement across Stages 0–7 — <strong>not a release promise</strong>. The launch date is set by daily-use proof, accounts and devices, not by code volume.</p>
         <div class="estimate-metrics" id="heroMetrics"></div>
@@ -1015,11 +1015,11 @@ const DATA = {
     owner: "Kevin",
     version: "v8.4",
     code: 16,
-    updated: "31 Dec 2026 13:20 WAT",
-    completion: 65,
-    headline: "Earliest daily-use proof: 4–5 Jan 2027 • Realistic full launch: 4–6 weeks",
-    lead: "You asked how long. Without padding: the app is far along, but launch is gated by four real-use days, external accounts, two more phone brands and a beta. Only A1 can start today — and that is the clock.",
-    ci: { run: "52893368256", commit: "e3f1feb", checks: "140 static checks · 69 Kotlin tests · 24 backend/website tests · APKs" },
+    updated: "1 Jan 2027 09:20 WAT",
+    completion: 62,
+    headline: "A1 attempt 4 invalid (USB charging started 08:15 WAT) • phone 26% charging on laptop USB • 0 / 4 valid daily-use days • Earliest honest report ~7 Jan 2027 if A1 starts today",
+    lead: "You asked how long. Without padding: the app is far along, but launch is gated by four real-use days, external accounts, two more phone brands and a beta. A1 attempt 4 was clean for 16.58 h (98→15%) then laptop USB charging at 08:15 WAT invalidated the log; it is archived, not evidence. The newer deferred-start/24 h auto-stop APK is installed; the phone is at 26% charging on USB. 0 of 4 days are valid yet, so the 4-day clock restarts when A1 is armed at ≥95% and USB is unplugged.",
+    ci: { run: "52964500376", commit: "1adafa5", checks: "140 static checks · 69 Kotlin tests · 24 backend/website tests · APKs (deferred-start APK installed 1 Jan, SHA-256 f9d83bd9…)" },
     snapshot: "v8j · 149 files · verified",
     matchedPairs: 1,
     brandsTested: 1,
@@ -1030,22 +1030,22 @@ const DATA = {
   phone: {
     model: "Itel A673L",
     os: "Android 15",
-    build: "v8.4 standaloneTest · freshly installed",
-    batteryPct: 90,
-    batteryLabel: "89–90%",
-    batteryState: "Plugged · USB slow charge",
-    chargingWait: "Charging wait verified today at 90% plugged — “Charging • auto-start waiting” / “Battery 90% • auto-start pauses while charging”.",
-    adb: "USB-only adb: the phone is also the laptop's Wi-Fi hotspot, so wireless adb is unavailable.",
-    wallNote: "Wall-charge to 100% before unplugging for A1. Unplugging USB otherwise drops adb."
+    build: "v8.4 standaloneTest · CI 52964500376 · installed 1 Jan 08:57",
+    batteryPct: 26,
+    batteryLabel: "26% charging via laptop USB",
+    batteryState: "Plugged · charging · no daily run",
+    chargingWait: "Charging wait verified 31 Dec on v8.4 at 90% plugged — “Charging • auto-start waiting” / “Battery 90% • auto-start pauses while charging”. Below-30 waiting verified at 24% and 18%.",
+    adb: "USB serial 152934558S004858 online while plugged; host Wi-Fi connected to phone hotspot 空所 (192.168.113.49) and TCP adb 192.168.113.118:5555 answers. HiOS Battery Lab No Restrictions set; Phone Master temporarily disabled to stop lock-screen cleanup force-stops.",
+    wallNote: "New deferred-start/24 h auto-stop APK installed fresh 1 Jan 08:57 WAT (SHA-256 f9d83bd9…, POST_NOTIFICATIONS granted, settings 32/0/15000/stay 0/auto 1). A1 attempt 4 invalid: clean 98→15% over 16.58 h then USB charging 08:15–08:47 WAT; archived. At ≥95% arm deferred while plugged, unplug USB immediately, and keep the host on the phone hotspot (TCP adb) for the whole day."
   },
 
-  timeLead: "Plan around 4–6 weeks. The best case needs everything to land first time; the slow case is mid-February 2027 or later if external gates or devices slip. Dates assume A1 starts today, 31 Dec 2026.",
+  timeLead: "Plan around 5–7 weeks. The best case needs everything to land first time; the slow case is mid-February 2027 or later if external gates or devices slip. Dates assume A1 starts today, 1 Jan 2027, after the phone charges to ≥95% and USB is unplugged; every recharge delay or invalid day shifts the finish day-for-day.",
 
   scenarios: [
     {
-      key: "best", name: "Best case", value: "~2", unit: "weeks", date: "≈ 14 Jan 2027", badge: "Everything lands first time",
+      key: "best", name: "Best case", value: "~3", unit: "weeks", date: "≈ 20–22 Jan 2027", badge: "Everything lands first time",
       points: [
-        "A1–B2 clean with no repeats (31 Dec–4 Jan) and report on 5 Jan.",
+        "A1–B2 clean with no repeats (1–5 Jan after today's charge) and report ~7 Jan.",
         "Accounts, AdMob, Paystack and signing ready in parallel by ~8 Jan.",
         "Two more brand devices or a cloud real-device farm available immediately.",
         "Beta and Play closed test/review unusually fast."
@@ -1053,9 +1053,9 @@ const DATA = {
       foot: "Requires every dependency — internal and external — to land first time."
     },
     {
-      key: "realistic", name: "Realistic", value: "4–6", unit: "weeks", date: "≈ 28 Jan – 11 Feb 2027", badge: "Plan around this",
+      key: "realistic", name: "Realistic", value: "5–7", unit: "weeks", date: "≈ 5–19 Feb 2027", badge: "Plan around this",
       points: [
-        "Daily A/B: 5–7 days with recharges and one or two repeats.",
+        "Daily A/B: 6–9 days with slow 500 mA USB recharges and one or two repeats.",
         "AdMob verification + live Paystack account/refund: 3–7 days.",
         "Multi-brand testing: 1–2 weeks (needs 2 more devices or a farm).",
         "Five-user setup test: 3–5 days. Beta: 1–2 weeks.",
@@ -1066,6 +1066,7 @@ const DATA = {
     {
       key: "slow", name: "Slow / blocked", value: "Mid-Feb+", unit: "or later", date: "whenever dependencies clear", badge: "If gates slip",
       points: [
+        "USB charging stays slow, the phone runs out before 24 h repeatedly, or A1/B days are invalidated by charging or OEM kills.",
         "AdMob production fill fails or account/app verification stalls.",
         "Paystack KYC or live key delayed; real refund event not observed.",
         "No second or third phone brand available for testing.",
@@ -1078,61 +1079,62 @@ const DATA = {
   answerNote: "**The critical path is daily-use proof: A1 → B1 → A2 → B2.** Four valid days, one 24-hour run per day. Accounts, AdMob, Paystack, signing and device sourcing are not on the daily clock — but they take days too, so they must start today in parallel.",
 
   timeline: {
-    sub: "Dates assume A1 begins today, 31 Dec 2026. Each bar is one 24-hour run; gaps between bars are recharge time.",
-    badges: ["4 valid days + 1 report day", "Earliest report: 5 Jan 2027"],
+    sub: "Dates assume A1 begins today, 1 Jan 2027, after charging to ≥95% and unplugging USB. Each bar is one 24-hour run; gaps between bars are slow USB recharge time.",
+    badges: ["4 valid days + 1 report day", "Earliest report: 7 Jan 2027"],
     windows: [
-      { from: "31 Dec", to: "1 Jan" },
       { from: "1 Jan", to: "2 Jan" },
       { from: "2 Jan", to: "3 Jan" },
-      { from: "3 Jan", to: "4 Jan" }
+      { from: "3 Jan", to: "4 Jan" },
+      { from: "4 Jan", to: "5 Jan" }
     ],
     lanes: [
-      { id: "A1", arm: "A", name: "Baseline · off", dates: "31 Dec → 1 Jan", window: 0, state: "ready" },
-      { id: "B1", arm: "B", name: "Power Mode on", dates: "1 Jan → 2 Jan", window: 1, state: "waiting" },
-      { id: "A2", arm: "A", name: "Baseline · off", dates: "2 Jan → 3 Jan", window: 2, state: "waiting" },
-      { id: "B2", arm: "B", name: "Power Mode on", dates: "3 Jan → 4 Jan", window: 3, state: "waiting" }
+      { id: "A1", arm: "A", name: "Baseline · off", dates: "1 Jan (after charge) → 2 Jan", window: 0, state: "waiting" },
+      { id: "B1", arm: "B", name: "Power Mode on", dates: "2 Jan → 3 Jan", window: 1, state: "waiting" },
+      { id: "A2", arm: "A", name: "Baseline · off", dates: "3 Jan → 4 Jan", window: 2, state: "waiting" },
+      { id: "B2", arm: "B", name: "Power Mode on", dates: "4 Jan → 5 Jan", window: 3, state: "waiting" }
     ],
     report: "Report + threshold tuning from real data",
-    reportDate: "5 Jan",
-    foot: "Recharge ~0.5–2 h between runs (not to scale). If A1 starts late, or any day is invalid, the finish shifts day-for-day. B days must auto-start at exactly 30% (`start_level=30`) or they are repeated."
+    reportDate: "~7 Jan",
+    foot: "Slow USB recharges and any repeat shift the finish day-for-day (not to scale). If A1 is invalid, start the missing arm again with a fresh label. B days must auto-start at exactly 30% (`start_level=30`) or they are repeated. Never leave USB connected during a run — it charges the phone and invalidates the day."
   },
 
   daily: {
     requiredPerArm: 2,
-    progressNote: "Four capsules: A1, B1, A2, B2. A day only fills its capsule after the CSV passes validation. Minimum 2 valid days per arm. A1 starts the clock today; the other three cannot happen before their day.",
+    progressNote: "Four capsules: A1, B1, A2, B2. A day only fills its capsule after the CSV passes validation. Minimum 2 valid days per arm. A1 attempt 4 is invalid (mid-run USB charging at 08:15 WAT); phone is 26% charging on USB with the new deferred-start APK installed. The clock restarts when A1 is armed at ≥95% and USB is unplugged.",
     rules: [
       "Start 95–100% unplugged (aim for 100%); same phone, APK and settings throughout.",
       "24 h per run — or stop early if battery reaches ≤10%.",
       "No mid-day charging. Any `charging=true` row invalidates the day.",
       "Arm A: Power Mode OFF for the whole run (no active or auto-started rows).",
       "Arm B: normal watcher auto-starts at exactly 30% (`start_level=30`); no manual start.",
-      "One run per day, normal use. Invalid or missed day = repeat."
+      "One run per day, normal use. Invalid or missed day = repeat.",
+      "Logger has no wake lock: deep-sleep gaps are expected and reported; only the 24 h / ≤10% stop writes the final row."
     ],
     tooling: {
-      tag: "Today's tooling",
-      text: "**USB-only deferred start + 24 h auto-stop** for the daily logger. Unplugging USB loses adb because the phone is the laptop's Wi-Fi hotspot, so the run is armed while plugged, starts on the first unplugged reading, and stops itself after 24 h (or ≤10%). Until that is ready, A1 waits at 100%."
+      tag: "Charging · ready to arm deferred",
+      text: "**New standaloneTest APK (CI `52964500376`, SHA-256 `f9d83bd9…`, installed 1 Jan 08:57 WAT)** adds USB deferred start and 24 h auto-stop. Phone is **26% charging** on laptop USB (500 mA limit) and needs ≥95%. At ≥95%: `DAILY_USB_DEFERRED=1 ADB_SERIAL=152934558S004858 tools/daily_ab.sh start A1`, then **unplug USB immediately** (logger starts its CSV on the first unplugged reading) and keep the host on the phone hotspot (TCP adb `192.168.113.118:5555`) with a host watcher that stops/pulls/validates over TCP. Attempt 4 invalid: clean 16.58 h discharge 98→15% then laptop USB charging began 08:15 WAT (40 charging rows; 17.15 h total; end 25%); archived in `measurements/2026-12-31/daily_invalid/attempt4_charged/`. HiOS fixes remain: Battery Lab No Restrictions; Phone Master temporarily disabled; app data fresh."
     },
-    footnote: "**Exact-30 positive phone proof comes naturally from B1** (`start_level=30`); charging wait was verified today on v8.4 at 90% plugged. Manual-End suppression/re-arm + boot/update watcher re-test on v8.4 are still pending — about 1 h during a charge cycle; the phone's PIN lock limits reboot testing. None of the four daily runs beyond A1 can finish today.",
+    footnote: "**Exact-30 positive phone proof comes naturally from B1** (`start_level=30`); charging wait was verified 31 Dec on v8.4 at 90% plugged and below-30 waiting at 24% / 18%. Manual-End suppression/re-arm + boot/update watcher re-test on v8.4 are still pending — the phone's secure PIN lock limits reboot testing. Invalid attempts 1–4 are archived in `measurements/2026-12-31/daily_invalid/` and do not count. No daily day is valid yet.",
     days: [
       {
         id: "A1", arm: "A", armName: "Baseline · Power Mode off",
-        window: "31 Dec → 1 Jan", status: "ready", statusLabel: "Ready to start today",
+        window: "Attempt 4: 31 Dec 15:38 → 1 Jan 08:47 · next after charge", status: "invalid", statusLabel: "Invalid attempt 4 · charging for next A1",
         startRule: "Unplugged at 95–100%; Power Mode OFF for the full 24 h.",
-        validRule: "24 h or ends ≤10% · no charging rows · 60 s samples · 95–100% start.",
-        note: "Gate: phone is 89–90% on slow USB. Wall-charge to 100%, finish deferred-start tooling, unplug and start.",
-        result: "Awaiting run — starts the 4-day clock."
+        validRule: "24 h or ends ≤10% · no charging rows · 95–100% start · A has no active/auto rows; no-wake-lock sleep gaps reported, not rejected.",
+        note: "Attempt 4 (old APK) discharged cleanly 98→15% over 16.58 h (834 rows to 08:13:39, screen-on 2.464 h, unlocks 0), then laptop USB was plugged at ~08:15 WAT: 40 charging rows, 08:47 stop at 25%, total 17.1504 h, validator invalid (`mid-run charging`; `<23 h and end 25%>10%`). Archived in `attempt4_charged/` with README, CSV/meta/stop/host-start and validation JSON. Earlier attempts 1–3 invalid: Battery Lab cgroup freeze, Phone Master lock-screen cleanup force-stop, stale logger prefs. New deferred-start APK installed fresh 1 Jan 08:57; phone 26% charging.",
+        result: "Invalid — not evidence. Next A1: arm deferred at ≥95%, unplug USB, no charger for 24 h. 0 valid days yet."
       },
       {
         id: "B1", arm: "B", armName: "Power Mode on",
-        window: "1 Jan → 2 Jan", status: "waiting", statusLabel: "Waiting",
+        window: "After A1 + recharge (earliest 2–3 Jan)", status: "waiting", statusLabel: "Waiting · after A1 + recharge",
         startRule: "Unplugged at 95–100%; Power Mode ON. Do not start it manually — the watcher must auto-start at exactly 30%.",
         validRule: "24 h or ends ≤10% · auto_started=true · `start_level=30` · no manual active rows · no charging rows.",
-        note: "Exact-30 positive phone proof comes from this run. Charging wait already verified today at 90% plugged.",
-        result: "Awaiting B1."
+        note: "Earliest start: after a valid A1 stops and the phone recharges to 95–100% on USB. Exact-30 positive phone proof comes from this run; charging wait already verified at 90%.",
+        result: "Awaiting valid A1 + recharge."
       },
       {
         id: "A2", arm: "A", armName: "Baseline · Power Mode off",
-        window: "2 Jan → 3 Jan", status: "waiting", statusLabel: "Waiting",
+        window: "After B1 + recharge (earliest 3–4 Jan)", status: "waiting", statusLabel: "Waiting",
         startRule: "Unplugged at 95–100%; Power Mode OFF for the full 24 h. Second valid baseline day.",
         validRule: "Same protocol and similar usage as A1 and B days; 24 h or ends ≤10%; no charging rows.",
         note: "Only starts after B1 ends and the phone recharges. If A1 or B1 is invalid, this slot repeats the missing arm instead.",
@@ -1140,10 +1142,10 @@ const DATA = {
       },
       {
         id: "B2", arm: "B", armName: "Power Mode on",
-        window: "3 Jan → 4 Jan", status: "waiting", statusLabel: "Waiting",
+        window: "After A2 + recharge (earliest 4–5 Jan)", status: "waiting", statusLabel: "Waiting",
         startRule: "Unplugged at 95–100%; normal watcher must auto-start at exactly 30%. Second valid Power Mode day.",
         validRule: "24 h or ends ≤10% · auto_started=true · `start_level=30` · no manual active rows · no charging rows.",
-        note: "Earliest B2 finish is 4 Jan; report and tuning start 5 Jan once four valid days exist.",
+        note: "Earliest B2 finish is ~5 Jan if A1 starts today and recharges cooperate; report and tuning start ~7 Jan once four valid days exist. USB recharge is slow (500 mA) and delays shift day-for-day.",
         result: "Awaiting B2."
       }
     ]
@@ -1181,16 +1183,19 @@ const DATA = {
     },
     {
       n: 2, short: "Measure", title: "Measure and tune", focus: "Real 10-hour A/B drain test, realistic daily-use A/B, thresholds from data.",
-      percent: 50, status: "progress", statusLabel: "In progress",
-      headline: "One matched 10 h wake-lock pair done; 0 / 4 valid daily-use days. This is the critical path.",
+      percent: 42, status: "progress", statusLabel: "In progress · charging for A1",
+      headline: "One matched 10 h wake-lock pair done; A1 attempt 4 invalid (USB charging at 08:15 WAT); phone 26% charging with deferred-start APK; 0 / 4 valid daily-use days. This is the critical path.",
       done: [
         "Matched 10 h v8.2 pair: mean current 160.7 vs 277.9 mA (−42.2%), charge counter 155.0 vs 281.0 mA (−44.8%), regression 167.2 vs 288.7 mA (−42.1%); 100→69% vs 100→44%.",
         "SAVER brightness gap fixed in v8.2 (live capacity + read-back writes; caps 30/15/10); +12.6–14.5 h projected in that one screen-on wake-lock scenario only.",
         "Daily-use tooling built: standaloneTest DailyLoggerService, tools/daily_ab.sh, tools/daily_use_report.py, protocol A1→B1→A2→B2; CI green with 140 checks / 69 Kotlin / 24 backend-web tests.",
-        "Synthetic validation + short tooling-only dry run passed (A9/B9 at 18%, not evidence); report ms-timestamp bug found and fixed."
+        "Synthetic validation + short tooling-only dry run passed (A9/B9 at 18%, not evidence); report ms-timestamp bug found and fixed.",
+        "31 Dec: diagnosed HiOS Battery Lab cgroup freeze and Phone Master lock-screen cleanup force-stop; fixed with No Restrictions + temporarily disabling Phone Master + app-data clear. Attempt 4 then ran clean 16.58 h (98→15%) but laptop USB charging began 08:15 WAT; invalid and archived as `attempt4_charged/` (882 rows, 40 charging rows, 17.15 h, end 25%).",
+        "1 Jan: downloaded and installed the deferred-start/24 h auto-stop standaloneTest APK (CI `52964500376`, SHA-256 `f9d83bd9…`) fresh at 08:57 WAT; host Wi-Fi connected to phone hotspot and TCP adb restored; phone charging 26% on USB. 0 valid days."
       ],
       left: [
-        "A1 → B1 → A2 → B2: 4 valid days (2 per arm), one 24 h run per day, no mid-day charging. 0 of 4 days done.",
+        "A1 → B1 → A2 → B2: 4 valid days (2 per arm), one 24 h run per day, no USB/charger during a run. No run active; phone 26% charging; 0 of 4 days valid.",
+        "At ≥95%: arm A1 deferred while plugged, unplug USB immediately, keep host on phone hotspot TCP adb, and never reconnect USB until the logger stops.",
         "B days must auto-start at exactly 30% (`start_level=30`), else they are repeated.",
         "Tune thresholds from complete real data and publish measured results with method + limits (1–2 days after B2).",
         "Repeat the matched 10 h wake-lock pair, ideally same time of day (~2 days incl. charge)."
@@ -1213,13 +1218,15 @@ const DATA = {
     {
       n: 4, short: "OEM", title: "OEM resilience", focus: "Watcher health, per-brand battery-manager guide, restart path.",
       percent: 45, status: "blocked", statusLabel: "Blocked · devices",
-      headline: "Watcher health/restart + OEM brand guides built; verified only on Itel/Transsion. Needs 2 more brands.",
+      headline: "Watcher health/restart + OEM brand guides built; verified only on Itel/Transsion. Needs 2 more brands. 31 Dec found two HiOS killers to add to the Transsion guide.",
       done: [
         "Persisted watcher tick, paused flag, 3-minute stale check, RUNNING/STALE/PAUSED/STOPPED status and Restart watcher action.",
         "Per-brand battery-manager guides for Itel/Tecno/Infinix, Xiaomi/Redmi/POCO, Samsung, Oppo/Realme/OnePlus, Vivo/iQOO, Huawei/Honor and stock Android; untested brands labelled “not yet verified”.",
-        "Verified on Itel A673L: watcher tick, restart, brand guide, Delete my data pauses watcher, Restart re-arms it."
+        "Verified on Itel A673L: watcher tick, restart, brand guide, Delete my data pauses watcher, Restart re-arms it.",
+        "31 Dec: HiOS Battery Lab *Intelligent Management* froze the app UID cgroup in background (`cgroup.freeze=1`) until per-app **No Restrictions**; Transsion **Phone Master lock-screen cleanup** force-stopped the FGS ~1 s after screen off even with App Launch allowed. Workaround for A1–B2: No Restrictions + temporarily `pm disable-user com.transsion.phonemaster`; app data cleared after the force-stop to remove stale logger prefs."
       ],
       left: [
+        "Add Battery Lab → Power Saving Management for Apps → QuickRecharge → No Restrictions and Phone Master lock-screen cleanup/recents-lock guidance to the Transsion OEM guide (`ResilienceScreen.kt`), re-enable Phone Master after the daily runs and verify the guidance without disabling it.",
         "Multi-brand testing on ≥3 brands total (Itel + 2 others); no other devices available yet.",
         "Reboot/update survival and real OEM-killed-service recovery on those brands; a cloud real-device farm is an option."
       ],
@@ -1290,10 +1297,10 @@ const DATA = {
     {
       id: 1, area: "prove", critical: true,
       task: "Daily-use A/B: A1 → B1 → A2 → B2",
-      detail: "4 valid days (2 per arm), one 24 h run per day. A1 starts today once the phone is at 100% and deferred-start tooling is ready.",
-      owners: ["Dev", "Kevin"], estimate: "4 days min (31 Dec–4 Jan) + recharge; report 5 Jan",
-      dependency: "Phone charged to 100% and unplugged · USB-only deferred start + 24 h auto-stop tooling · B days must auto-start at exactly 30% (`start_level=30`) or repeat",
-      status: "progress", statusLabel: "In progress · A1 today"
+      detail: "4 valid days (2 per arm), one 24 h run per day. A1 attempt 4 invalid (USB charging at 08:15 WAT); archived, not evidence. New deferred-start APK installed 1 Jan 08:57; phone 26% charging on laptop USB. At ≥95%: arm A1 deferred while plugged, unplug USB immediately, keep host on hotspot TCP adb, no USB until logger stops. No daily run active; 0/4 valid.",
+      owners: ["Dev", "Kevin"], estimate: "4 valid days + slow USB recharges (earliest report ~7 Jan 2027)",
+      dependency: "Charge to ≥95% · DAILY_USB_DEFERRED=1 arm then unplug USB immediately · no charging rows · HiOS No Restrictions + Phone Master temporarily disabled · B days auto-start at exactly 30% (`start_level=30`) or repeat",
+      status: "waiting", statusLabel: "Waiting on charge · 0/4 valid"
     },
     {
       id: 2, area: "prove",
@@ -1325,6 +1332,14 @@ const DATA = {
       detail: "Close the remaining v8.4 watcher matrix: manual End at ≤30% pauses auto-start until charged above 30%; manual Start still works; reboot/update restarts watcher.",
       owners: ["Dev"], estimate: "1 h during a charge cycle",
       dependency: "Charge cycle. Phone PIN lock limits reboot testing; charging wait is already verified today.",
+      status: "ready", statusLabel: "Ready now"
+    },
+    {
+      id: 14, area: "harden",
+      task: "Add Transsion OEM guide fixes: Battery Lab No Restrictions + Phone Master lock-screen cleanup",
+      detail: "Document the two HiOS killers found on 31 Dec: Battery Lab per-app No Restrictions (stop UID cgroup freeze) and Phone Master lock-screen cleanup/recents lock (stop force-stop after screen off). Re-enable Phone Master after A1–B2 and verify guidance with it enabled.",
+      owners: ["Dev"], estimate: "0.5 h + phone verify on next build",
+      dependency: "Phone Master temporarily disabled for A1–B2; include in ResilienceScreen.kt and rebuild/phone-verify after daily runs. Deferred-start APK (CI 52964500376) now installed.",
       status: "ready", statusLabel: "Ready now"
     },
     {
@@ -1394,28 +1409,28 @@ const DATA = {
   ],
 
   today: {
-    lead: "Thursday 31 Dec 2026, before midnight WAT. Today can close the setup gap and start Day 1. It cannot compress four 24-hour days, external verification or a 14-day store clock.",
-    canSub: "Thursday 31 Dec 2026 · before midnight WAT",
+    lead: "Friday 1 Jan 2027, 09:20 WAT. A1 attempt 4 was lost to laptop USB charging at 08:15; it is archived, not evidence. The new deferred-start/24 h auto-stop APK is installed, the host hotspot link and TCP adb are working, and the phone is charging at 26%. Today can arm A1 once the battery reaches ≥95% and unplug USB to start Day 1 of 4. It cannot compress four 24-hour days, slow USB recharges, external verification or a 14-day store clock.",
+    canSub: "Friday 1 Jan 2027 · morning WAT",
     cannotSub: "Time, external gates or missing hardware — not effort",
     can: [
-      { state: "done", stateLabel: "Done today", title: "v8.4 standaloneTest installed + charging wait verified", detail: "Fresh install. At 90% plugged the notification shows “Charging • auto-start waiting” / “Battery 90% • auto-start pauses while charging”." },
-      { state: "progress", stateLabel: "In progress", title: "Finish USB-only deferred start + 24 h auto-stop tooling", detail: "Phone is the laptop hotspot → wireless adb unavailable; unplugging USB drops adb. Tooling arms while plugged, starts on first unplugged reading, stops after 24 h." },
-      { state: "possible", stateLabel: "Possible today", title: "Wall-charge to 100%, then start A1 unplugged", detail: "Phone is 89–90% on slow USB charge. Once at 100% and tooling is ready, A1 starts the 4-day clock — and the USB cable must come out." },
-      { state: "done", stateLabel: "Done today", title: "Owner roadmap dashboard", detail: "This page — one self-contained offline HTML file; update everything through the single DATA object." },
+      { state: "done", stateLabel: "Done today", title: "New deferred-start / 24 h auto-stop APK installed", detail: "CI 52964500376 APK (SHA-256 f9d83bd9…, v8.4 code 16) installed fresh 08:57 WAT after uninstalling the old build; TestControlReceiver present, POST_NOTIFICATIONS granted, settings 32 / 0 / 15000 / stay_on 0 / auto_time 1; app data fresh." },
+      { state: "done", stateLabel: "Done today", title: "A1 attempt 4 diagnosed and archived as invalid", detail: "Old APK discharged cleanly 98→15% over 16.58 h (834 rows, 2.464 h screen-on, 0 unlocks), then laptop USB charging began 08:15 WAT: 40 charging rows, stop 08:47 at 25%, 17.15 h total. Validator invalid; archived in `measurements/2026-12-31/daily_invalid/attempt4_charged/` with README + validation JSON." },
+      { state: "progress", stateLabel: "In progress", title: "Charge phone to ≥95% (26% now) and arm A1 deferred", detail: "USB charging at 500 mA max. Host Wi-Fi is connected to phone hotspot 空所 and TCP adb 192.168.113.118:5555 answers; USB serial 152934558S004858 also online. Keep host awake/powered. At ≥95% arm deferred while plugged, then physically unplug USB immediately; never reconnect USB until the run ends." },
+      { state: "possible", stateLabel: "Possible today", title: "Start A1 — Day 1 of 4 — with no charger connected", detail: "First CSV row must be unplugged (charging=false). New logger stops itself at 24 h on a wake tick; host watcher stops/pulls/validates at 24 h + 5 min or ≤10% via TCP adb without plugging USB. A valid A1 moves the 4-day clock forward; any charging row or invalid start repeats." },
       { state: "possible", stateLabel: "Admin today", title: "Rotate exposed Paystack test key + Supabase PAT", detail: "Housekeeping from earlier chat exposure; rotate today or before live payment setup. Test-scope only, but should not wait." }
     ],
     cannot: [
-      { why: "One run per day", title: "B1, A2, B2 and all 4 valid daily days", detail: "Earliest A1–B2 finish is 4 Jan; report 5 Jan. Each invalid day repeats. Not all daily runs can happen today." },
+      { why: "One run per day", title: "B1, A2, B2 and all 4 valid daily days", detail: "Earliest A1 starts today after charge; then B1/A2/B2 each need a clean 24 h day plus slow USB recharge. Earliest report ~7 Jan. Each invalid day repeats. Not all daily runs can happen today." },
       { why: "Needs real data", title: "Threshold tuning + honest measured results", detail: "1–2 days after B2; needs validated results from both arms first." },
       { why: "~2 days + charge", title: "Repeat matched 10 h wake-lock pair", detail: "Second pair, ideally same time of day. Still a scenario result, not daily-use proof." },
-      { why: "1 h, still pending", title: "Manual-End suppression/re-arm + boot/update watcher re-test", detail: "Doable in about 1 h during a charge cycle, but not done; phone PIN lock limits reboot testing." },
+      { why: "1 h, still pending", title: "Manual-End suppression/re-arm + boot/update watcher re-test", detail: "Doable in about 1 h during a charge cycle, but not done; phone PIN lock limits reboot testing and reboot would lose headless adb." },
       { why: "2–7 days external", title: "Live payment + real refund.processed lock", detail: "Needs final price/promo, live Paystack account/key and an observed real refund event. Payments are closed now." },
       { why: "2–10 days external", title: "AdMob production serving + account verification", detail: "Owner unit did not fill within 7 s on 31 Dec; Google verification and policy compliance sit outside our clock." },
       { why: "1–2 weeks", title: "Multi-brand testing on 2 more brands", detail: "No second/third phones yet; needs devices or a cloud real-device farm." },
       { why: "Weeks", title: "Beta with 20–50 users + Play review / full launch", detail: "Needs signed AAB, listing/declarations, testers and external review; a new personal Play account may need 12 testers × 14 days closed testing (confirm)." },
       { why: "Not from one pair", title: "A daily battery-life claim or general 10-hour guarantee", detail: "Hold until A1–B2 + repeat pair + multi-brand evidence exist. One wake-lock pair is not enough." }
     ],
-    verdict: "**Today's realistic outcome:** charging wait verified, deferred-start tooling finished, and A1 started if the phone reaches 100% and is unplugged. That is **Day 1 of 4** — real progress, but not proof and not launch."
+    verdict: "**Today's realistic outcome:** invalid attempt archived, new deferred-start APK installed, hotspot/TCP adb restored, and the phone charged to ≥95% so A1 can be armed deferred and USB unplugged to start Day 1 of 4. Even if A1 starts today: 0 valid days until the CSV passes validation, and not launch."
   },
 
   evidence: {
@@ -1448,8 +1463,8 @@ const DATA = {
       { title: "PIN-locked start via standaloneTest receiver.", text: "Host Wi-Fi adb dropped 04:51–06:23; session ended at 67% after the CSV finished (69→67 outside CSV)." },
       { title: "Scope of the claim.", text: "Supports >10 extra projected hours in this one scenario only — not a general guarantee for real use or other phones." }
     ],
-    proofText: "Four valid daily days needed: 2 baseline (A) and 2 Power Mode (B), normal use, no mid-day charging. The short tooling-only dry run (A9/B9 at 18%) was not evidence; it found and fixed a ms-timestamp bug in the report.",
-    exact30: "Charging wait verified on v8.4 at 90% plugged (31 Dec). Positive exact-30 auto-start will be proven by B1 (`start_level=30`); manual-End suppression/re-arm is still pending.",
+    proofText: "Four valid daily days needed: 2 baseline (A) and 2 Power Mode (B), normal use, no mid-day charging. 0 / 4 valid. A1 attempt 4 was invalid (laptop USB charging began 08:15 WAT after 16.58 h clean discharge); it is archived and not evidence. Earlier attempts 1–3 were invalid too (HiOS freeze, Phone Master force-stop, stale prefs). Next A1 uses the deferred-start APK after charging to ≥95% and unplugging USB. The short tooling-only dry run (A9/B9 at 18%) was not evidence either; it found and fixed a ms-timestamp bug in the report.",
+    exact30: "Charging wait verified on v8.4 at 90% plugged (31 Dec). Below-30 waiting verified at 24% and 18%. Positive exact-30 auto-start will be proven by B1 (`start_level=30`); manual-End suppression/re-arm is still pending.",
     canSay: "With v8.2, in one matched 10-hour screen-on wake-lock test on one Itel A673L / Android 15, Power Mode cut mean current by 42.2%, charge-counter drain by 44.8% and regression slope by 42.1%. Battery left at 10 h: 69% vs 44%.",
     cannotSay: "That daily use saves X hours. That any phone or user gets +12–14 h. That Power Mode guarantees 10 extra hours. A daily battery-life claim needs 2 valid days per arm; a general claim needs repeats and other brands."
   },
@@ -1457,13 +1472,13 @@ const DATA = {
   risks: [
     {
       severity: "high", tag: "Critical path", title: "Daily-use A/B has zero slack",
-      text: "Four valid days minimum, one 24 h run per day. A missed start, mid-day charge or B day that auto-starts at the wrong level is discarded and repeated — each repeat moves launch a day.",
-      next: "Start A1 today. Check B1's first auto-start row for start_level=30. Validate every CSV the same day."
+      text: "Four valid days minimum, one 24 h run per day. A1 attempt 4 was lost after 16.58 h clean discharge because laptop USB charging started at 08:15 WAT. A missed start, any charging row or a B day that auto-starts at the wrong level is discarded and repeated — each repeat moves launch a day.",
+      next: "Charge to ≥95%; arm A1 deferred with the new APK; unplug USB immediately; keep host on the phone hotspot (TCP adb) and never plug USB in until the run ends. Check B1's first auto-start row for start_level=30. Validate every CSV the same day."
     },
     {
-      severity: "high", tag: "Operations", title: "Battery, USB tether and PIN lock",
-      text: "Phone is the laptop's Wi-Fi hotspot, so wireless adb is unavailable. Unplugging USB cuts adb, and the battery is at 89–90% on slow USB charge. A1 needs 100% unplugged; PIN lock limits reboot tests.",
-      next: "Wall-charge to 100%. Finish USB-only deferred start + 24 h auto-stop tooling. Do the manual-End/re-arm check during a charge cycle."
+      severity: "high", tag: "Operations", title: "Slow USB charging, hotspot adb and PIN lock",
+      text: "Phone is at 26% on 500 mA laptop USB; charging to ≥95% takes hours. USB gives adb + tethering but also charges the phone (which invalidated attempt 4). Host Wi-Fi is now connected to the phone hotspot, so TCP adb works once USB is unplugged, but it is single-path and can drop; the phone is securely locked (PIN unknown) so only headless adb works and reboot would lose control.",
+      next: "Keep charging with host awake/powered. At ≥95% arm deferred over USB, start host TCP watcher, unplug USB immediately. New logger auto-stops at 24 h on a wake tick; host must still stop/pull/validate over TCP without plugging USB. Do manual-End/re-arm checks later during a charge cycle, not a reboot."
     },
     {
       severity: "high", tag: "Payments", title: "Payments deliberately closed",
@@ -1512,11 +1527,12 @@ const DATA = {
   ],
 
   hardRules: [
-    "Never present short/tooling logs or the single wake-lock pair as daily-use proof or a general 10-hour guarantee.",
+    "Never present short/tooling logs, invalid attempts or the single wake-lock pair as daily-use proof or a general 10-hour guarantee.",
     "B days must auto-start at exactly 30% (`start_level=30`) or be repeated.",
+    "Never leave USB/laptop charging connected during a daily run: it charges the phone and invalidates the day; use deferred-start arm + unplug immediately.",
     "Payments stay closed (`PAYMENTS_OPEN=false`) until price, promo, live key and signing are ready.",
     "Website stays untouched at deploy `6b2f03bffc97421ab70bb656` without Kevin's approval.",
-    "Phone battery, charger, PIN lock and USB-only adb slow the tests; mock levels cannot advance the watcher.",
+    "Slow 500 mA USB charging, PIN lock and single-path hotspot TCP adb slow the tests; mock levels cannot advance the watcher.",
     "Rotate the exposed Paystack test key + Supabase PAT as housekeeping; never commit secrets."
   ]
 };
@@ -1561,7 +1577,7 @@ function renderMeta() {
   $("statusRibbon").innerHTML = `
     <div class="ribbon-cell tone-orange"><span class="micro">On the clock</span><span class="ribbon-value">Daily-use A/B · A1 → B2</span><span class="ribbon-note">4 valid days · 1 run per day</span></div>
     <div class="ribbon-cell ${v === DATA.daily.days.length ? "tone-lime" : "tone-orange"}"><span class="micro">Daily-use evidence</span><span class="ribbon-value">${v} / ${DATA.daily.days.length} valid days</span><span class="ribbon-note">${v === 0 ? "No daily battery-life claim yet" : "Daily-use evidence collected"}</span></div>
-    <div class="ribbon-cell tone-lime"><span class="micro">Test phone now</span><span class="ribbon-value">${esc(DATA.phone.batteryLabel)} · USB charging</span><span class="ribbon-note">${esc(DATA.phone.model)} / ${esc(DATA.phone.os)} · standaloneTest</span></div>
+    <div class="ribbon-cell tone-lime"><span class="micro">Test phone now</span><span class="ribbon-value">${esc(DATA.phone.batteryLabel)}</span><span class="ribbon-note">${esc(DATA.phone.model)} / ${esc(DATA.phone.os)} · standaloneTest</span></div>
     <div class="ribbon-cell tone-lime"><span class="micro">Build</span><span class="ribbon-value">${esc(m.version)} green · ${esc(m.ci.run)}</span><span class="ribbon-note">${esc(m.ci.commit)} · ${esc(m.snapshot)}</span></div>`;
 }
 
@@ -1583,16 +1599,20 @@ function renderTime() {
   $("timelineBadges").innerHTML = t.badges.map((b, i) => `<span class="chip ${i === 1 ? "chip-lime" : "chip-amber"}">${esc(b)}</span>`).join("");
   const axis = t.windows.map(w => `<div class="gantt-axis-cell"><b>${esc(w.from)}</b><span>→ ${esc(w.to)}</span></div>`).join("");
   const slots = [0, 1, 2, 3].map(i => `<span class="gantt-slot" style="grid-column:${i + 1}" aria-hidden="true"></span>`).join("");
-  const lanes = t.lanes.map(l => `
+  const lanes = t.lanes.map(l => {
+    const active = l.state === "ready" || l.state === "running";
+    const stateTag = l.state === "running" ? "RUNNING" : l.state === "ready" ? "TODAY" : "";
+    return `
     <div class="gantt-row">
       <div class="gantt-lane-label"><span class="gantt-lane-id">${esc(l.id)}</span><span class="gantt-lane-name">${esc(l.name)}</span></div>
       <div class="gantt-track">
         ${slots}
-        <div class="gantt-bar gantt-bar--${esc(l.arm)}${l.state === "ready" ? " is-ready" : ""}" style="grid-column:${l.window + 1} / span 1" title="${esc(l.id)}: ${esc(l.dates)} — ${esc(l.name)}">
-          <span class="gb-id">${esc(l.id)}</span><span class="gb-dates">${esc(l.dates)}</span>${l.state === "ready" ? `<span class="gb-state">TODAY</span>` : ""}
+        <div class="gantt-bar gantt-bar--${esc(l.arm)}${active ? " is-ready" : ""}" style="grid-column:${l.window + 1} / span 1" title="${esc(l.id)}: ${esc(l.dates)} — ${esc(l.name)}">
+          <span class="gb-id">${esc(l.id)}</span><span class="gb-dates">${esc(l.dates)}</span>${stateTag ? `<span class="gb-state">${stateTag}</span>` : ""}
         </div>
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
   $("gantt").innerHTML = `
     <div class="gantt-head"><div></div><div class="gantt-axis">${axis}</div></div>
     ${lanes}
@@ -1603,9 +1623,9 @@ function renderTime() {
   $("ganttLegend").innerHTML = `
     <span class="legend-item"><span class="swatch swatch-a"></span>Arm A · Power Mode off</span>
     <span class="legend-item"><span class="swatch swatch-b"></span>Arm B · Power Mode on</span>
-    <span class="legend-item"><span class="swatch swatch-ready"></span>Starts today (A1)</span>
+    <span class="legend-item"><span class="swatch swatch-ready"></span>Today / running (A1)</span>
     <span class="legend-item"><span class="swatch swatch-gap"></span>Recharge between runs</span>
-    <span class="legend-item"><span class="swatch swatch-report"></span>Report &amp; tuning (5 Jan)</span>`;
+    <span class="legend-item"><span class="swatch swatch-report"></span>Report &amp; tuning (${esc(t.reportDate)})</span>`;
   $("timelineFoot").innerHTML = rich(t.foot);
 }
 
@@ -1614,8 +1634,9 @@ function renderDaily() {
   const d = DATA.daily;
   const v = validCount();
   const total = d.days.length;
+  const runningDay = d.days.find(x => x.status === "running");
   $("dailyHeadline").textContent = v === 0
-    ? `0 of ${total} valid days. The clock starts with A1.`
+    ? (runningDay ? `0 of ${total} valid days. ${runningDay.id} is running — day 1 of 4.` : `0 of ${total} valid days. The clock starts with A1.`)
     : `${v} of ${total} valid days collected.${v < total ? " Keep going." : " Proof set complete — report and tune."}`;
   $("dailyProgress").innerHTML = `
     <div class="progress-head">
@@ -1637,7 +1658,7 @@ function renderDaily() {
     </div>
     <div class="phone-battery">
       <div class="batt-head"><span class="batt-value">${esc(p.batteryLabel)}</span><span class="chip chip-progress"><i class="c-dot"></i>${esc(p.batteryState)}</span></div>
-      <div class="batt-track" role="img" aria-label="Battery ${esc(p.batteryLabel)}, charging over USB"><span style="width:${Math.max(0, Math.min(100, Number(p.batteryPct) || 0))}%"></span></div>
+      <div class="batt-track" role="img" aria-label="Battery ${esc(p.batteryLabel)}"><span style="width:${Math.max(0, Math.min(100, Number(p.batteryPct) || 0))}%"></span></div>
       <div class="batt-note">${rich(p.wallNote)}</div>
     </div>
     <div class="phone-facts">
@@ -1756,7 +1777,7 @@ function applyTaskFilters() {
   });
   $("taskCount").textContent = shown;
   $("taskEmpty").hidden = shown !== 0;
-  $("taskFoot").innerHTML = `Showing <strong>${shown}</strong> of ${rows.length} items. Estimates are elapsed calendar days from 31 Dec 2026, assuming A1 starts today. <strong>External</strong> = Google, Paystack, devices or testers. Only the daily-use A/B sits on the launch clock.`;
+  $("taskFoot").innerHTML = `Showing <strong>${shown}</strong> of ${rows.length} items. Estimates are elapsed calendar days from 1 Jan 2027, assuming A1 starts today after charging. <strong>External</strong> = Google, Paystack, devices or testers. Only the daily-use A/B sits on the launch clock.`;
 }
 
 function renderTasks() {

@@ -1,0 +1,10 @@
+unix_time,elapsed_s,cap,charge_counter,current_now,voltage,temp,status,plugged,charging,brightness,brightness_mode,timeout,interactive,screen_on_ms,unlocks,active,auto_started,start_level,elapsed_minutes,recent_count
+1798725455136,0,100,4995000,-641000,4316000,362,Discharging,0,false,32,0,15000,true,28,0,false,false,0,0,0
+1798725671302,216,100,4985000,-381000,4316000,362,Discharging,0,false,32,0,15000,true,216211,0,false,false,0,0,0
+1798725731341,276,100,4985000,-268000,4316000,362,Discharging,0,false,32,0,15000,true,276235,0,false,false,0,0,0
+1798725984289,529,100,4975000,-329000,4316000,362,Discharging,0,false,32,0,15000,true,529208,0,false,false,0,0,0
+1798726366321,911,99,4965000,-296000,4271000,384,Discharging,0,false,32,0,15000,true,911227,0,false,false,0,0,0
+1798726595448,1140,99,4955000,-275000,4271000,384,Discharging,0,false,32,0,15000,true,1140368,0,false,false,0,0,0
+1798726641620,1186,99,4955000,-211000,4286000,393,Discharging,0,false,32,0,180000,true,1186519,0,false,false,0,0,0
+1798726715550,1260,99,4950000,-215000,4286000,393,Discharging,0,false,32,0,180000,true,1260475,0,false,false,0,0,0
+1798726762263,1307,99,4950000,-274000,4286000,393,Discharging,0,false,32,0,15000,true,1307159,0,false,false,0,0,0

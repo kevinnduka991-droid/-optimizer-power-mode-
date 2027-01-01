@@ -1,0 +1,11 @@
+label=A1
+started_at=2026-12-31T15:19:47+0100
+device=ITEL itel A673L
+android=15 sdk=35
+app_version=8.4 (code 16)
+start_cap=98
+start_charge_counter=4900000
+start_brightness=32
+start_brightness_mode=0
+start_timeout=15000
+logger=daily-use-v1 no-wakelock no-mock
