@@ -86,32 +86,35 @@ APK; see the 1 Jan 2027 checkpoint at the top of this README.
 > into chat or the repo.
 
 
-> **Current checkpoint — 1 Jan 2027 18:12 WAT (v8.4, code 16).** **0/4 valid
+> **Current checkpoint — 1 Jan 2027 22:00 WAT (v8.4, code 16).** **0/4 valid
 > daily-use days; A1 attempt 6 is running.** Clean start **1 Jan 15:03:43 WAT
 > at 99% unplugged** (meta `start_cap=99`, no-wakelock no-mock, mode off/watcher
-> paused); **202 clean rows by 18:07, 99→74%**, all plugged=0, charging=false,
-> Discharging, active=false, auto_started=false, brightness 32/0/15000; **0
-> charging rows, 0 active rows**. Between ~17:24 and 18:07 the phone+host
-> switched from the phone hotspot to home Wi-Fi `MTN_4G_11A592` (~18:04; phone
-> `192.168.0.149`, host `wlp1s0 192.168.0.140`; hotspot OFF). Host watcher
-> `qrd-daily-watch` went unreachable on the old hotspot IP during the switch,
-> but the phone logger ran clean; **watcher restarted 18:07:12 WAT (MainPID
-> 184652)** on TCP adb `192.168.0.149:5555`. `daily_watch.sh` (backup
-> `daily_watch.sh_pre_1806.bak`) now auto-resolves the phone via adb mDNS
-> (`adb-152934558S004858 _adb._tcp 192.168.0.149:5555`) and reconnects the
-> active Wi-Fi profile if the host link drops. Stop/pull/validate target
-> unchanged **2 Jan 15:08:39 WAT** (24 h + 5 min) or stop file/≤10%. **Attempts
-> 1–5 invalid and archived** under `measurements/2026-12-31/daily_invalid/`:
-> attempts 1–3 HiOS Battery Lab cgroup freeze / Phone Master lock-screen
-> cleanup force-stop / stale logger prefs; attempt 4 clean 98→15% over 16.58 h
-> then laptop USB charging at 08:15 WAT (40 charging rows, stopped 08:47 at
-> 25%, 17.1504 h); **attempt 5** armed deferred at 96% 11:29:41, clean start
-> 11:31:50 (9 clean rows 11:31:50–11:37:50, 96→95%), then physically plugged
-> into laptop USB at 11:38:23 WAT → first charging row 11:38:30, 168 charging
-> rows to 13:01:43 stop at 95%; 177 rows, 1.4982 h, validator invalid for
-> mid-run charging + short/end cap; archived in `attempt5_usb_plugged/` with
+> paused). **22:00 read-only mid-run check clean: 437 rows by 21:59:44 (438 at
+> 22:00:44), 99→55%, elapsed 6.93 h, screen-on 4.97 h (322 interactive rows),
+> 0 unlocks, max gap 93 s (0 gaps >180 s), charge counter 4,940,000→2,745,000
+> µAh**; all plugged=0, charging=false, Discharging, active=false,
+> auto_started=false; **0 charging rows, 0 active rows, 0 auto rows**;
+> brightness 32/0/15000; phone Asleep; settings 32/0/15000/stay_on 0/auto_time
+> 1. Host watcher `qrd-daily-watch` active **MainPID 184652** (status updated
+> 22:00:44, rows=438, logger=running, stopfile=no; 0 UNREACHABLE entries since
+> 18:07), TCP adb `192.168.0.149:5555` online over home Wi-Fi `MTN_4G_11A592`
+> (phone `192.168.0.149`, host `wlp1s0 192.168.0.140`, hotspot OFF); mDNS
+> `adb-152934558S004858`; watcher was unreachable 17:24–18:07 during the
+> hotspot→home-Wi-Fi switch and restarted 18:07:12; `daily_watch.sh` now
+> auto-resolves via mDNS and reconnects the active Wi-Fi profile if the host
+> link drops. Host keep_awake pid 2308 + systemd-inhibit active; drain_active
+> present; `qrd-charge-gate` and `quickrecharge-drain` inactive. Stop/pull/
+> validate target unchanged **2 Jan 15:08:39 WAT** (24 h + 5 min; ~17.1 h
+> remaining at 22:00) or phone stop file/≤10%. **Attempts 1–5 invalid and
+> archived** under `measurements/2026-12-31/daily_invalid/`: attempts 1–3 HiOS
+> Battery Lab cgroup freeze / Phone Master lock-screen cleanup force-stop /
+> stale logger prefs; attempt 4 clean 98→15% over 16.58 h then laptop USB
+> charging at 08:15 WAT (40 charging rows, stopped 08:47 at 25%, 17.1504 h);
+> **attempt 5** clean 9 rows 11:31:50–11:37:50 at 96→95%, then laptop USB
+> plugged at 11:38:23 WAT → 168 charging rows to 13:01:43 stop at 95%; 177
+> rows, 1.4982 h, validator invalid; archived in `attempt5_usb_plugged/` with
 > README; old phone files deleted. **Phone now:** Itel A673L / Android 15,
-> **74% unplugged** at 18:07 WAT, on home Wi-Fi `MTN_4G_11A592`
+> **55% unplugged** at 21:59 WAT, on home Wi-Fi `MTN_4G_11A592`
 > (`wlan0 192.168.0.149/24`, hotspot off), TCP adb online, keyguard locked
 > (headless adb only), settings 32/0/15000, `stay_on_while_plugged_in=0`,
 > `auto_time=1`; fresh **standaloneTest APK from green CI `52964500376`**
@@ -123,10 +126,10 @@ APK; see the 1 Jan 2027 checkpoint at the top of this README.
 > unplugged, use it normally, keep phone + host on the same Wi-Fi (currently
 > MTN_4G_11A592) or hotspot and host awake; **never reconnect any charger or
 > laptop USB for the full 24 h** (attempts 4 and 5 both died on USB charging).
-> OpenCode reviews: mid-run check 1 Jan 22:00 WAT and stop/validation review
-> 2 Jan 16:00 WAT (network-updated automations active). Local dashboard,
-> protocol and attempts 1–5 archives pushed via GitHub API. The older 31 Dec
-> checkpoints below are historical.
+> OpenCode automation: 22:00 mid-run check completed (read-only, clean);
+> stop/validation review 2 Jan 16:00 WAT. Local dashboard, protocol and
+> attempts 1–5 archives pushed via GitHub API. The older 31 Dec checkpoints
+> below are historical.
 
 ---
 
@@ -142,7 +145,7 @@ APK; see the 1 Jan 2027 checkpoint at the top of this README.
 | Stability (18–22 Dec 2026) | Background-service crashes no longer open a crash screen over another app; crash record committed synchronously; recovery dialog with **Copy**; `PromptGate` ignores repeated same-package window events; service callbacks guarded; lazy single `ReactHost`. **20 Dec:** app blocker status follows Android's global accessibility switch, and session runtime counts only on-battery minutes (charging pauses the clock and is never reported as achieved runtime). **22 Dec:** outbox priority ordering + `materialisePending()` before sample queue fix the live `sync_rejected` race. Phone verification in §5 |
 | Real phone | Itel A673L / Android 15 (the only device tested end-to-end) |
 | Core loop | Verified on Itel A673L: earlier 4/4 mandatory-accessibility setup and prompt Allow/Keep/Home/screen-off flow, exact-30 auto-start (earlier build `50272935406`), charging wait, manual-End suppression/re-arm, clamped power-control truth, End restore, notification End action, watcher health/restart, crash reporter, Delete my data. **23 Dec safe-mode default / optional strict flow phone-verified on CI `51329904420` standaloneTest APK** (accessibility-off 3/3 setup, exact-30 auto-start, safe launch, strict warning/opt-in, Allow/Keep, pause/resume via notification/tile/Setup/Active, tile silent-enable guard, Battery Saver settings launch, 220/0/15000 restore; details §5). **v8.4 change:** the old missed-crossing catch-up below 30 (which fired at 28%/27% in v8.3) is removed; fresh v8.4 install at real 24% waited without starting (below-30 phone check, §5); the 24% session that appeared during phone use was confirmed manual (`startLevel=24`), ended cleanly and settings restored, and the v8.4 release APK is installed fresh waiting below 30 at 18%; positive exact-30 start, charging-wait and suppression/re-arm re-test on v8.4 are pending a charger (unit tests cover the rule) |
-| Daily-use proof | **0/4 valid days; A1 attempt 6 is running.** standaloneTest `DailyLoggerService`, `tools/daily_ab.sh`, `tools/daily_use_report.py`, `measurements/2026-12-31/DAILY_USE_PROTOCOL.md` (A1→B1→A2→B2, 2 valid days/arm minimum, normal settings, no wake lock/mock/charging, B must auto-start at exactly 30% with `start_level=30`). Attempts 1–5 invalid and archived in `measurements/2026-12-31/daily_invalid/` (attempt 5: clean 9 rows from 11:31:50 at 96%, then laptop USB plugged 11:38:23 WAT → 168 charging rows, stopped 13:01:43 at 95%, validator invalid; archived `attempt5_usb_plugged/`). Fresh standaloneTest APK CI `52964500376` (SHA-256 `f9d83bd9…`) installed 1 Jan 08:57; wall charger took phone 92→96%; gate armed A1 attempt 6 deferred 14:45:59, unplugged/woken → first row 15:03:43 at 99%; by 18:07 **202 clean rows, 99→74%** (0 charging rows, 0 active rows). Phone+host switched to home Wi-Fi MTN_4G_11A592 (~18:04; phone 192.168.0.149, host 192.168.0.140; hotspot off); host watcher restarted 18:07:12 on 192.168.0.149:5555 with mDNS auto-discovery (adb-152934558S004858) + active-Wi-Fi reconnect; stop target 2 Jan 15:08:39 WAT. Tooling dry run at 18% (A9/B9, not evidence) passed and fixed the report ms-timestamp bug. |
+| Daily-use proof | **0/4 valid days; A1 attempt 6 is running.** standaloneTest `DailyLoggerService`, `tools/daily_ab.sh`, `tools/daily_use_report.py`, `measurements/2026-12-31/DAILY_USE_PROTOCOL.md` (A1→B1→A2→B2, 2 valid days/arm minimum, normal settings, no wake lock/mock/charging, B must auto-start at exactly 30% with `start_level=30`). Attempts 1–5 invalid and archived in `measurements/2026-12-31/daily_invalid/` (attempt 5: clean 9 rows from 11:31:50 at 96%, then laptop USB plugged 11:38:23 WAT → 168 charging rows, stopped 13:01:43 at 95%, validator invalid; archived `attempt5_usb_plugged/`). Fresh standaloneTest APK CI `52964500376` (SHA-256 `f9d83bd9…`) installed 1 Jan 08:57; wall charger took phone 92→96%; gate armed A1 attempt 6 deferred 14:45:59, unplugged/woken → first row 15:03:43 at 99%; **22:00 read-only mid-run check clean: 437 rows by 21:59:44 (438 at 22:00:44), 99→55%, elapsed 6.93 h, screen-on 4.97 h, 0 unlocks, max gap 93 s, 0 charging/active/auto rows** (brightness 32/0/15000). Phone+host on home Wi-Fi MTN_4G_11A592 (phone 192.168.0.149, host 192.168.0.140; hotspot off); host watcher active MainPID 184652 (restored 18:07:12 after the 17:24–18:07 network switch) on 192.168.0.149:5555 with mDNS auto-discovery (adb-152934558S004858) + active-Wi-Fi reconnect; stop target 2 Jan 15:08:39 WAT (~17.1 h remaining at 22:00). Tooling dry run at 18% (A9/B9, not evidence) passed and fixed the report ms-timestamp bug. |
 | Standalone test build | `optimizer-standalone-test-apk` embeds JS, loads with Metro stopped; test-only licence bypass isolated to `standaloneTest`; release stays locked |
 | v8.3 trial + activation ad | **CI `52863677321` green and phone-verified 31 Dec 2026 on Itel A673L / Android 15** with the release and standaloneTest APKs. Fresh release showed `LICENCE 30D TRIAL`, `WATCHER ON`, `TRIAL ACTIVE` with 30 days left and `PAYMENTS ARE NOT OPEN YET` (no price/checkout). A real service auto-start at 28% showed `AUTO-STARTED AT 28%`, applied brightness 15 / timeout 30 s, and restored 32 / 0 / 300000 on End. Phone clock +31 days locked the app (`LOCKED · TRIAL ENDED`), stopped `PowerService`, ended the active session and restored 32 / 0 / 300000; `--ez auto_activation_ad true` while locked showed no ad. standaloneTest clean-state auto-start at 28% opened the Google test `Test Ad` full screen first, closing returned to MainActivity, manual start via `TestControlReceiver` showed no ad, and direct activation extra showed `Test Ad` without an orphan overlay. Release owner-unit activation was requested but no production ad filled within 7 s — AdMob serving/account verification remains open (§5, §11 T7) |
 | Ten-hour measurement | **Matched 10-hour pair completed under v8.2 (one pair; repeat pending).** **27–28 Dec:** old v8.0 policy pair showed no saving (100→44% both; mean current −277.9 vs −279.8 mA) because brightness stayed 220 for 92.7% of Run B. **28–29 Dec:** v8.1 Run B improved mean current 14.9% (236.5 vs 277.9 mA) and counter 16.5% (234.5 vs 281.0 mA), projecting +3.2–3.5 h, but SAVER failed to apply brightness 135 at 80% (fixed in v8.2). **29–30 Dec v8.2 Run B vs 27 Dec Run A baseline:** Run B 3,596 rows / 600.05 min / 100→69%, brightness 15 (1,312 rows) and 30 (2,284 rows), 0 charging/positive-current/counter-rise rows; Run A 3,597 rows / 600.07 min / 100→44%, brightness 220. Mean `current_now` **160.7 vs 277.9 mA = 42.2% lower**; charge counter **155.0 vs 281.0 mA = 44.8% lower**; regression slope **167.2 vs 288.7 mA = 42.1% lower**; projections **31.11 vs 17.99 h (+13.12 h)**, **32.26 vs 17.80 h (+14.47 h)** and **29.91 vs 17.32 h (+12.59 h)**. One pair only; time of day differed, mock froze voltage/temp the whole run, screen-on wake-lock scenario, trimming not isolated, started via test receiver because phone was PIN-locked — supports more than 10 extra projected hours **in this scenario only, not as a general guarantee** (§3, `measurements/2026-12-29/`) |
@@ -150,7 +153,7 @@ APK; see the 1 Jan 2027 checkpoint at the top of this README.
 | Payments | **Deliberately disabled in the app for v8.3 (`PAYMENTS_OPEN = false`)**: no payment account or final price is set up, so after the 30-day free trial the paywall says **“Payments are not open yet”** and no checkout/restore request is sent. The dormant direct-APK backend remains live at https://quickrecharge-license.netlify.app in **Paystack test mode** with migration `004` applied and placeholder `₦500` — not real pricing. Existing device-bound tokens still validate; the 30 Dec 2026 live test-mode purchase/revoke/reinstall phone evidence is historical (see §9). Debug/standaloneTest bypass the trial/licence gate for testing only |
 | Public website | **Live pre-launch preview** at https://quickreecharge.com with customer service (AI chat + human form) and "Launching soon on Google Play" state; **restored unchanged** to deploy `6b2f03bffc97421ab70bb656` (owner instruction: do not touch the website). Its privacy page predates v8.3 ads/trial and must not be edited without owner approval. `npm run check` now **140 checks**, `npm run test:license` 24 tests (16 licence + 8 website support/Netlify) |
 | Launch | **Not ready to publish or take money:** in-app payments are switched off (`PAYMENTS_OPEN = false`); no payment account, live key or final price is configured; release is debug-signed with placeholder `com.optimizer`; AdMob account/serving status is unverified; real release keystore/AAB, unique application id, Play Console listing and declarations are still required (plus Play policy declarations for ads and Accessibility). Apple App Store is not possible (Android only) |
-| Phone after tests | **A1 attempt 6 running — see §8.** 1 Jan 2027 18:07 WAT: fresh standaloneTest APK CI `52964500376` (v8.4 code 16, SHA-256 `f9d83bd9…`) installed 08:57 WAT; `POST_NOTIFICATIONS` granted; settings 32 / mode 0 / timeout 15000 / `stay_on 0` / `auto_time 1`; active A1 attempt 6 logger files on phone (202 rows); real **74% unplugged Discharging** (A1 running, Power Mode off); home Wi-Fi `MTN_4G_11A592` (`wlan0 192.168.0.149`, host `wlp1s0 192.168.0.140`, hotspot off); TCP adb `192.168.0.149:5555` online without USB; host watcher restarted 18:07:12 (MainPID 184652) with mDNS auto-discovery; keyguard locked. Battery Lab No Restrictions; Phone Master temporarily disabled (`enabled=3`) until A1–B2 finish. |
+| Phone after tests | **A1 attempt 6 running — see §8.** 1 Jan 2027 22:00 WAT: fresh standaloneTest APK CI `52964500376` (v8.4 code 16, SHA-256 `f9d83bd9…`) installed 08:57 WAT; `POST_NOTIFICATIONS` granted; settings 32 / mode 0 / timeout 15000 / `stay_on 0` / `auto_time 1`; active A1 attempt 6 logger files on phone (437 rows by 21:59, live 440 at 22:02:44); real **55% unplugged Discharging** (A1 running, Power Mode off, phone Asleep); home Wi-Fi `MTN_4G_11A592` (`wlan0 192.168.0.149`, host `wlp1s0 192.168.0.140`, hotspot off); TCP adb `192.168.0.149:5555` online without USB; host watcher active MainPID 184652 (restarted 18:07:12, status 22:00:44 rows=438 logger=running stopfile=no) with mDNS auto-discovery; keyguard locked. Battery Lab No Restrictions; Phone Master temporarily disabled (`enabled=3`) until A1–B2 finish. |
 
 ---
 
@@ -1005,7 +1008,7 @@ needed. Full details: [`PRIVACY.md`](PRIVACY.md).
 
 ## 8. Phone cleanup after the tests
 
-**Current state — 1 Jan 2027 18:07 WAT (A1 attempt 6 running, unplugged, home Wi-Fi):**
+**Current state — 1 Jan 2027 22:00 WAT (A1 attempt 6 running, unplugged, home Wi-Fi; 22:00 read-only mid-run check clean):**
 Itel A673L / Android 15, package `com.optimizer`.
 
 - Install: **v8.4/code 16 standaloneTest APK** from CI `52964500376` (commit
@@ -1016,36 +1019,43 @@ Itel A673L / Android 15, package `com.optimizer`.
   files removed from phone; no active Power Mode session (arm A).
 - Settings: brightness **32** manual (mode **0**), screen timeout **15000 ms**,
   `stay_on_while_plugged_in=0`, `auto_time=1`; accessibility off; DND off.
-- Battery/power: real **74% unplugged, Discharging** at 18:07 WAT (no AC, USB
-  or wireless power). **A1 attempt 6 started 15:03:43 WAT at 99% unplugged**;
-  **202 rows by 18:07**, all plugged=0, charging=false, Discharging,
-  active=false, auto_started=false; 0 charging rows, 0 active rows; brightness
-  32/0/15000; meta no-wakelock no-mock. Heavy screen use is draining faster.
-  Target stop **2 Jan 15:08:39 WAT** by `qrd-daily-watch` (24 h + 5 min) or
-  phone stop file/≤10% (an early stop at ≤10% can still validate). **Do not
-  connect any charger or laptop USB during the run.**
+- Battery/power: real **55% unplugged, Discharging** at 21:59 WAT (no AC, USB
+  or wireless power); phone Asleep at the 22:00 check. **A1 attempt 6 started
+  15:03:43 WAT at 99% unplugged**; **22:00 read-only mid-run check clean:
+  437 rows by 21:59:44 (438 at 22:00:44), 99→55%, elapsed 6.93 h, screen-on
+  4.97 h, 0 unlocks, max gap 93 s, charge counter 4,940,000→2,745,000 µAh**,
+  all plugged=0, charging=false, Discharging, active=false,
+  auto_started=false; 0 charging rows, 0 active rows, 0 auto rows; brightness
+  32/0/15000; meta no-wakelock no-mock. Heavy screen use (~6.4 points/h
+  average) could hit ≤10% before 24 h. Target stop **2 Jan 15:08:39 WAT** by
+  `qrd-daily-watch` (24 h + 5 min; ~17.1 h remaining at 22:00) or phone stop
+  file/≤10% (an early stop at ≤10% can still validate). **Do not connect any
+  charger or laptop USB during the run.**
 - Network: phone is on home Wi-Fi `MTN_4G_11A592` (`wlan0
   192.168.0.149/24`, hotspot `空所 ` off); host `wlp1s0` is on the same Wi-Fi
-  `192.168.0.140`; TCP adb `192.168.0.149:5555` online without USB;
+  `192.168.0.140`; TCP adb `192.168.0.149:5555` online without USB at 22:00;
   `adb mdns services` shows `adb-152934558S004858 _adb._tcp
   192.168.0.149:5555`. Host watcher was unreachable 17:24–18:07 on the old
   hotspot IP during the switch; phone logger kept running clean. Watcher
-  restarted 18:07:12 (MainPID 184652); `daily_watch.sh` now auto-resolves the
-  phone via mDNS and reconnects the active Wi-Fi profile (fallback
+  restarted 18:07:12 (MainPID 184652) and was active at 22:00 (status updated
+  22:00:44; 0 UNREACHABLE entries since 18:07); `daily_watch.sh` auto-resolves
+  the phone via mDNS and reconnects the active Wi-Fi profile (fallback
   `MTN_4G_11A592` UUID `c9d06709-269c-4f9b-9ed4-f22217f2062b`) if the host link
   drops. Keyguard securely locked (PIN unknown, headless adb only).
 - HiOS: Battery Lab → per-app **No Restrictions** set; Phone Master
   temporarily disabled-user (`enabled=3`) until A1–B2 finish — re-enable and
   verify after daily runs.
-- Host: `keep_awake.sh` + `systemd-inhibit` active; `qrd-daily-watch` active
-  (pid 184652, restarted 18:07:12) running
+- Host: `keep_awake.sh` (pid 2308) + `systemd-inhibit` active;
+  `qrd-daily-watch` active (pid 184652, restarted 18:07:12) running
   `~/.config/quickrecharge/daily_watch.sh A1 192.168.0.149:5555`; logs in
   `~/.config/quickrecharge/daily_A1_watch.log` / status
-  `daily_A1_watch_status.txt`. It stops/pulls/validates via
+  `daily_A1_watch_status.txt` (22:00:44: `state=running cap=55 rows=438
+  logger=running stopfile=no`). It stops/pulls/validates via
   `tools/daily_ab.sh stop A1` over TCP at 24 h + 5 min, phone stop file or
-  ≤10%; it never plugs in or mocks. `qrd-charge-gate` exited after the CSV
-  appeared. OpenCode reviews: 1 Jan 22:00 WAT mid-run check; 2 Jan 16:00 WAT
-  stop/validation review.
+  ≤10%; it never plugs in or mocks. `qrd-charge-gate` and
+  `quickrecharge-drain` inactive. OpenCode reviews: 1 Jan 22:00 WAT mid-run
+  check completed (read-only, clean); 2 Jan 16:00 WAT stop/validation review
+  scheduled.
 - Daily evidence: **0/4 valid days.** A1 attempts 1–5 are invalid and
   archived in `measurements/2026-12-31/daily_invalid/`; attempt 5
   (`attempt5_usb_plugged/`): armed deferred at 96% 11:29:41, clean start

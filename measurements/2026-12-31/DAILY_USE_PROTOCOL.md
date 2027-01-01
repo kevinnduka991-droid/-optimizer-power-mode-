@@ -229,7 +229,7 @@ therefore secondary. This was decided while A1 attempt 6 was at 60%, before its
 it as `low_zone`. It does not change which days count as valid. The unlock
 count has read 0 in every run so far, so do not rely on it to match usage.
 
-## Current status (1 Jan 2027 18:12 WAT)
+## Current status (1 Jan 2027 22:00 WAT)
 
 - **Builds / snapshot:** v8.4 exact-30 and daily logger built (commits
   `4433ad6`, `7b4b208`; CI `52883725895` green: 140 static checks, 69 Kotlin
@@ -248,20 +248,27 @@ count has read 0 in every run so far, so do not rely on it to match usage.
   Battery Lab → No Restrictions is set; Phone Master is temporarily
   disabled-user (`enabled=3`) until A1–B2 finish.
 - **A1 attempt 6 is running — clean start 15:03:43 WAT at 99% unplugged.**
-  Phone at **74% unplugged, Discharging at 18:07 WAT**; **202 rows by 18:07**,
-  all plugged=0, charging=false, active=false, auto_started=false, brightness
-  32/0/15000; 0 charging rows, 0 active rows; meta `start_cap=99`,
-  no-wakelock no-mock; mode off (watcher paused). Around ~18:04 the phone and
-  host moved from the phone hotspot to home Wi-Fi `MTN_4G_11A592` (phone
-  `192.168.0.149`, host `192.168.0.140`, hotspot off). Host watcher
-  `qrd-daily-watch` was unreachable 17:24–18:07 on the old hotspot serial but
-  the phone logger ran clean; **watcher restarted 18:07:12 WAT (MainPID
-  184652)** on `192.168.0.149:5555`. `daily_watch.sh` (backup
-  `daily_watch.sh_pre_1806.bak`) now auto-resolves the phone via adb mDNS
-  (`adb-152934558S004858 _adb._tcp 192.168.0.149:5555`) and reconnects the
-  active Wi-Fi profile if the host link drops. Stop/pull/validate target
-  **2 Jan 2027 15:08:39 WAT** (24 h + 5 min) or phone stop file/≤10%; heavy
-  screen use may reach ≤10% before 24 h, and a valid day may end ≤10%.
+  **22:00 read-only mid-run check clean: 437 rows by 21:59:44 (438 at
+  22:00:44), 99→55%, elapsed 6.93 h, screen-on 4.97 h (322 interactive rows),
+  0 unlocks, max gap 93 s (1 gap >90 s, 0 >180 s), charge counter
+  4,940,000→2,745,000 µAh; all plugged=0, charging=false, Discharging,
+  active=false, auto_started=false; 0 charging rows, 0 active rows, 0 auto
+  rows; brightness 32/0/15000; meta `start_cap=99`, no-wakelock no-mock;
+  mode off (watcher paused); phone Asleep.** The primary comparison
+  (30%→10%) was fixed at 20:51 WAT while A1 attempt 6 was at ~60%, before any
+  B day and before A1 entered the zone (A1 was still 55% at 21:59).
+  Phone and host are on home Wi-Fi `MTN_4G_11A592` (phone `192.168.0.149`,
+  host `192.168.0.140`, hotspot off). Host watcher `qrd-daily-watch` was
+  unreachable 17:24–18:07 on the old hotspot serial but the phone logger ran
+  clean through the switch; **watcher restarted 18:07:12 WAT (MainPID 184652)**
+  on `192.168.0.149:5555` and was active at 22:00 (status updated 22:00:44,
+  rows=438, logger=running, stopfile=no; 0 UNREACHABLE entries since 18:07).
+  `daily_watch.sh` (backup `daily_watch.sh_pre_1806.bak`) auto-resolves the
+  phone via adb mDNS (`adb-152934558S004858 _adb._tcp 192.168.0.149:5555`) and
+  reconnects the active Wi-Fi profile if the host link drops. Stop/pull/
+  validate target **2 Jan 2027 15:08:39 WAT** (24 h + 5 min; ~17.1 h remaining
+  at 22:00) or phone stop file/≤10%; heavy screen use (~6.4 points/h average)
+  may reach ≤10% before 24 h, and a valid day may end ≤10%.
   **Leave the phone unplugged and use it normally; keep phone + host on the
   same Wi-Fi (currently MTN_4G_11A592) or hotspot and host awake; never
   reconnect any charger or laptop USB for the full 24 h.**
@@ -295,19 +302,22 @@ count has read 0 in every run so far, so do not rely on it to match usage.
 - **Tooling-only dry run (31 Dec 04:13–04:15 WAT, NOT evidence):** A9/B9 at
   18% with `DAILY_ALLOW_LOW=1`; validated pull/parse and fixed ms timestamp
   handling in `tools/daily_use_report.py`.
-- **Phone state now (1 Jan 18:07 WAT):** Itel A673L / Android 15, **74%
-  unplugged Discharging**, keyguard securely locked (PIN unknown, headless
-  adb only). Phone is on home Wi-Fi `MTN_4G_11A592` (`wlan0 192.168.0.149`,
-  hotspot off); host `wlp1s0` is on the same Wi-Fi `192.168.0.140`; TCP adb
-  `192.168.0.149:5555` online without USB; mDNS name
-  `adb-152934558S004858`. **No active Power Mode session; A1 attempt 6 logger
-  running; 0 valid daily days.**
+- **Phone state now (1 Jan 22:00 WAT):** Itel A673L / Android 15, **55%
+  unplugged Discharging**, phone Asleep, settings 32 / mode 0 / timeout
+  15000 / `stay_on_while_plugged_in=0` / `auto_time=1`, keyguard securely
+  locked (PIN unknown, headless adb only). Phone is on home Wi-Fi
+  `MTN_4G_11A592` (`wlan0 192.168.0.149`, hotspot off); host `wlp1s0` is on
+  the same Wi-Fi `192.168.0.140`; TCP adb `192.168.0.149:5555` online without
+  USB; mDNS name `adb-152934558S004858`. **No active Power Mode session; A1
+  attempt 6 logger running (437 rows by 21:59, live 440 at 22:02:44); 0 valid
+  daily days.**
 - **Next steps:**
-  1. Leave the phone unplugged for the full 24 h; use it normally; keep phone
-     + host on the same Wi-Fi (currently MTN_4G_11A592) or hotspot and host
-     awake. Never reconnect USB or any charger. Host watcher stops/pulls/
-     validates on 2 Jan ~15:08:39 WAT (24 h + 5 min) or on phone stop file/≤10%.
-     Do not plug in to force a stop; an early end at ≤10% can still validate.
+  1. Leave the phone unplugged for the remaining ~17.1 h of the 24 h run; use
+     it normally; keep phone + host on the same Wi-Fi (currently
+     MTN_4G_11A592) or hotspot and host awake. Never reconnect USB or any
+     charger. Host watcher stops/pulls/validates on 2 Jan ~15:08:39 WAT
+     (24 h + 5 min) or on phone stop file/≤10%. Do not plug in to force a
+     stop; an early end at ≤10% can still validate.
   2. Confirm the validator says `valid: true`; only then count A1. If invalid,
      archive it and repeat A1 with a fresh label.
   3. After a valid A1: recharge to 95–100% with a wall charger (keep phone
