@@ -14,7 +14,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
-import androidx.core.view.WindowCompat
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultReactActivityDelegate
@@ -37,8 +36,7 @@ class MainActivity : ReactActivity() {
         // React Native screens expect null (not a restored fragment state).
         super.onCreate(null)
         try {
-            // Prevent edge-to-edge overlap with status bar on Android 15+ (SDK 35).
-            WindowCompat.setDecorFitsSystemWindows(window, true)
+            SystemBars.padContent(this)
         } catch (_: Throwable) {
         }
         showLastCrashIfAny()

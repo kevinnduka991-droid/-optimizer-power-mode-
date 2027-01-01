@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Drive QuickRecharge on a CI emulator: automatic 30% start, restore, and the release app's UI.
+
+Usage: emulator-play-check.py <standaloneTest.apk> <release.apk> <screenshot-dir>
+Only for emulators: it fakes the battery level.
+"""
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+PKG = "com.quickrecharge.app"
+MAIN = PKG + "/com.optimizer.MainActivity"
+test_apk, release_apk, shots = sys.argv[1:4]
+os.makedirs(shots, exist_ok=True)
+failures = []
+
+
+def adb(*args):
+    return subprocess.run(["adb", *args], capture_output=True, text=True, timeout=120).stdout.replace("\r", "")
+
+
+def sh(command):
+    return adb("shell", command).strip()
+
+
+def shot(name):
+    data = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
+    with open(f"{shots}/{name}.png", "wb") as f:
+        f.write(data)
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what, flush=True)
+    if not ok:
+        failures.append(what)
+    return ok
+
+
+def wait(test, seconds=30):
+    end = time.time() + seconds
+    while time.time() < end:
+        if test():
+            return True
+        time.sleep(1)
+    return False
+
+
+def nodes():
+    """(text, left, top, right, bottom) for every labelled node on screen."""
+    sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
+    try:
+        root = ET.fromstring(sh("cat /sdcard/ui.xml"))
+    except ET.ParseError:
+        return []
+    found = []
+    for n in root.iter("node"):
+        label = (n.get("text") or n.get("content-desc") or "").strip()
+        if label:
+            found.append((label, *map(int, re.findall(r"\d+", n.get("bounds")))))
+    return found
+
+
+def on_screen(text):
+    return any(text.lower() in n[0].lower() for n in nodes())
+
+
+def tap(text, scrolls=8):
+    """Scroll down until a button with exactly this label is visible, then tap it."""
+    width, height = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
+    for _ in range(scrolls):
+        for label, left, top, right, bottom in nodes():
+            if label.lower() == text.lower() and bottom < height * 0.93:
+                sh(f"input tap {(left + right) // 2} {(top + bottom) // 2}")
+                return True
+        sh(f"input swipe {width // 2} {int(height * .7)} {width // 2} {int(height * .35)} 400")
+        time.sleep(1)
+    return False
+
+
+def display_settings():
+    return tuple(sh("settings get system " + k) for k in ("screen_brightness_mode", "screen_brightness", "screen_off_timeout"))
+
+
+def install(apk):
+    adb("uninstall", PKG)
+    check("Success" in adb("install", "-r", apk), "install " + os.path.basename(apk))
+    if int(sh("getprop ro.build.version.sdk")) >= 33:
+        sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
+    sh(f"appops set {PKG} WRITE_SETTINGS allow")
+    sh(f"dumpsys deviceidle whitelist +{PKG}")
+
+
+def launch():
+    sh(f"am start -W -n {MAIN}")
+    return wait(lambda: on_screen("QuickRecharge"), 60)
+
+
+def service_running():
+    return "PowerService" in sh(f"dumpsys activity services {PKG}")
+
+
+sh("settings put system screen_brightness_mode 0")
+sh("settings put system screen_brightness 200")
+sh("settings put system screen_off_timeout 600000")
+sh("dumpsys battery unplug; dumpsys battery set status 3; dumpsys battery set level 31")
+before = display_settings()
+adb("logcat", "-c")
+
+print("== test build: automatic start at 30% ==")
+install(test_apk)
+check(launch(), "test build shows its UI")
+check(wait(service_running), "watcher service is running")
+time.sleep(5)
+check(display_settings() == before, "nothing changes at 31%")
+sh("dumpsys battery set level 30")
+check(wait(lambda: display_settings() != before, 90), "Power Mode starts at 30% and lowers display settings")
+print("before", before, "during", display_settings())
+time.sleep(8)
+shot("1-auto-started-at-30")
+sh(f"am broadcast -n {PKG}/com.optimizer.TestControlReceiver -a com.optimizer.action.TEST_END_SESSION")
+check(wait(lambda: display_settings() == before), "ending the session restores display settings")
+
+print("== release build: first run and manual start ==")
+sh("dumpsys battery set level 60")
+install(release_apk)
+check(launch(), "release build shows its UI")
+time.sleep(2)
+shot("2-release-first-run")
+if on_screen("Open Power Mode dashboard") or not on_screen("Start Power Mode now"):
+    check(tap("Open Power Mode dashboard"), "open the dashboard from the setup guide")
+    time.sleep(2)
+shot("3-release-dashboard")
+check(tap("Start Power Mode now"), "tap Start Power Mode now")
+check(wait(lambda: on_screen("Session running"), 20), "session screen opens")
+check(display_settings() != before, "manual start lowers display settings")
+shot("4-release-session")
+adb("shell", "input", "keyevent", "BACK")
+time.sleep(2)
+check(bool(sh("pidof " + PKG)) and service_running(), "session survives the back button")
+check(launch() and wait(lambda: on_screen("Session running"), 20), "session is still shown after reopening")
+sh(f"am force-stop {PKG}")
+check(launch(), "release build reopens after being killed")
+shot("5-release-reopened")
+
+crashes = sh("logcat -d -b crash")
+check(PKG not in crashes, "no crashes in the crash log")
+if PKG in crashes:
+    print(crashes[-6000:])
+if failures:
+    print("-- last screen:", [n[0] for n in nodes()][:60])
+    print(adb("logcat", "-d", "-t", "400", "*:E")[-8000:])
+sh("dumpsys battery reset")
+print("FAILED: " + "; ".join(failures) if failures else "PLAY EMULATOR CHECK OK")
+sys.exit(bool(failures))

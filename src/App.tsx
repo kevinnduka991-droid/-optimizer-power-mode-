@@ -222,11 +222,8 @@ export default function App() {
     );
   }
 
-  const topInset =
-    Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0;
-
   return (
-    <SafeAreaView style={[styles.root, {paddingTop: topInset}]}>
+    <SafeAreaView style={styles.root}>
       <StatusBar
         translucent={false}
         barStyle="light-content"
@@ -234,7 +231,7 @@ export default function App() {
       />
       <View style={styles.content}>{body}</View>
       {error || notice ? (
-        <View style={[styles.bannerHost, {top: topInset + 8}]} pointerEvents="box-none">
+        <View style={styles.bannerHost} pointerEvents="box-none">
           {error ? (
             <Banner
               message={error}
@@ -269,7 +266,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 14,
     right: 14,
-    top: 62,
+    top: 8,
     zIndex: 20,
   },
 });

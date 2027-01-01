@@ -4,7 +4,8 @@
 # Usage: tools/emulator-smoke.sh <path-to-standaloneTest.apk>
 set -euo pipefail
 APK="${1:?apk path required}"
-PKG="com.optimizer"
+PKG="com.quickrecharge.app"
+NS="com.optimizer"
 
 echo "== waiting for emulator =="
 adb wait-for-device
@@ -37,15 +38,15 @@ adb shell settings put system screen_brightness_mode 0 || true
 adb shell settings put system screen_brightness 120 || true
 
 echo "== launch =="
-adb shell am start -W -n "$PKG/.MainActivity"
+adb shell am start -W -n "$PKG/$NS.MainActivity"
 sleep 4
 PID="$(adb shell pidof "$PKG" | tr -d '\r')"
 test -n "$PID"
-adb shell dumpsys activity activities | grep -q "$PKG/.MainActivity"
+adb shell dumpsys activity activities | grep -q "$PKG/$NS.MainActivity"
 
 echo "== enable accessibility service =="
 for attempt in 1 2 3; do
-  adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.blocker.BlockerService"
+  adb shell settings put secure enabled_accessibility_services "$PKG/$NS.blocker.BlockerService"
   adb shell settings put secure accessibility_enabled 1
   sleep 3
   ACC="$(adb shell settings get secure accessibility_enabled | tr -d '\r')"
@@ -73,10 +74,10 @@ if adb shell dumpsys activity activities | grep -q "CrashActivity"; then
   echo "FAIL: CrashActivity opened while app was in background"
   exit 1
 fi
-adb shell am start -W -n "$PKG/.MainActivity"
+adb shell am start -W -n "$PKG/$NS.MainActivity"
 sleep 3
 adb shell pidof "$PKG" | tr -d '\r' | grep -q .
-adb shell dumpsys activity activities | grep -q "$PKG/.MainActivity"
+adb shell dumpsys activity activities | grep -q "$PKG/$NS.MainActivity"
 
 echo "== crash buffer =="
 adb logcat -d -b crash | grep -i "$PKG" || true

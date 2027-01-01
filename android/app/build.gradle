@@ -7,9 +7,19 @@ react {
 }
 
 /**
- * Release signing is intentionally not checked in. Configure a keystore
- * before shipping to a store. Debug builds use the standard debug key.
+ * The Play upload key is never checked in. Point quickrechargeUploadProperties
+ * (or QUICKRECHARGE_UPLOAD_PROPERTIES) at a private properties file with
+ * storeFile, storePassword, keyAlias and keyPassword. Without it, release APKs
+ * use the debug key so CI can still build, and bundleRelease refuses to run
+ * unless quickrechargeUnsigned is set (CI builds it unsigned; it is signed on
+ * the owner's computer, so the upload key never reaches CI).
  */
+def unsignedRelease = project.hasProperty("quickrechargeUnsigned")
+def uploadPropertiesPath = (project.findProperty("quickrechargeUploadProperties") ?: System.getenv("QUICKRECHARGE_UPLOAD_PROPERTIES") ?: "").toString().trim()
+def uploadProperties = new Properties()
+if (uploadPropertiesPath) {
+    file(uploadPropertiesPath).withInputStream { uploadProperties.load(it) }
+}
 def enableProguardInReleaseBuilds = false
 def jscFlavor = 'org.webkit:android-jsc:+'
 
@@ -30,14 +40,27 @@ android {
 
     namespace "com.optimizer"
     defaultConfig {
-        applicationId "com.optimizer"
+        // Permanent once the first bundle is uploaded to Google Play. The code
+        // namespace stays com.optimizer.
+        applicationId "com.quickrecharge.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 16
-        versionName "8.4"
+        versionCode 17
+        versionName "8.5"
         buildConfigField "String", "LICENSE_BACKEND_URL", buildConfigString(licenseBackendUrl)
         buildConfigField "String", "LICENSE_PUBLIC_KEY", buildConfigString(licensePublicKey)
         buildConfigField "String", "LICENSE_PRICE_LABEL", buildConfigString(licensePriceLabel)
+    }
+
+    signingConfigs {
+        if (uploadPropertiesPath) {
+            upload {
+                storeFile file(uploadProperties["storeFile"])
+                storePassword uploadProperties["storePassword"]
+                keyAlias uploadProperties["keyAlias"]
+                keyPassword uploadProperties["keyPassword"]
+            }
+        }
     }
 
     buildTypes {
@@ -45,9 +68,7 @@ android {
             // Standard AGP debug signing; no keystore file in the repo.
         }
         release {
-            // Signed with the debug key so CI can produce an installable APK.
-            // Replace with a real release keystore before Play Store upload.
-            signingConfig signingConfigs.debug
+            signingConfig unsignedRelease ? null : (uploadPropertiesPath ? signingConfigs.upload : signingConfigs.debug)
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
@@ -91,8 +112,14 @@ dependencies {
     } else {
         implementation jscFlavor
     }
-    // GMA Next-Gen SDK supports minSdk 24, compileSdk 35 and Kotlin 1.9+,
-    // matching this project (legacy play-services-ads 24.1+ needs Kotlin 2.1).
+    // GMA Next-Gen SDK supports minSdk 24, matching this project.
     implementation("com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0")
     testImplementation("junit:junit:4.13.2")
+}
+
+// A debug-signed bundle would be rejected by Google Play, so stop early.
+gradle.taskGraph.whenReady { graph ->
+    if (!unsignedRelease && !uploadPropertiesPath && graph.hasTask(":app:bundleRelease")) {
+        throw new GradleException("bundleRelease needs the Play upload key: set QUICKRECHARGE_UPLOAD_PROPERTIES")
+    }
 }

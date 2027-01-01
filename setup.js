@@ -24,9 +24,9 @@ const http = require('http');
 
 const ROOT = __dirname;
 const ANDROID = path.join(ROOT, 'android');
-const PKG = 'com.optimizer';
+const PKG = 'com.quickrecharge.app';
 const ACCESSIBILITY_COMPONENT =
-  'com.optimizer/com.optimizer.blocker.BlockerService';
+  'com.quickrecharge.app/com.optimizer.blocker.BlockerService';
 const MIN_NODE_MAJOR = 18;
 
 const c = {
@@ -623,7 +623,7 @@ async function main() {
   if (java == null) {
     warn('Java not found. Install JDK 17 and put it on PATH.');
   } else if (java < 17) {
-    warn(`Java ${java} found. React Native 0.76 needs JDK 17.`);
+    warn(`Java ${java} found. React Native 0.81 needs JDK 17.`);
   } else {
     ok(`JDK ${java}`);
   }

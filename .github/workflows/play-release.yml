@@ -1,0 +1,114 @@
+name: Play release check
+
+on:
+  push:
+    branches: ["play-release"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  QUICKRECHARGE_LICENSE_BACKEND_URL: https://quickrecharge-license.netlify.app
+  QUICKRECHARGE_LICENSE_PUBLIC_KEY: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEjAI7MokuUUjvHxIb7YoptV+F98Q8BlGqUmmEq0cKj9eFIrHgcnPoQzyWpKS8W4q9NoM9B4HfZUnnuZOXrAP+gA==
+  QUICKRECHARGE_PRICE_LABEL: "₦500"
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run check
+      - run: npm run test:license
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+      - run: npm ci --no-audit --no-fund
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Unit tests and APKs
+        working-directory: android
+        run: ./gradlew testDebugUnitTest assembleStandaloneTest assembleRelease --stacktrace
+      - name: Unsigned Play bundle
+        working-directory: android
+        run: ./gradlew bundleRelease -PquickrechargeUnsigned --stacktrace
+      - name: Play requirements
+        run: python3 tools/check-play-build.py android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/bundle/release/app-release.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-build
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/apk/standaloneTest/app-standaloneTest.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
+  emulator:
+    name: Android ${{ matrix.api }} ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {api: 24, target: default}
+          - {api: 30, target: default}
+          - {api: 35, target: default}
+          - {api: 36, target: google_apis}
+          - {api: 36, target: google_apis_ps16k}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: play-build
+          path: play-build
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: |
+            bash tools/emulator-smoke.sh play-build/apk/standaloneTest/app-standaloneTest.apk
+            python3 tools/emulator-play-check.py play-build/apk/standaloneTest/app-standaloneTest.apk play-build/apk/release/app-release.apk shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.api }}-${{ matrix.target }}
+          path: shots/
+          if-no-files-found: warn
+          retention-days: 14

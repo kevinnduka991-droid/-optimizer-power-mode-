@@ -23,5 +23,7 @@ class CrashActivity : Activity() {
         tv.text = "QuickRecharge crashed. Copy this and send to developer:\n\n" + message
         scroll.addView(tv, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(scroll)
+        window.decorView.setBackgroundColor(Color.parseColor("#070907"))
+        SystemBars.padContent(this)
     }
 }

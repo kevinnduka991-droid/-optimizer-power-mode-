@@ -402,7 +402,7 @@ check('Accessibility component in setup.js matches the manifest', () => {
   const setup = read('setup.js');
   const ok =
     manifest.includes('android:name=".blocker.BlockerService"') &&
-    setup.includes("'com.optimizer/com.optimizer.blocker.BlockerService'");
+    setup.includes("'com.quickrecharge.app/com.optimizer.blocker.BlockerService'");
   return {ok};
 });
 
