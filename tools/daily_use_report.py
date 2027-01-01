@@ -66,6 +66,14 @@ INT_COLS = {
 }
 BOOL_COLS = {"charging", "interactive", "active", "auto_started"}
 
+# Primary comparison, fixed on 1 Jan 2027 before any B day existed. Power Mode
+# only acts from 30% down, so whole-day averages mostly measure untreated hours.
+# Do not change these after B1 starts.
+ZONE_TOP = 30
+ZONE_END = 10
+ZONE_MIN_ACTIVE_SHARE = 0.95
+ZONE_MAX_SCREEN_SHARE_DIFF = 0.15
+
 
 def parse_bool(value: str) -> bool | None:
     v = str(value).strip().lower()
@@ -131,6 +139,94 @@ def current_magnitude(rows: list[dict[str, Any]]) -> float | None:
     """Mean |current_now| in mA for discharging rows (mA positive)."""
     vals = [abs(r["current_now"]) / 1000.0 for r in rows if not r["charging"]]
     return mean_or_none(vals)
+
+
+def low_zone(rows: list[dict[str, Any]], arm: str) -> dict[str, Any]:
+    """Drain from the first row at <=30% to the first row at <=10%.
+
+    Both arms use the same cut, so B includes the moments before auto-start.
+    Uses charge-counter endpoints, not mean current: samples are sparse while
+    the phone sleeps. Expects time-sorted rows with unix_time in seconds.
+    """
+    notes: list[str] = []
+    out: dict[str, Any] = {"usable": False, "notes": notes}
+    start = next((i for i, r in enumerate(rows) if r["cap"] <= ZONE_TOP), None)
+    if start is None:
+        notes.append(f"never reached {ZONE_TOP}%")
+        return out
+    end = next((i for i in range(start, len(rows)) if rows[i]["cap"] <= ZONE_END), None)
+    if end is None:
+        notes.append(f"ended at {rows[-1]['cap']}%, before {ZONE_END}%")
+        end = len(rows) - 1
+    zone = rows[start : end + 1]
+    first, last = zone[0], zone[-1]
+    if first["cap"] != ZONE_TOP:
+        notes.append(f"first zone row is {first['cap']}%, not {ZONE_TOP}%")
+    if any(r["charging"] for r in zone):
+        notes.append("charging inside the zone")
+    hours = (last["unix_time"] - first["unix_time"]) / 3600.0
+    mah = (first["charge_counter"] - last["charge_counter"]) / 1000.0
+    if hours <= 0 or mah <= 0:
+        notes.append("no measurable drain in the zone")
+        return out
+    screen_h = (last["screen_on_ms"] - first["screen_on_ms"]) / 3_600_000.0
+    # Each interval counts as active when the row that closes it is active.
+    active_h = sum(
+        b["unix_time"] - a["unix_time"] for a, b in zip(zone, zone[1:]) if b["active"]
+    ) / 3600.0
+    if arm == "B" and active_h / hours < ZONE_MIN_ACTIVE_SHARE:
+        notes.append(
+            f"Power Mode active for only {active_h / hours:.0%} of the zone "
+            f"(need {ZONE_MIN_ACTIVE_SHARE:.0%})"
+        )
+    out.update(
+        {
+            "start_cap": first["cap"],
+            "end_cap": last["cap"],
+            "hours": round(hours, 4),
+            "mAh": round(mah, 3),
+            "mAh_per_hour": round(mah / hours, 2),
+            "pct_per_hour": round((first["cap"] - last["cap"]) / hours, 3),
+            "screen_on_hours": round(screen_h, 4),
+            "screen_on_share": round(screen_h / hours, 4),
+            "active_share": round(active_h / hours, 4),
+        }
+    )
+    out["usable"] = not notes
+    return out
+
+
+def compare_low_zone(files: list[dict[str, Any]]) -> dict[str, Any]:
+    """Primary result: B vs A drain rate from 30% to 10%, usable days only."""
+    days: dict[str, list[dict[str, Any]]] = {"A": [], "B": []}
+    for item in files:
+        arm = arm_of(item["label"])
+        if arm in days and item.get("valid") and item.get("low_zone", {}).get("usable"):
+            days[arm].append(item["low_zone"])
+    out: dict[str, Any] = {"days_A": len(days["A"]), "days_B": len(days["B"])}
+    if not days["A"] or not days["B"]:
+        out["status"] = "not enough usable days"
+        return out
+    for key in ("mAh_per_hour", "hours", "screen_on_share"):
+        for arm in ("A", "B"):
+            out[f"{key}_{arm}"] = round(statistics.fmean(d[key] for d in days[arm]), 4)
+    out["drain_change_pct"] = round(
+        (out["mAh_per_hour_B"] / out["mAh_per_hour_A"] - 1) * 100, 2
+    )
+    shares = [d["screen_on_share"] for arm in days.values() for d in arm]
+    out["screen_share_spread"] = round(max(shares) - min(shares), 4)
+    out["ranges_overlap"] = max(d["mAh_per_hour"] for d in days["B"]) >= min(
+        d["mAh_per_hour"] for d in days["A"]
+    )
+    if out["screen_share_spread"] > ZONE_MAX_SCREEN_SHARE_DIFF:
+        out["status"] = "not comparable: screen use differs too much between days"
+    elif min(len(days["A"]), len(days["B"])) < 2:
+        out["status"] = "preliminary: fewer than 2 usable days per arm"
+    elif out["ranges_overlap"]:
+        out["status"] = "inconclusive: A and B days overlap"
+    else:
+        out["status"] = "B days all drained slower than A days"
+    return out
 
 
 def analyze_file(path: str) -> dict[str, Any]:
@@ -295,6 +391,7 @@ def analyze_file(path: str) -> dict[str, Any]:
             "brightness_values": sorted({r["brightness"] for r in rows}),
             "timeout_values": sorted({r["timeout"] for r in rows}),
             "brightness_mode_values": sorted({r["brightness_mode"] for r in rows}),
+            "low_zone": low_zone(rows, arm_of(label)),
             "segments": discharge_segments,
         }
     )
@@ -439,6 +536,7 @@ def report(directory: str) -> dict[str, Any]:
         "directory": directory,
         "files": files,
         "arms": summaries,
+        "primary_low_zone": compare_low_zone(files),
         "comparison": comparison,
         "minimum_days_met": minimum_days_met,
         "valid_days_A": summaries.get("A", {}).get("days", 0),
@@ -475,7 +573,31 @@ def print_markdown(data: dict[str, Any]) -> None:
             f"{fmt(f.get('low_zone_rows'))} ({fmt(f.get('low_zone_active_rows'))}) | "
             f"{fmt(f.get('auto_started_rows'))} | {fmt(f.get('max_gap_s'))} |"
         )
-    print("\n## Arm summary (mean of valid days)\n")
+    print("\n## Primary result: drain from 30% to 10%\n")
+    print("| Label | Usable | Range | Hours | mAh | mAh/h | Screen-on share | Power Mode active | Notes |")
+    print("|---|---|---|---:|---:|---:|---:|---:|---|")
+    for f in data["files"]:
+        z = f.get("low_zone") or {"usable": False, "notes": ["no usable rows"]}
+        usable = bool(f.get("valid") and z["usable"])
+        notes = list(z["notes"]) + ([] if f.get("valid") else ["day not valid"])
+        if "hours" in z:
+            cells = (
+                f"{z['start_cap']}→{z['end_cap']}% | {fmt(z['hours'])} | {fmt(z['mAh'])} | "
+                f"{fmt(z['mAh_per_hour'])} | {z['screen_on_share']:.0%} | {z['active_share']:.0%}"
+            )
+        else:
+            cells = "— | — | — | — | — | —"
+        print(f"| {f['label']} | {'yes' if usable else 'NO'} | {cells} | {'; '.join(notes) or '—'} |")
+    primary = data["primary_low_zone"]
+    print(f"\n**{primary['status']}** (usable days: A={primary['days_A']}, B={primary['days_B']})")
+    if "drain_change_pct" in primary:
+        print(
+            f"\nB vs A drain: {primary['drain_change_pct']:+.1f}% "
+            f"({fmt(primary['mAh_per_hour_B'])} vs {fmt(primary['mAh_per_hour_A'])} mAh/h); "
+            f"screen-on share A {primary['screen_on_share_A']:.0%}, B {primary['screen_on_share_B']:.0%}, "
+            f"spread across days {primary['screen_share_spread']:.0%}."
+        )
+    print("\n## Secondary: whole-day arm summary (mean of valid days)\n")
     print("| Metric | Arm A (Power Mode off) | Arm B (auto-start at 30%) | B vs A |")
     print("|---|---:|---:|---:|")
     arms = data["arms"]

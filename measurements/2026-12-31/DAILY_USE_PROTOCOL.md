@@ -199,6 +199,36 @@ this or the wake-lock pair. Real days differ; report screen-on hours, unlocks,
 discharge hours and charging segments with the result. If B does not beat A on
 the normalized measures, or usage differs too much to tell, say so.
 
+## Primary comparison: 30% → 10% (fixed 1 Jan 2027, before any B day)
+
+Power Mode only acts from 30% down, about 20 of the ~89 points in a day. A 42%
+lower drain there would cut the whole-day rate by only about 14%, while two
+Power Mode-off runs already differed by about 54% from usage alone (attempt 4
+clean part 5.0 %/h, attempt 6 first 5 h 7.7 %/h). Whole-day averages are
+therefore secondary. This was decided while A1 attempt 6 was at 60%, before its
+30% → 10% stretch or any B day had been recorded.
+
+- **Measure:** charge-counter mAh per hour from the first row at ≤30% to the
+  first row at ≤10%. The cut is the same in both arms.
+- **Usable day:** passes the validation above, starts the zone at 30%, reaches
+  10%, has no charging in the zone and, for B, has Power Mode active for at
+  least 95% of it. A day that hits the 24 h auto-stop above 10% can be valid
+  but is **not usable** for this comparison.
+- **Comparable days:** screen-on share in the zone must be within 15 percentage
+  points across all usable days. Otherwise the result is "not comparable".
+- **Result:** at least two usable days per arm. If any B day drained as fast as
+  any A day, the result is "inconclusive".
+- **How to use the phone below 30%:** do roughly the same thing each day, such
+  as the same video app for the same length of time, with the phone hotspot
+  off. Match whatever A1 turns out to contain; the report shows its screen-on
+  share.
+- Do not change these rules or thresholds after B1 starts. Two days per arm is
+  still a small sample on one phone: report every day, not just the mean.
+
+`daily_use_report.py` prints this as "Primary result" and `validate` includes
+it as `low_zone`. It does not change which days count as valid. The unlock
+count has read 0 in every run so far, so do not rely on it to match usage.
+
 ## Current status (1 Jan 2027 18:12 WAT)
 
 - **Builds / snapshot:** v8.4 exact-30 and daily logger built (commits
