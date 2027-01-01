@@ -570,7 +570,7 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
         try {
             val enabled = notificationsEnabled()
             if (Build.VERSION.SDK_INT >= 33 && !enabled) {
-                val activity = currentActivity
+                val activity = reactContext.currentActivity
                 if (activity != null) {
                     activity.runOnUiThread {
                         activity.requestPermissions(
