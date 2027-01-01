@@ -74,8 +74,8 @@ repeated, never quietly dropped in favour of a better day.
   wrote its 60 s rows with the launcher in front).
 - No battery mock. `start` runs `dumpsys battery reset` and refuses a
   connected charger **unless** `DAILY_USB_DEFERRED=1` is used on this
-  USB/hotspot phone: then the logger is armed while plugged (laptop USB or a
-  wall charger, with the phone hotspot on so TCP adb works) at 95–100% and
+  shared-Wi-Fi phone: then the logger is armed while plugged (laptop USB or a
+  wall charger, with the phone and host on the same Wi-Fi or phone hotspot so TCP adb works) at 95–100% and
   starts writing only after the charger is physically unplugged. The phone
   must be unplugged at 95–100% at the real start (aim for 96–100%). **Do not
   swap chargers after arming**: the logger treats any unplug as the start of
@@ -100,7 +100,7 @@ repeated, never quietly dropped in favour of a better day.
 ## Run commands
 
 ```bash
-export ADB_SERIAL=192.168.113.118:5555   # host Wi-Fi TCP adb; USB serial 152934558S004858 while plugged
+export ADB_SERIAL=192.168.0.149:5555   # current shared home Wi-Fi TCP adb (phone .149, host .140); mDNS name adb-152934558S004858; USB serial 152934558S004858 while plugged
 # 1. Fully charge, unplug the charger, then arm the day:
 tools/daily_ab.sh start A1    # baseline day
 # use the phone normally, no charger; check progress:
@@ -119,10 +119,12 @@ POST_NOTIFICATIONS on the standaloneTest build so the foreground notification
 is visible. `stop` stops the logger, ends an active session through the normal
 End path (restoring settings), then pulls and validates the files.
 
-### USB/hotspot phone (laptop hotspot + TCP adb) workflow
+### Deferred-start workflow (USB/wall charger + shared Wi-Fi/hotspot TCP adb)
 
-The test Itel is normally the laptop's Wi-Fi hotspot, and USB or a wall
-charger can charge the phone. Builds from CI run `52964500376` (commit
+The test Itel and host share a Wi-Fi network (currently home Wi-Fi
+`MTN_4G_11A592`: phone `192.168.0.149`, host `192.168.0.140`; earlier the
+phone was the laptop's hotspot), and USB or a wall charger can charge the
+phone. Builds from CI run `52964500376` (commit
 `1adafa56850e`, v8.4 code 16) add two standaloneTest-only options to
 `DailyLoggerService`:
 
@@ -148,14 +150,17 @@ charger can charge the phone. Builds from CI run `52964500376` (commit
   connected for recovery and `stop <label>` ends the session normally,
   restoring settings.
 - Command (phone plugged in and ≥95%):
-  `DAILY_USB_DEFERRED=1 ADB_SERIAL=192.168.113.118:5555 tools/daily_ab.sh start A1`,
+  `DAILY_USB_DEFERRED=1 ADB_SERIAL=192.168.0.149:5555 tools/daily_ab.sh start A1`,
   then **unplug the charger** and wake the phone once; use it normally. Keep
-  the host on the phone's Wi-Fi hotspot (TCP adb `192.168.113.118:5555`) for
-  status/stop; unplugging USB removes USB adb and USB tethering, and a wall
-  charger works too as long as the hotspot stays on. The host helper
-  `~/.config/quickrecharge/charge_gate_loop.sh` polls over TCP, arms A1
-  deferred automatically at ≥96% while charging, starts `daily_watch.sh`, and
-  reminds every 10 min until the first CSV row exists. After the day ends
+  the host and phone on the same network (currently home Wi-Fi `MTN_4G_11A592`,
+  TCP adb `192.168.0.149:5555`; or the phone hotspot) for status/stop;
+  unplugging USB removes USB adb and USB tethering, and a wall charger works
+  too as long as the shared Wi-Fi/hotspot stays up. The host helper
+  `~/.config/quickrecharge/charge_gate_loop.sh` (updated 1 Jan 18:15 with
+  mDNS auto-resolution for `adb-152934558S004858` and active-Wi-Fi reconnect)
+  polls over TCP, arms the day deferred automatically at ≥96% while charging,
+  starts `daily_watch.sh`, and reminds every 10 min until the first CSV row
+  exists. After the day ends
   (stop file or ≤10% or host stop), reconnect for charging and
   `tools/daily_ab.sh stop A1` to end any session and pull/validate.
   `daily_use_report.py` still rejects any `charging=true` row, so a failed
@@ -194,7 +199,7 @@ this or the wake-lock pair. Real days differ; report screen-on hours, unlocks,
 discharge hours and charging segments with the result. If B does not beat A on
 the normalized measures, or usage differs too much to tell, say so.
 
-## Current status (1 Jan 2027 15:40 WAT)
+## Current status (1 Jan 2027 18:12 WAT)
 
 - **Builds / snapshot:** v8.4 exact-30 and daily logger built (commits
   `4433ad6`, `7b4b208`; CI `52883725895` green: 140 static checks, 69 Kotlin
@@ -213,14 +218,23 @@ the normalized measures, or usage differs too much to tell, say so.
   Battery Lab → No Restrictions is set; Phone Master is temporarily
   disabled-user (`enabled=3`) until A1–B2 finish.
 - **A1 attempt 6 is running — clean start 15:03:43 WAT at 99% unplugged.**
-  Phone at 95% unplugged, Discharging at 15:39 WAT; 42 rows by 15:39, all
-  plugged=0, charging=false, active=false, auto_started=false, brightness
-  32/0/15000; meta `start_cap=99`, no-wakelock no-mock; mode off (watcher
-  paused). Host watcher `qrd-daily-watch` active over TCP adb
-  `192.168.113.118:5555` (pid 126421); stop/pull/validate target
-  **2 Jan 2027 15:08:39 WAT** (24 h + 5 min) or phone stop file/≤10%. **Leave
-  the phone unplugged and use it normally; never reconnect any charger or
-  laptop USB for the full 24 h.**
+  Phone at **74% unplugged, Discharging at 18:07 WAT**; **202 rows by 18:07**,
+  all plugged=0, charging=false, active=false, auto_started=false, brightness
+  32/0/15000; 0 charging rows, 0 active rows; meta `start_cap=99`,
+  no-wakelock no-mock; mode off (watcher paused). Around ~18:04 the phone and
+  host moved from the phone hotspot to home Wi-Fi `MTN_4G_11A592` (phone
+  `192.168.0.149`, host `192.168.0.140`, hotspot off). Host watcher
+  `qrd-daily-watch` was unreachable 17:24–18:07 on the old hotspot serial but
+  the phone logger ran clean; **watcher restarted 18:07:12 WAT (MainPID
+  184652)** on `192.168.0.149:5555`. `daily_watch.sh` (backup
+  `daily_watch.sh_pre_1806.bak`) now auto-resolves the phone via adb mDNS
+  (`adb-152934558S004858 _adb._tcp 192.168.0.149:5555`) and reconnects the
+  active Wi-Fi profile if the host link drops. Stop/pull/validate target
+  **2 Jan 2027 15:08:39 WAT** (24 h + 5 min) or phone stop file/≤10%; heavy
+  screen use may reach ≤10% before 24 h, and a valid day may end ≤10%.
+  **Leave the phone unplugged and use it normally; keep phone + host on the
+  same Wi-Fi (currently MTN_4G_11A592) or hotspot and host awake; never
+  reconnect any charger or laptop USB for the full 24 h.**
 - **Invalid attempts (all archived in `daily_invalid/`, NOT evidence):**
   - attempt 1 (`attempt1_frozen/`): HiOS Battery Lab *Intelligent Management*
     froze the app cgroup in the background; fixed with No Restrictions.
@@ -247,35 +261,34 @@ the normalized measures, or usage differs too much to tell, say so.
     13:01:43 stop at 95%; 177 rows, 1.4982 h, validator invalid:
     `168 charging row(s): mid-run charging; repeat the day` and
     `duration 1.50 h < 23 h and end cap 95% > 10%`. Archived with README;
-    phone-side files deleted. Host network fix: phone hotspot `空所 ` had
-    blocked the host's permanent MAC, so `wlp1s0` profile
-    `8388ca69-78ba-4ee7-84d6-a7096e3a8945` now uses cloned MAC
-    `02:5a:11:22:33:44` with static `192.168.113.49/24`; ping/internet/TCP
-    adb verified without USB, gate/watcher scripts updated.
+    phone-side files deleted.
 - **Tooling-only dry run (31 Dec 04:13–04:15 WAT, NOT evidence):** A9/B9 at
   18% with `DAILY_ALLOW_LOW=1`; validated pull/parse and fixed ms timestamp
   handling in `tools/daily_use_report.py`.
-- **Phone state now (1 Jan 15:39 WAT):** Itel A673L / Android 15, **95%
+- **Phone state now (1 Jan 18:07 WAT):** Itel A673L / Android 15, **74%
   unplugged Discharging**, keyguard securely locked (PIN unknown, headless
-  adb only). Phone hotspot `空所 ` is ON (`wlan0 192.168.113.118/24`); host
-  `wlp1s0` connected via cloned MAC (static `192.168.113.49/24`) and TCP adb
-  `192.168.113.118:5555` online without USB. **No active Power Mode session;
-  A1 attempt 6 logger running; 0 valid daily days.**
+  adb only). Phone is on home Wi-Fi `MTN_4G_11A592` (`wlan0 192.168.0.149`,
+  hotspot off); host `wlp1s0` is on the same Wi-Fi `192.168.0.140`; TCP adb
+  `192.168.0.149:5555` online without USB; mDNS name
+  `adb-152934558S004858`. **No active Power Mode session; A1 attempt 6 logger
+  running; 0 valid daily days.**
 - **Next steps:**
-  1. Leave the phone unplugged for the full 24 h; use it normally; keep the
-     hotspot on. Never reconnect USB or any charger. Host watcher stops/pulls/
+  1. Leave the phone unplugged for the full 24 h; use it normally; keep phone
+     + host on the same Wi-Fi (currently MTN_4G_11A592) or hotspot and host
+     awake. Never reconnect USB or any charger. Host watcher stops/pulls/
      validates on 2 Jan ~15:08:39 WAT (24 h + 5 min) or on phone stop file/≤10%.
-     Do not plug in to force a stop.
+     Do not plug in to force a stop; an early end at ≤10% can still validate.
   2. Confirm the validator says `valid: true`; only then count A1. If invalid,
      archive it and repeat A1 with a fresh label.
-  3. After a valid A1: recharge to 95–100% with a wall charger (hotspot on),
-     arm B1 deferred with `DAILY_USB_DEFERRED=1 DAILY_DURATION_MIN=1440`,
-     unplug once, wake screen once; B1 must auto-start at exactly 30%
-     (`start_level=30`). Then A2 and B2. Earliest honest report ~8 Jan 2027.
-  4. After A1–B2: re-enable Phone Master
-     (`pm enable com.transsion.phonemaster`), restore/clean phone state, and
-     update the Transsion OEM guide in `ResilienceScreen.kt` with Battery Lab
-     No Restrictions + Phone Master lock-screen cleanup/recents lock.
+  3. After a valid A1: recharge to 95–100% with a wall charger (keep phone
+     online, Wi-Fi or hotspot), arm B1 deferred with `DAILY_USB_DEFERRED=1
+     DAILY_DURATION_MIN=1440`, unplug once, wake screen once; B1 must
+     auto-start at exactly 30% (`start_level=30`). Then A2 and B2. Earliest
+     honest report ~8 Jan 2027.
+  4. After A1–B2: re-enable Phone Master (`pm enable
+     com.transsion.phonemaster`), restore/clean phone state, and update the
+     Transsion OEM guide in `ResilienceScreen.kt` with Battery Lab No
+     Restrictions + Phone Master lock-screen cleanup/recents lock.
 - **Historical note:** the earlier 24% manual session (31 Dec 03:15–04:11)
   was confirmed manual (`startLevel=24`, `elapsedMinutes=56`), ended via
   `TEST_END_SESSION` (`ended level=18`) with settings restored
