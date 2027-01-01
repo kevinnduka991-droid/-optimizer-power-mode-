@@ -2,7 +2,7 @@
 """Drive QuickRecharge on a CI emulator: automatic 30% start, restore, and the release app's UI.
 
 Usage: emulator-play-check.py <standaloneTest.apk> <release.apk> <screenshot-dir>
-Only for emulators: it fakes the battery level.
+Only for emulators: it changes the battery level.
 """
 import os
 import re
@@ -98,6 +98,14 @@ def launch():
     return wait(lambda: on_screen("QuickRecharge"), 60)
 
 
+def set_battery(level):
+    """Use the emulator's own battery: the app ignores `dumpsys battery set` on purpose."""
+    adb("emu", "power", "ac", "off")
+    adb("emu", "power", "status", "discharging")
+    adb("emu", "power", "capacity", str(level))
+    check(wait(lambda: f"level: {level}\n" in sh("dumpsys battery") + "\n"), f"emulator battery reads {level}%")
+
+
 def service_running():
     return "PowerService" in sh(f"dumpsys activity services {PKG}")
 
@@ -105,7 +113,7 @@ def service_running():
 sh("settings put system screen_brightness_mode 0")
 sh("settings put system screen_brightness 200")
 sh("settings put system screen_off_timeout 600000")
-sh("dumpsys battery unplug; dumpsys battery set status 3; dumpsys battery set level 31")
+set_battery(31)
 before = display_settings()
 adb("logcat", "-c")
 
@@ -115,7 +123,7 @@ check(launch(), "test build shows its UI")
 check(wait(service_running), "watcher service is running")
 time.sleep(5)
 check(display_settings() == before, "nothing changes at 31%")
-sh("dumpsys battery set level 30")
+set_battery(30)
 check(wait(lambda: display_settings() != before, 90), "Power Mode starts at 30% and lowers display settings")
 print("before", before, "during", display_settings())
 time.sleep(8)
@@ -124,26 +132,23 @@ sh(f"am broadcast -n {PKG}/com.optimizer.TestControlReceiver -a com.optimizer.ac
 check(wait(lambda: display_settings() == before), "ending the session restores display settings")
 
 print("== release build: first run and manual start ==")
-sh("dumpsys battery set level 60")
+set_battery(60)
 install(release_apk)
 check(launch(), "release build shows its UI")
 time.sleep(2)
 shot("2-release-first-run")
-if on_screen("Open Power Mode dashboard") or not on_screen("Start Power Mode now"):
-    check(tap("Open Power Mode dashboard"), "open the dashboard from the setup guide")
-    time.sleep(2)
-shot("3-release-dashboard")
 check(tap("Start Power Mode now"), "tap Start Power Mode now")
 check(wait(lambda: on_screen("Session running"), 20), "session screen opens")
 check(display_settings() != before, "manual start lowers display settings")
-shot("4-release-session")
+shot("3-release-session")
+check(on_screen("started at 60%"), "session shows the real battery level")
 adb("shell", "input", "keyevent", "BACK")
 time.sleep(2)
 check(bool(sh("pidof " + PKG)) and service_running(), "session survives the back button")
 check(launch() and wait(lambda: on_screen("Session running"), 20), "session is still shown after reopening")
 sh(f"am force-stop {PKG}")
 check(launch(), "release build reopens after being killed")
-shot("5-release-reopened")
+shot("4-release-reopened")
 
 crashes = sh("logcat -d -b crash")
 check(PKG not in crashes, "no crashes in the crash log")
@@ -152,6 +157,5 @@ if PKG in crashes:
 if failures:
     print("-- last screen:", [n[0] for n in nodes()][:60])
     print(adb("logcat", "-d", "-t", "400", "*:E")[-8000:])
-sh("dumpsys battery reset")
 print("FAILED: " + "; ".join(failures) if failures else "PLAY EMULATOR CHECK OK")
 sys.exit(bool(failures))
