@@ -1,0 +1,12 @@
+label=A1
+state=logger_stopped
+updated=2027-01-01T13:01:55+01:00
+cap=95
+rows=178
+pid=28669
+logger=stopped
+stopfile=yes
+battery= AC powered: false USB powered: true Wireless powered: false status: 2
+first=1798799510543
+target_stop=2027-01-02T11:36:50+01:00
+last=1798804903954,5393,95,4740000,-63000,4228000,369,Charging,2,true,32,0,15000,true,5383013,0,false,false,0,0,0

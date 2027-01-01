@@ -1,0 +1,76 @@
+2027-01-01T09:17:36+01:00 CHARGE_GATE_START pid=37097 tcp=192.168.113.118:5555 threshold=96%
+2027-01-01T09:17:39+01:00 WAITING level=26% powered=  AC powered: false   USB powered: true   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:18:40+01:00 WAITING level=27% powered=  AC powered: false   USB powered: true   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:28:43+01:00 WAITING level=27% powered=  AC powered: false   USB powered: true   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:31:44+01:00 WAITING level=28% powered=  AC powered: false   USB powered: true   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:35:46+01:00 WAITING level=29% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:36:47+01:00 WAITING level=30% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:37:47+01:00 WAITING level=31% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:38:48+01:00 WAITING level=32% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:39:48+01:00 WAITING level=33% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:41:50+01:00 WAITING level=34% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:42:50+01:00 WAITING level=35% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:43:50+01:00 WAITING level=36% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:46:53+01:00 WAITING level=38% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:47:53+01:00 WAITING level=39% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:49:54+01:00 WAITING level=40% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:50:55+01:00 WAITING level=41% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:51:55+01:00 WAITING level=42% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:52:56+01:00 WAITING level=43% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:54:56+01:00 WAITING level=44% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:56:57+01:00 WAITING level=45% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:57:58+01:00 WAITING level=46% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T09:58:58+01:00 WAITING level=47% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:00:59+01:00 WAITING level=48% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:02:00+01:00 WAITING level=49% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:03:00+01:00 WAITING level=50% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:05:01+01:00 WAITING level=51% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:07:02+01:00 WAITING level=52% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:08:02+01:00 WAITING level=53% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:10:05+01:00 UNPLUGGED_BEFORE_ARM level=54 powered=
+2027-01-01T10:12:05+01:00 WAITING level=55% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:14:06+01:00 WAITING level=56% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:15:07+01:00 WAITING level=57% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:17:07+01:00 WAITING level=58% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:18:08+01:00 WAITING level=59% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:20:09+01:00 WAITING level=60% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:21:09+01:00 WAITING level=61% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:24:11+01:00 UNPLUGGED_BEFORE_ARM level=62 powered=
+2027-01-01T10:26:11+01:00 WAITING level=64% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:27:12+01:00 WAITING level=65% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:30:13+01:00 WAITING level=66% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:31:13+01:00 WAITING level=67% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:32:14+01:00 WAITING level=68% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:35:15+01:00 WAITING level=69% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:36:16+01:00 WAITING level=70% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:37:16+01:00 WAITING level=71% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:40:18+01:00 WAITING level=72% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:41:18+01:00 WAITING level=73% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:42:19+01:00 WAITING level=74% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:43:19+01:00 WAITING level=75% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:45:20+01:00 WAITING level=76% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:47:21+01:00 WAITING level=77% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:48:21+01:00 WAITING level=78% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:50:22+01:00 WAITING level=79% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:51:23+01:00 WAITING level=80% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:53:24+01:00 WAITING level=81% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:54:24+01:00 WAITING level=82% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:56:25+01:00 WAITING level=83% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T10:58:26+01:00 WAITING level=84% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T11:00:27+01:00 WAITING level=85% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T11:02:28+01:00 WAITING level=86% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T11:04:29+01:00 WAITING level=87% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T11:06:30+01:00 WAITING level=88% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T11:08:31+01:00 WAITING level=89% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T11:11:32+01:00 WAITING level=90% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T11:13:33+01:00 WAITING level=91% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T11:16:35+01:00 WAITING level=92% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T11:19:36+01:00 WAITING level=93% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T11:22:38+01:00 WAITING level=94% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T11:26:39+01:00 WAITING level=95% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false  threshold=96%
+2027-01-01T11:29:41+01:00 LEVEL_READY level=96% powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false ; arming A1 deferred over TCP adb
+2027-01-01T11:29:56+01:00 START_ATTEMPT rc=0 tr: write error: Broken pipe tr: write error: Broken pipe Armed daily-use A1 (mode=off, level=96%, version=versionName=8.4, watcher=no, logger=yes, deferred=usb-unplug, duration_min=1440) Mode result: daily_mode=off watcher_paused=true Now UNPLUG the USB cable. The logger starts the day on the first unplugged reading, runs 1440 min (or until the phone dies at <=10%) and stops itself. Keep the phone on battery, use it normally, and do not plug it in until the run finishes.
+2027-01-01T11:29:56+01:00 ARMED level=96% watcher=systemd:qrd-daily-watch; notification to unplug charger
+2027-01-01T11:29:56+01:00 REMINDER_PHASE label=A1 (waiting for first CSV row after unplug)
+2027-01-01T11:29:57+01:00 REMINDER_UNPLUG level=96 powered=  AC powered: true   USB powered: false   Wireless powered: false   Dock powered: false 
+2027-01-01T11:31:58+01:00 CSV_STARTED label=A1 level=96 powered=  AC powered: false   USB powered: false   Wireless powered: false   Dock powered: false ; charge gate done

@@ -1,0 +1,5 @@
+updated=2027-01-01T11:31:58+01:00
+state=running_csv_started
+level=96
+powered=  AC powered: false   USB powered: false   Wireless powered: false   Dock powered: false 
+label=A1

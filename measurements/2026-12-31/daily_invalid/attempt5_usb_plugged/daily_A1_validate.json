@@ -1,0 +1,79 @@
+{
+  "label": "A1",
+  "file": "/home/kevin/battery-optimisation/measurements/2026-12-31/daily/daily_A1_sys.csv",
+  "meta": {
+    "label": "A1",
+    "started_at": "2027-01-01T11:31:50+0100",
+    "device": "ITEL itel A673L",
+    "android": "15 sdk=35",
+    "app_version": "8.4 (code 16)",
+    "start_cap": "96",
+    "start_charge_counter": "4800000",
+    "start_brightness": "32",
+    "start_brightness_mode": "0",
+    "start_timeout": "15000",
+    "logger": "daily-use-v1 no-wakelock no-mock"
+  },
+  "stop": {
+    "label": "A1",
+    "stopped_at": "2027-01-01T13:01:43+0100",
+    "end_cap": "95",
+    "end_charge_counter": "4740000",
+    "screen_on_ms": "5383018",
+    "unlocks": "0"
+  },
+  "errors": [
+    "168 charging row(s): mid-run charging; repeat the day",
+    "duration 1.50 h < 23 h and end cap 95% > 10%"
+  ],
+  "valid": false,
+  "rows": 177,
+  "first_time": 1798799510.543,
+  "last_time": 1798804903.954,
+  "duration_h": 1.4982,
+  "first_cap": 96,
+  "last_cap": 95,
+  "first_charge_counter": 4800000,
+  "last_charge_counter": 4740000,
+  "cap_change": 1,
+  "counter_change_mAh": 60.0,
+  "charging_rows": 168,
+  "charging_hours": 1.387,
+  "charging_segments": 1,
+  "discharge_rows": 9,
+  "discharge_segments": 1,
+  "discharge_hours": 0.1,
+  "discharge_cap_drop": 1,
+  "discharge_counter_mAh": 35.0,
+  "discharge_screen_hours": 0.0971,
+  "screen_on_hours_total": 1.4953,
+  "unlocks_total": 0,
+  "unlocks_delta": 0,
+  "active_rows": 0,
+  "auto_started_rows": 0,
+  "auto_started_first_cap": null,
+  "auto_started_first_start_level": null,
+  "manual_active_rows": 0,
+  "cap_rises_rows": 0,
+  "active_hours": 0.0,
+  "low_zone_rows": 0,
+  "low_zone_active_rows": 0,
+  "mAh_per_discharge_hour": 350.0,
+  "pct_per_discharge_hour": 10.0,
+  "mAh_per_screen_hour": 360.45,
+  "screen_on_share_discharge": 0.971,
+  "mean_current_mA_discharge": 296.22,
+  "mean_current_mA_screen_on": 286.75,
+  "mean_current_mA_screen_off": 372.0,
+  "max_gap_s": 60.062000036239624,
+  "gap_over_15min": 0,
+  "brightness_values": [
+    32
+  ],
+  "timeout_values": [
+    15000
+  ],
+  "brightness_mode_values": [
+    0
+  ]
+}

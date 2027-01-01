@@ -1,0 +1,6 @@
+tr: write error: Broken pipe
+tr: write error: Broken pipe
+Armed daily-use A1 (mode=off, level=96%, version=versionName=8.4, watcher=no, logger=yes, deferred=usb-unplug, duration_min=1440)
+Mode result: daily_mode=off watcher_paused=true
+Now UNPLUG the USB cable. The logger starts the day on the first unplugged reading, runs 1440 min (or until the phone dies at <=10%) and stops itself.
+Keep the phone on battery, use it normally, and do not plug it in until the run finishes.

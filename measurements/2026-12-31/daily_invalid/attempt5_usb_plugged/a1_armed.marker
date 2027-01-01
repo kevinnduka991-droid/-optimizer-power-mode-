@@ -1,0 +1,5 @@
+armed_at=2027-01-01T11:29:41+01:00
+level=96
+serial=192.168.113.118:5555
+watcher=systemd:qrd-daily-watch
+state=armed_waiting_for_unplug
