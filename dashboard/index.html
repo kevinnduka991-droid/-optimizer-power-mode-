@@ -762,7 +762,7 @@ h2 { margin: 0; max-width: 820px; font-size: clamp(26px, 3.2vw, 40px); line-heig
     </nav>
     <div class="topmeta">
       <span class="ver-badge" id="brandVersion">v8.4 (code 16)</span>
-      <span class="topdate" id="topDate">1 Jan 2027 09:29 WAT</span>
+      <span class="topdate" id="topDate">1 Jan 2027 11:34 WAT</span>
       <button class="print-btn" id="printBtn" type="button" aria-label="Print or save as PDF">
         <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V3h10v4"/><rect x="3" y="7" width="14" height="7" rx="2"/><path d="M5 12h10v5H5z"/></svg>
         <span>Print</span>
@@ -780,7 +780,7 @@ h2 { margin: 0; max-width: 820px; font-size: clamp(26px, 3.2vw, 40px); line-heig
           <span class="eyebrow-dot" aria-hidden="true"></span>
           <span>Roadmap dashboard · Owner view</span>
           <span class="eyebrow-sep" aria-hidden="true"></span>
-          <span id="heroUpdated">Data: 1 Jan 2027 09:29 WAT</span>
+          <span id="heroUpdated">Data: 1 Jan 2027 11:34 WAT</span>
         </div>
         <h1 id="heroTitle">The app is <span class="accent" id="heroCompletionInline">~62%</span> built.<br><span class="h1-dim">The finish line is</span><br><span class="accent-orange">daily-use proof.</span></h1>
         <p class="hero-lead" id="heroLead"></p>
@@ -788,7 +788,7 @@ h2 { margin: 0; max-width: 820px; font-size: clamp(26px, 3.2vw, 40px); line-heig
           <span class="headline-icon" aria-hidden="true">!</span>
           <div class="headline-copy">
             <span class="headline-label">The short answer</span>
-            <strong id="heroHeadline">A1 attempt 4 invalid (USB charging at 08:15 WAT) • phone 27% charging • host gate active, arms A1 deferred at ≥96% • 0/4 valid daily-use days • earliest honest report ~7 Jan 2027 if A1 starts today</strong>
+            <strong id="heroHeadline">A1 is running — started 11:31:50 at 96% unplugged, first rows clean (charging=false) • host watcher active, stop target 2 Jan 11:36 WAT • 0/4 valid days until validation</strong>
           </div>
         </div>
         <div class="hero-meta" id="heroMeta"></div>
@@ -847,7 +847,7 @@ h2 { margin: 0; max-width: 820px; font-size: clamp(26px, 3.2vw, 40px); line-heig
       <header class="section-head">
         <div class="kicker"><span class="k-num">02</span><span class="k-div" aria-hidden="true"></span>Daily-use A/B tracker</div>
         <div class="section-title-row">
-          <h2 id="dailyHeadline">0 of 4 valid days. The clock starts with A1.</h2>
+          <h2 id="dailyHeadline">0 of 4 valid days. A1 is running — day 1 of 4.</h2>
           <p class="section-lead">Normal use, real battery, no wake lock and no mock. Two valid baseline days (A) and two valid Power Mode days (B) — one 24-hour run per day.</p>
         </div>
       </header>
@@ -1015,10 +1015,10 @@ const DATA = {
     owner: "Kevin",
     version: "v8.4",
     code: 16,
-    updated: "1 Jan 2027 09:29 WAT",
+    updated: "1 Jan 2027 11:34 WAT",
     completion: 62,
-    headline: "A1 attempt 4 invalid (USB charging started 08:15 WAT) • phone 27% charging on laptop USB, screen asleep • host charge gate active: arms A1 deferred at ≥96% and starts the TCP watcher • 0 / 4 valid daily-use days • Earliest honest report ~7 Jan 2027 if A1 starts today",
-    lead: "You asked how long. Without padding: the app is far along, but launch is gated by four real-use days, external accounts, two more phone brands and a beta. A1 attempt 4 was clean for 16.58 h (98→15%) then laptop USB charging at 08:15 WAT invalidated the log; it is archived, not evidence. The deferred-start/24 h auto-stop APK is installed and the phone is at 27% charging on USB with the screen asleep. The host user unit qrd-charge-gate is polling TCP adb over the phone hotspot: at ≥96% charging it arms A1 deferred, starts the 24 h host watcher and sends critical unplug reminders until the first CSV row exists. 0 of 4 days are valid yet, so the clock starts only when the charger is physically unplugged after arming and the phone screen is woken once.",
+    headline: "A1 running: started 1 Jan 11:31:50 at 96% with charger unplugged • first rows clean (charging=false, Discharging, Power Mode off) • host watcher active; stop/pull/validate target 2 Jan 11:36 WAT • 0 / 4 valid days until validation",
+    lead: "You asked how long. Without padding: the app is far along, but launch is gated by four real-use days, external accounts, two more phone brands and a beta. A1 is now running: the wall charger brought the phone from 27% to 96% by 11:29 WAT, the charge gate armed the deferred logger, you unplugged the phone, and the first CSV row was written at 11:31:50 WAT with charging=false, plugged=0, Discharging and Power Mode off. The host watcher qrd-daily-watch is monitoring over TCP adb and will stop/pull/validate at 2 Jan 11:36:50 WAT (24 h + 5 min) or earlier on the phone stop file or ≤10% battery. 0 of 4 days are valid yet — A1 is not evidence until the full CSV passes validation. Leave the phone unplugged, use it normally and keep the hotspot on.",
     ci: { run: "52964500376", commit: "1adafa5", checks: "140 static checks · 69 Kotlin tests · 24 backend/website tests · APKs (deferred-start APK installed 1 Jan, SHA-256 f9d83bd9…)" },
     snapshot: "v8j · 149 files · verified",
     matchedPairs: 1,
@@ -1031,15 +1031,15 @@ const DATA = {
     model: "Itel A673L",
     os: "Android 15",
     build: "v8.4 standaloneTest · CI 52964500376 · installed 1 Jan 08:57",
-    batteryPct: 27,
-    batteryLabel: "27% charging via laptop USB",
-    batteryState: "Plugged · charging · screen asleep · gate waiting for 96%",
+    batteryPct: 96,
+    batteryLabel: "96% on battery · A1 running",
+    batteryState: "Unplugged · Discharging · first rows clean",
     chargingWait: "Charging wait verified 31 Dec on v8.4 at 90% plugged — “Charging • auto-start waiting” / “Battery 90% • auto-start pauses while charging”. Below-30 waiting verified at 24% and 18%.",
-    adb: "Host Wi-Fi connected to phone hotspot 空所 (192.168.113.49/24); TCP adb 192.168.113.118:5555 answers while host is on hotspot; USB serial 152934558S004858 online while plugged. TCP adb can briefly drop when the phone sleeps and the charge gate reconnects via USB; TEST_STATUS broadcast verified reachable asleep/locked (active=false, watcher=false). Keyguard securely locked (headless adb only). HiOS Battery Lab No Restrictions set; Phone Master temporarily disabled until A1–B2 finish.",
-    wallNote: "Deferred-start/24 h auto-stop APK installed fresh 1 Jan 08:57 WAT (SHA-256 f9d83bd9…, POST_NOTIFICATIONS granted, settings 32/0/15000/stay 0/auto 1). A1 attempt 4 invalid: clean 98→15% over 16.58 h then USB charging 08:15–08:47 WAT; archived. Host automations: qrd-charge-gate (arms A1 deferred at ≥96% over TCP, starts qrd-daily-watch, notifies to unplug and repeats reminders every 10 min until the first CSV row); notification path verified. A wall charger is allowed before arming while the hotspot stays on. After the unplug alert: unplug once, wake the phone screen once, and never reconnect any charger for 24 h."
+    adb: "Host Wi-Fi connected to phone hotspot 空所 (192.168.113.49/24); TCP adb 192.168.113.118:5555 online after unplug (no USB attached). Host watcher qrd-daily-watch polls every 120 s and retries connect if adb drops during sleep; if the phone sleeps the logger has no wake lock (gaps expected, not rejected). Keyguard securely locked (headless adb only). HiOS Battery Lab No Restrictions set; Phone Master temporarily disabled until A1–B2 finish.",
+    wallNote: "**A1 is running since 1 Jan 11:31:50 WAT** at 96% (start_cap 96; first rows: plugged=0, charging=false, Discharging, active=false, auto_started=false; brightness 32/0/15000; meta no-wakelock no-mock). Wall charge took 27→96% in ~2 h; gate armed at 11:29:41, started qrd-daily-watch and exited when the first CSV row appeared. Watcher stop target **2 Jan 11:36:50 WAT** (24 h + 5 min) or phone stop file / ≤10%. **Leave the phone unplugged, use it normally, keep the hotspot on; never reconnect a charger during the run.** Next charge only after A1 stops/validates."
   },
 
-  timeLead: "Plan around 5–7 weeks. The best case needs everything to land first time; the slow case is mid-February 2027 or later if external gates or devices slip. Dates assume A1 starts today, 1 Jan 2027, once the phone charges to ≥96% (charge gate arms A1 deferred automatically), the charger is unplugged once and the screen is woken once; every recharge delay or invalid day shifts the finish day-for-day.",
+  timeLead: "Plan around 5–7 weeks. The best case needs everything to land first time; the slow case is mid-February 2027 or later if external gates or devices slip. A1 started 1 Jan 2027 at 11:31:50 WAT after wall charging to 96% and unplugging; B1 follows after A1 validates and the phone recharges, then A2 and B2. A wall charger cuts recharge gaps sharply (keep the hotspot on); every repeat shifts the finish day-for-day.",
 
   scenarios: [
     {
@@ -1079,8 +1079,8 @@ const DATA = {
   answerNote: "**The critical path is daily-use proof: A1 → B1 → A2 → B2.** Four valid days, one 24-hour run per day. Accounts, AdMob, Paystack, signing and device sourcing are not on the daily clock — but they take days too, so they must start today in parallel.",
 
   timeline: {
-    sub: "Dates assume A1 begins today, 1 Jan 2027, after the phone charges to ≥96% (charge gate arms A1 deferred while plugged), the charger is unplugged once and the screen is woken once. Each bar is one 24-hour run; gaps between bars are slow recharge time.",
-    badges: ["4 valid days + 1 report day", "Earliest report: 7 Jan 2027"],
+    sub: "A1 is running now: started 1 Jan 11:31:50 WAT at 96% unplugged; host watcher stop target 2 Jan 11:36:50 WAT. Each bar is one 24-hour run; gaps between bars are recharge time (a wall charger is much faster than laptop USB).",
+    badges: ["A1 running · 0/4 validated", "Earliest report: 7 Jan 2027"],
     windows: [
       { from: "1 Jan", to: "2 Jan" },
       { from: "2 Jan", to: "3 Jan" },
@@ -1088,19 +1088,19 @@ const DATA = {
       { from: "4 Jan", to: "5 Jan" }
     ],
     lanes: [
-      { id: "A1", arm: "A", name: "Baseline · off", dates: "1 Jan (after charge) → 2 Jan", window: 0, state: "waiting" },
+      { id: "A1", arm: "A", name: "Baseline · off", dates: "1 Jan 11:31 → 2 Jan 11:31", window: 0, state: "running" },
       { id: "B1", arm: "B", name: "Power Mode on", dates: "2 Jan → 3 Jan", window: 1, state: "waiting" },
       { id: "A2", arm: "A", name: "Baseline · off", dates: "3 Jan → 4 Jan", window: 2, state: "waiting" },
       { id: "B2", arm: "B", name: "Power Mode on", dates: "4 Jan → 5 Jan", window: 3, state: "waiting" }
     ],
     report: "Report + threshold tuning from real data",
     reportDate: "~7 Jan",
-    foot: "Slow recharges and any repeat shift the finish day-for-day (not to scale). If A1 is invalid, start the missing arm again with a fresh label. B days must auto-start at exactly 30% (`start_level=30`) or they are repeated. Never reconnect any charger during a run — it charges the phone and invalidates the day. The host gate arms A1 automatically at ≥96%; the human only unplugs once and wakes the screen once when notified."
+    foot: "A1 is running from 1 Jan 11:31:50 to ~2 Jan 11:31:50 WAT (host watcher stops at 11:36:50 or earlier on stop file/≤10%). Recharges and any repeat shift the finish day-for-day (not to scale). If A1 is invalid, repeat it with a fresh label. B days must auto-start at exactly 30% (`start_level=30`) or they are repeated. Never reconnect any charger during a run — any charging row invalidates the day."
   },
 
   daily: {
     requiredPerArm: 2,
-    progressNote: "Four capsules: A1, B1, A2, B2. A day only fills its capsule after the CSV passes validation. Minimum 2 valid days per arm. A1 attempt 4 is invalid (mid-run USB charging at 08:15 WAT); phone is 27% charging on laptop USB with the deferred-start APK installed and the screen asleep. Host unit qrd-charge-gate is active: at ≥96% charging it arms A1 deferred, starts the TCP watcher and notifies to unplug; 0/4 days valid.",
+    progressNote: "Four capsules: A1, B1, A2, B2. A day only fills its capsule after the full CSV passes validation. **A1 is running** — started 1 Jan 11:31:50 at 96% unplugged with clean first rows; host watcher stops/pulls/validates ~2 Jan 11:36:50 (or earlier on stop file/≤10%). Minimum 2 valid days per arm; 0/4 valid until validation.",
     rules: [
       "Start 95–100% unplugged (aim for 100%); same phone, APK and settings throughout.",
       "24 h per run — or stop early if battery reaches ≤10%.",
@@ -1111,18 +1111,18 @@ const DATA = {
       "Logger has no wake lock: deep-sleep gaps are expected and reported; only the 24 h / ≤10% stop writes the final row."
     ],
     tooling: {
-      tag: "Charging 27% · gate active → arm at ≥96%",
-      text: "**Host automation live:** user unit `qrd-charge-gate` (`~/.config/quickrecharge/charge_gate_loop.sh`) polls TCP adb `192.168.113.118:5555` over the phone hotspot every 60 s. At **≥96% while charging** (margin above the 95% validator floor) it arms A1 deferred (`DAILY_USB_DEFERRED=1 DAILY_DURATION_MIN=1440`), starts `~/.config/quickrecharge/daily_watch.sh A1` as `qrd-daily-watch` (stops/pulls/validates over TCP at 24 h + 5 min, phone stop file or ≤10% battery), then sends critical desktop notifications every 10 min until the first CSV row exists; the notification path was verified and TCP adb reconnects via USB if it drops during sleep. **Phone is 27% charging** on laptop USB with the screen asleep; a wall charger may be used before arming as long as the hotspot stays on. **Human action when notified:** unplug the charger once, wake the phone screen once (the logger has no wake lock), and do not reconnect any charger for 24 h. New standaloneTest APK CI `52964500376` (SHA-256 `f9d83bd9…`, installed 1 Jan 08:57 WAT) adds deferred start + 24 h duration. Attempt 4 invalid: clean 16.58 h discharge 98→15% then laptop USB charging began 08:15 WAT (40 charging rows; 17.15 h total; end 25%); archived in `measurements/2026-12-31/daily_invalid/attempt4_charged/`. HiOS fixes remain: Battery Lab No Restrictions; Phone Master temporarily disabled; app data fresh. Docs/checkpoint pushed in `1d759e0a`; reviews scheduled 1 Jan 13:00 and 2 Jan 19:30 WAT."
+      tag: "A1 running · host watcher active · 0/4 validated",
+      text: "**A1 is running since 1 Jan 11:31:50 WAT.** First rows: cap 96, plugged=0, charging=false, Discharging, active=false, auto_started=false, brightness 32/0/15000; meta start_cap=96, no-wakelock no-mock. The wall charger brought the phone 27→96%; `qrd-charge-gate` armed A1 deferred at 11:29:41 over TCP, `qrd-daily-watch` started at 11:29:56, and the gate exited once the CSV appeared. Host watcher is active over TCP adb `192.168.113.118:5555` with **stop/pull/validate target 2 Jan 11:36:50 WAT** (24 h + 5 min), or earlier if the phone stop file appears or real battery falls to ≤10%. **Leave the phone unplugged, use it normally, keep the hotspot on; never reconnect any charger during the run.** The logger has no wake lock, so deep-sleep gaps are expected; it auto-stops at 24 h on a wake tick if the host watcher has not stopped it first. Attempt 4 remains invalid and archived (`attempt4_charged/`). HiOS fixes remain: Battery Lab No Restrictions; Phone Master temporarily disabled; app data fresh. Reviews: 1 Jan 13:00 progress check and 2 Jan 19:30 stop/validation review."
     },
-    footnote: "**Exact-30 positive phone proof comes naturally from B1** (`start_level=30`); charging wait was verified 31 Dec on v8.4 at 90% plugged and below-30 waiting at 24% / 18%. Manual-End suppression/re-arm + boot/update watcher re-test on v8.4 are still pending — the phone's secure PIN lock limits reboot testing. Invalid attempts 1–4 are archived in `measurements/2026-12-31/daily_invalid/` and do not count. No daily day is valid yet. Host gate and TCP watcher are live; 1 Jan 13:00 and 2 Jan 19:30 WAT reviews are scheduled.",
+    footnote: "**Exact-30 positive phone proof comes naturally from B1** (`start_level=30`); charging wait was verified 31 Dec on v8.4 at 90% plugged and below-30 waiting at 24% / 18%. Manual-End suppression/re-arm + boot/update watcher re-test on v8.4 are still pending — the phone's secure PIN lock limits reboot testing. Invalid attempts 1–4 are archived in `measurements/2026-12-31/daily_invalid/` and do not count. A1 is running from 1 Jan 11:31:50 WAT at 96% unplugged; no daily day is valid yet — validation is at ~2 Jan 11:36 WAT.",
     days: [
       {
         id: "A1", arm: "A", armName: "Baseline · Power Mode off",
-        window: "Attempt 4: 31 Dec 15:38 → 1 Jan 08:47 · gate waiting at 27%, arms ≥96%", status: "invalid", statusLabel: "Invalid attempt 4 · gate active at 27% (arms ≥96%)",
+        window: "Current run: 1 Jan 11:31:50 → 2 Jan 11:31:50 · watcher stop 11:36:50", status: "running", statusLabel: "Running · started 11:31:50 at 96% unplugged",
         startRule: "Unplugged at 95–100%; Power Mode OFF for the full 24 h.",
         validRule: "24 h or ends ≤10% · no charging rows · 95–100% start · A has no active/auto rows; no-wake-lock sleep gaps reported, not rejected.",
-        note: "Attempt 4 (old APK) discharged cleanly 98→15% over 16.58 h (834 rows to 08:13:39, screen-on 2.464 h, unlocks 0), then laptop USB was plugged at ~08:15 WAT: 40 charging rows, 08:47 stop at 25%, total 17.1504 h, validator invalid (`mid-run charging`; `<23 h and end 25%>10%`). Archived in `attempt4_charged/` with README, CSV/meta/stop/host-start and validation JSON. Earlier attempts 1–3 invalid: Battery Lab cgroup freeze, Phone Master lock-screen cleanup force-stop, stale logger prefs. New deferred-start APK installed fresh 1 Jan 08:57; phone 27% charging with screen asleep. Host gate active: arms deferred at ≥96%, starts TCP watcher, reminds to unplug; TEST_STATUS reachable asleep/locked.",
-        result: "Invalid — not evidence. Next A1: gate arms deferred at ≥96%, human unplugs once + wakes screen once, no charger for 24 h. 0 valid days yet."
+        note: "Current A1 (attempt 5) started 1 Jan 11:31:50 WAT at start_cap 96, first row plugged=0, charging=false, Discharging, active=false, auto_started=false; 6 rows by 11:34 and host watcher active (stop target 2 Jan 11:36:50 WAT). Not evidence until the full CSV validates. Attempt 4 (old APK) discharged cleanly 98→15% over 16.58 h (834 rows to 08:13:39), then laptop USB was plugged at ~08:15 WAT: 40 charging rows, 08:47 stop at 25%, 17.1504 h, validator invalid; archived in `attempt4_charged/`. Earlier attempts 1–3 invalid: Battery Lab cgroup freeze, Phone Master lock-screen cleanup force-stop, stale logger prefs.",
+        result: "Running — not evidence yet. Needs 24 h clean; validation target ~2 Jan 11:36 WAT. 0/4 valid days."
       },
       {
         id: "B1", arm: "B", armName: "Power Mode on",
@@ -1183,20 +1183,20 @@ const DATA = {
     },
     {
       n: 2, short: "Measure", title: "Measure and tune", focus: "Real 10-hour A/B drain test, realistic daily-use A/B, thresholds from data.",
-      percent: 43, status: "progress", statusLabel: "In progress · gate active, charging 27%",
-      headline: "One matched 10 h wake-lock pair done; A1 attempt 4 invalid (USB charging at 08:15 WAT); host gate active while phone charges at 27% with deferred-start APK; 0 / 4 valid daily-use days. This is the critical path.",
+      percent: 46, status: "progress", statusLabel: "In progress · A1 running (96% unplugged)",
+      headline: "A1 is running since 1 Jan 11:31:50 WAT at 96% unplugged with clean first rows and host watcher active; 0 / 4 valid days until validation ~2 Jan 11:36 WAT. One matched 10 h wake-lock pair done. This is the critical path.",
       done: [
         "Matched 10 h v8.2 pair: mean current 160.7 vs 277.9 mA (−42.2%), charge counter 155.0 vs 281.0 mA (−44.8%), regression 167.2 vs 288.7 mA (−42.1%); 100→69% vs 100→44%.",
         "SAVER brightness gap fixed in v8.2 (live capacity + read-back writes; caps 30/15/10); +12.6–14.5 h projected in that one screen-on wake-lock scenario only.",
         "Daily-use tooling built: standaloneTest DailyLoggerService, tools/daily_ab.sh, tools/daily_use_report.py, protocol A1→B1→A2→B2; CI green with 140 checks / 69 Kotlin / 24 backend-web tests.",
         "Synthetic validation + short tooling-only dry run passed (A9/B9 at 18%, not evidence); report ms-timestamp bug found and fixed.",
         "31 Dec: diagnosed HiOS Battery Lab cgroup freeze and Phone Master lock-screen cleanup force-stop; fixed with No Restrictions + temporarily disabling Phone Master + app-data clear. Attempt 4 then ran clean 16.58 h (98→15%) but laptop USB charging began 08:15 WAT; invalid and archived as `attempt4_charged/` (882 rows, 40 charging rows, 17.15 h, end 25%).",
-        "1 Jan: downloaded and installed the deferred-start/24 h auto-stop standaloneTest APK (CI `52964500376`, SHA-256 `f9d83bd9…`) fresh at 08:57 WAT; host Wi-Fi connected to phone hotspot and TCP adb restored; phone charging at 27% with screen asleep. 0 valid days.",
-        "1 Jan: host charge gate `qrd-charge-gate` active (polls TCP adb; arms A1 deferred at ≥96%, starts `qrd-daily-watch`, critical desktop reminders every 10 min until first CSV); notification path verified; TEST_STATUS receiver reachable asleep/locked; docs pushed (`1d759e0a`) and reviews scheduled 1 Jan 13:00 + 2 Jan 19:30 WAT."
+        "1 Jan: downloaded and installed the deferred-start/24 h auto-stop standaloneTest APK (CI `52964500376`, SHA-256 `f9d83bd9…`) fresh at 08:57 WAT; host Wi-Fi connected to phone hotspot and TCP adb restored.",
+        "1 Jan 11:29–11:31: wall charger brought the phone 27→96%; `qrd-charge-gate` armed A1 deferred at 11:29:41, started `qrd-daily-watch`, and exited when the first CSV row appeared. Phone was unplugged and screen woken; first row at 11:31:50 shows 96%, plugged=0, charging=false, Discharging, active=false, auto_started=false; 6 rows by 11:34."
       ],
       left: [
-        "A1 → B1 → A2 → B2: 4 valid days (2 per arm), one 24 h run per day, no charger during a run. No run active; phone 27% charging; 0 of 4 days valid.",
-        "When the gate arms A1 at ≥96%: unplug the charger once, wake the phone screen once, keep host on phone hotspot TCP adb, and never reconnect any charger until the logger stops; host watcher stops/pulls/validates over TCP.",
+        "A1 running now: leave phone unplugged for 24 h, normal use, hotspot on; host watcher stops/pulls/validates over TCP at 2 Jan 11:36:50 WAT (or stop file/≤10%). 0 of 4 days valid until validation.",
+        "Then B1 → A2 → B2: after a valid A1, recharge (wall charger faster, hotspot on), arm B1 auto-start at exactly 30% (`start_level=30`), then A2 and B2; each valid day 24 h clean, no charger.",
         "B days must auto-start at exactly 30% (`start_level=30`), else they are repeated.",
         "Tune thresholds from complete real data and publish measured results with method + limits (1–2 days after B2).",
         "Repeat the matched 10 h wake-lock pair, ideally same time of day (~2 days incl. charge)."
@@ -1298,10 +1298,10 @@ const DATA = {
     {
       id: 1, area: "prove", critical: true,
       task: "Daily-use A/B: A1 → B1 → A2 → B2",
-      detail: "4 valid days (2 per arm), one 24 h run per day. A1 attempt 4 invalid (USB charging at 08:15 WAT); archived, not evidence. Deferred-start APK installed 1 Jan 08:57; phone 27% charging on laptop USB with screen asleep. Host qrd-charge-gate active: arms A1 deferred at ≥96% over TCP, starts qrd-daily-watch (24 h + 5 min / stop file / ≤10%) and reminds to unplug every 10 min until the first CSV row. Human: unplug once + wake screen once; no charger during the run. No daily run active; 0/4 valid.",
+      detail: "4 valid days (2 per arm), one 24 h run per day. **A1 is running** — started 1 Jan 11:31:50 at 96% unplugged; first rows clean (charging=false, Discharging, active=false, auto_started=false); host qrd-daily-watch active over TCP, stop target 2 Jan 11:36:50 WAT (24 h + 5 min) or stop file/≤10%. Leave charger unplugged, normal use, hotspot on. Still 0/4 valid until validation.",
       owners: ["Dev", "Kevin"], estimate: "4 valid days + slow USB recharges (earliest report ~7 Jan 2027)",
-      dependency: "Charge to ≥96% (gate auto-arms A1 deferred) · human unplugs once + wakes screen once · no charging rows · HiOS No Restrictions + Phone Master temporarily disabled · B days auto-start at exactly 30% (`start_level=30`) or repeat",
-      status: "waiting", statusLabel: "Waiting on charge · gate active at 27% (arms ≥96%) · 0/4"
+      dependency: "A1 24 h clean, no charger · host watcher stop/pull/validate 2 Jan 11:36:50 WAT · then recharge and B1 auto-start at exactly 30% (`start_level=30`) for B days · HiOS No Restrictions + Phone Master temporarily disabled · any charging row or invalid day repeats",
+      status: "progress", statusLabel: "A1 running · 0/4 valid until validation"
     },
     {
       id: 2, area: "prove",
@@ -1410,20 +1410,20 @@ const DATA = {
   ],
 
   today: {
-    lead: "Friday 1 Jan 2027, 09:29 WAT. A1 attempt 4 was lost to laptop USB charging at 08:15; it is archived, not evidence. The deferred-start/24 h auto-stop APK is installed, the screen is asleep while charging at 27%, and the host charge gate is active over the phone hotspot: at ≥96% it will arm A1 deferred, start the TCP watcher and notify to unplug. Today can start A1 (Day 1 of 4) if the phone reaches 96% and the charger is unplugged once (a wall charger before arming speeds this up if the hotspot stays on). It cannot compress four 24-hour days, slow recharges, external verification or a 14-day store clock.",
-    canSub: "Friday 1 Jan 2027 · 09:29 WAT · gate active",
+    lead: "Friday 1 Jan 2027, 11:34 WAT. **A1 is running** — started 11:31:50 at 96% with the charger unplugged; the first rows are clean (plugged=0, charging=false, Discharging, Power Mode off). Host watcher qrd-daily-watch is active over TCP adb and will stop/pull/validate at 2 Jan 11:36:50 WAT or earlier on the phone stop file or ≤10% battery. Leave the phone unplugged and use it normally for 24 h, keeping the hotspot on. Today can check progress at 13:00; it cannot compress the remaining 24 h, the recharge gaps, external gates or a 14-day store clock.",
+    canSub: "Friday 1 Jan 2027 · 11:34 WAT · A1 running",
     cannotSub: "Time, external gates or missing hardware — not effort",
     can: [
       { state: "done", stateLabel: "Done today", title: "New deferred-start / 24 h auto-stop APK installed", detail: "CI 52964500376 APK (SHA-256 f9d83bd9…, v8.4 code 16) installed fresh 08:57 WAT after uninstalling the old build; TestControlReceiver present, POST_NOTIFICATIONS granted, settings 32 / 0 / 15000 / stay_on 0 / auto_time 1; app data fresh." },
       { state: "done", stateLabel: "Done today", title: "A1 attempt 4 diagnosed and archived as invalid", detail: "Old APK discharged cleanly 98→15% over 16.58 h (834 rows, 2.464 h screen-on, 0 unlocks), then laptop USB charging began 08:15 WAT: 40 charging rows, stop 08:47 at 25%, 17.15 h total. Validator invalid; archived in `measurements/2026-12-31/daily_invalid/attempt4_charged/` with README + validation JSON." },
       { state: "done", stateLabel: "Done today", title: "Host charge gate + TCP watcher live", detail: "User unit qrd-charge-gate active since 09:17 WAT; polls TCP adb every 60 s, arms A1 deferred at ≥96%, starts daily_watch.sh A1 as qrd-daily-watch, and sends critical desktop reminders every 10 min until first CSV row. Notification path verified via systemd-run (exit 0); TEST_STATUS broadcast works while asleep/locked; TCP adb reconnects via USB during sleep." },
       { state: "done", stateLabel: "Done today", title: "Review automations scheduled + docs pushed", detail: "Deleted stale 15:45 review; scheduled 1 Jan 13:00 WAT (aut_2d054992d001hWsSW1r5sbNJ3W) and 2 Jan 19:30 WAT (aut_2d0549930001iidAVToNoGNWwk). AGENTS.md + README.md checkpoint pushed in commit 1d759e0a; dashboard refreshed in this update." },
-      { state: "progress", stateLabel: "In progress", title: "Charge phone to ≥96% (27% now) — gate arms A1 automatically", detail: "Screen asleep on 500 mA laptop USB; charge counter rising 1,315,000 → 1,365,000 µAh over 09:19–09:29. A wall charger can replace laptop USB before arming while hotspot 空所 stays on; gate works over TCP either way. At 96% the gate arms A1 deferred and notifies; human then unplugs once, wakes the phone screen once, and does not reconnect any charger for 24 h." },
-      { state: "possible", stateLabel: "Possible today", title: "Start A1 — Day 1 of 4 — once the gate arms and you unplug", detail: "First CSV row must be unplugged (charging=false) and start ≥95%. Logger auto-stops at 24 h on a wake tick; host watcher stops/pulls/validates over TCP at 24 h + 5 min or ≤10% without plugging in. A valid A1 moves the 4-day clock forward; any charging row or invalid start repeats." },
+      { state: "done", stateLabel: "Done today", title: "A1 started: 96% unplugged, first rows clean", detail: "Wall charger brought 27→96% by 11:29; gate armed A1 deferred at 11:29:41, started qrd-daily-watch at 11:29:56, and exited when the CSV appeared at 11:31:50. First rows: cap 96, plugged=0, charging=false, Discharging, active=false, auto_started=false, brightness 32/0/15000; 6 rows by 11:34, current −236 mA. Host watcher target stop 2 Jan 11:36:50 WAT." },
+      { state: "possible", stateLabel: "Awaits 24 h", title: "A1 validation ~2 Jan 11:36 WAT, then recharge and B1", detail: "Leave unplugged and use normally; host watcher stops/pulls/validates over TCP at 24 h + 5 min or earlier on phone stop file/≤10%. Only after a valid A1: plug in a charger (wall is faster; keep hotspot on) to 96%+, then arm B1 auto (must auto-start at exactly 30% with start_level=30)." },
       { state: "possible", stateLabel: "Admin today", title: "Rotate exposed Paystack test key + Supabase PAT", detail: "Housekeeping from earlier chat exposure; rotate today or before live payment setup. Test-scope only, but should not wait." }
     ],
     cannot: [
-      { why: "One run per day", title: "B1, A2, B2 and all 4 valid daily days", detail: "Earliest A1 starts today after charge; then B1/A2/B2 each need a clean 24 h day plus a recharge (slow via laptop USB; a wall charger helps between days). Earliest report ~7 Jan. Each invalid day repeats. Not all daily runs can happen today." },
+      { why: "24 h run", title: "A1 result, B1, A2, B2 and all 4 valid daily days", detail: "A1 cannot finish before 2 Jan ~11:31 WAT and is not evidence until validation; then B1/A2/B2 each need a clean 24 h day plus a recharge (wall charger faster; keep hotspot on). Earliest report ~7 Jan. Each invalid day repeats." },
       { why: "Needs real data", title: "Threshold tuning + honest measured results", detail: "1–2 days after B2; needs validated results from both arms first." },
       { why: "~2 days + charge", title: "Repeat matched 10 h wake-lock pair", detail: "Second pair, ideally same time of day. Still a scenario result, not daily-use proof." },
       { why: "1 h, still pending", title: "Manual-End suppression/re-arm + boot/update watcher re-test", detail: "Doable in about 1 h during a charge cycle, but not done; phone PIN lock limits reboot testing and reboot would lose headless adb." },
@@ -1433,7 +1433,7 @@ const DATA = {
       { why: "Weeks", title: "Beta with 20–50 users + Play review / full launch", detail: "Needs signed AAB, listing/declarations, testers and external review; a new personal Play account may need 12 testers × 14 days closed testing (confirm)." },
       { why: "Not from one pair", title: "A daily battery-life claim or general 10-hour guarantee", detail: "Hold until A1–B2 + repeat pair + multi-brand evidence exist. One wake-lock pair is not enough." }
     ],
-    verdict: "**Today's realistic outcome:** invalid attempt archived, deferred-start APK installed, host gate + TCP watcher active over the phone hotspot and the phone charging with screen asleep at 27%. A1 can be armed deferred at ≥96% and unplugged once (wake the phone screen once) to start Day 1 of 4. Even if A1 starts today: 0 valid days until the CSV passes validation, and not launch."
+    verdict: "**Today's realistic outcome:** A1 is running from 11:31:50 WAT at 96% unplugged with clean first rows and the host watcher active. Keep the phone unplugged, use it normally and keep the hotspot on for 24 h. No daily day is valid yet — A1 only counts after the full CSV validates ~2 Jan 11:36 WAT."
   },
 
   evidence: {
@@ -1466,7 +1466,7 @@ const DATA = {
       { title: "PIN-locked start via standaloneTest receiver.", text: "Host Wi-Fi adb dropped 04:51–06:23; session ended at 67% after the CSV finished (69→67 outside CSV)." },
       { title: "Scope of the claim.", text: "Supports >10 extra projected hours in this one scenario only — not a general guarantee for real use or other phones." }
     ],
-    proofText: "Four valid daily days needed: 2 baseline (A) and 2 Power Mode (B), normal use, no mid-day charging. 0 / 4 valid. A1 attempt 4 was invalid (laptop USB charging began 08:15 WAT after 16.58 h clean discharge); it is archived and not evidence. Earlier attempts 1–3 were invalid too (HiOS freeze, Phone Master force-stop, stale prefs). Next A1 uses the deferred-start APK; the host gate arms it at ≥96% and the phone is 27% charging with screen asleep. The short tooling-only dry run (A9/B9 at 18%) was not evidence either; it found and fixed a ms-timestamp bug in the report.",
+    proofText: "Four valid daily days needed: 2 baseline (A) and 2 Power Mode (B), normal use, no mid-day charging. 0 / 4 valid. **A1 is running now** (started 1 Jan 11:31:50 WAT at 96% unplugged, first rows clean, host watcher active; validation ~2 Jan 11:36 WAT) — not evidence until validated. Attempt 4 was invalid (laptop USB charging began 08:15 WAT after 16.58 h clean discharge), and attempts 1–3 were invalid too (HiOS freeze, Phone Master force-stop, stale prefs); all are archived and do not count. The short tooling-only dry run (A9/B9 at 18%) was not evidence either; it found and fixed a ms-timestamp bug in the report.",
     exact30: "Charging wait verified on v8.4 at 90% plugged (31 Dec). Below-30 waiting verified at 24% and 18%. Positive exact-30 auto-start will be proven by B1 (`start_level=30`); manual-End suppression/re-arm is still pending.",
     canSay: "With v8.2, in one matched 10-hour screen-on wake-lock test on one Itel A673L / Android 15, Power Mode cut mean current by 42.2%, charge-counter drain by 44.8% and regression slope by 42.1%. Battery left at 10 h: 69% vs 44%.",
     cannotSay: "That daily use saves X hours. That any phone or user gets +12–14 h. That Power Mode guarantees 10 extra hours. A daily battery-life claim needs 2 valid days per arm; a general claim needs repeats and other brands."
@@ -1475,13 +1475,13 @@ const DATA = {
   risks: [
     {
       severity: "high", tag: "Critical path", title: "Daily-use A/B has zero slack",
-      text: "Four valid days minimum, one 24 h run per day. A1 attempt 4 was lost after 16.58 h clean discharge because laptop USB charging started at 08:15 WAT. A missed start, any charging row or a B day that auto-starts at the wrong level is discarded and repeated — each repeat moves launch a day.",
-      next: "Host qrd-charge-gate will arm A1 deferred at ≥96% and start the TCP watcher; when notified, unplug the charger once, wake the phone screen once, keep the host on the phone hotspot and never reconnect a charger until the run ends. Check B1's first auto-start row for start_level=30. Validate every CSV the same day."
+      text: "Four valid days minimum, one 24 h run per day. A1 is now running (started 1 Jan 11:31:50 at 96% unplugged) and must survive 24 h with no charging rows, force-stop or invalid state; attempt 4 was lost after 16.58 h clean discharge because laptop USB charging started at 08:15 WAT. Any charging row, missed start or B day that auto-starts at the wrong level is discarded and repeated — each repeat moves launch a day.",
+      next: "Leave the phone unplugged for 24 h, normal use, hotspot on; do not reconnect any charger or force-stop QuickRecharge. Host qrd-daily-watch stops/pulls/validates over TCP at 2 Jan 11:36:50 WAT (or stop file/≤10%). Check B1's first auto-start row for start_level=30. Validate every CSV the same day."
     },
     {
-      severity: "high", tag: "Operations", title: "Slow USB charging, hotspot adb and PIN lock",
-      text: "Phone is at 27% on 500 mA laptop USB with the screen asleep; charging to ≥96% takes hours on USB (a wall charger before arming shortens this while the hotspot stays on). USB gives adb + tethering but also charges the phone (which invalidated attempt 4). Host Wi-Fi stays connected to the phone hotspot; TCP adb is single-path and can briefly drop when the phone sleeps (the gate reconnects via USB while plugged; after unplug the host watcher retries connect every loop). The phone is securely locked (PIN unknown), so only headless adb works and reboot would lose control.",
-      next: "Keep charging with host awake/powered. At ≥96% the gate arms A1 deferred over TCP and starts the watcher; human unplugs once and wakes the screen once. New logger auto-stops at 24 h on a wake tick; host still stops/pulls/validates over TCP without plugging in. Do manual-End/re-arm checks later during a charge cycle, not a reboot."
+      severity: "high", tag: "Operations", title: "24 h run: TCP adb sleep drops, host uptime and PIN lock",
+      text: "A1 is running unplugged at 96% with the host watcher over TCP; there is no USB fallback now. TCP adb can drop when the phone sleeps; the watcher retries connect every 60 s and logs unreachable without touching the phone. The phone is securely locked (PIN unknown), so only headless adb works and a reboot would lose control. If the host sleeps or loses the hotspot link, monitoring pauses while the logger continues (no wake lock; deep-sleep gaps expected) and data must be pulled later.",
+      next: "Leave the charger unplugged; keep host awake/powered and connected to hotspot 空所; keep phone hotspot on; do not reboot or force-stop QuickRecharge. If TCP is unreachable, wake the phone screen once and check host Wi-Fi — never plug a charger just to reconnect. Watcher retries every loop; if the host fails entirely, pull the CSV/meta/stop from the phone later and validate."
     },
     {
       severity: "high", tag: "Payments", title: "Payments deliberately closed",
