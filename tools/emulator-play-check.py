@@ -81,6 +81,12 @@ def on_screen(text):
     return any(text.lower() in n[0].lower() for n in nodes())
 
 
+def session_open():
+    """The session screen can open scrolled down, with its title out of view."""
+    labels = {n[0].lower() for n in nodes()}
+    return bool(labels & {"session running", "session clock"})
+
+
 def tap(text, scrolls=8):
     """Scroll down until a button with exactly this label is visible, then tap it."""
     width, height = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
@@ -157,7 +163,7 @@ print(sh("top -n 1 | head -14"), flush=True)
 sh("settings put system screen_off_timeout 600000; input keyevent WAKEUP")
 
 print("== test build: ad after the session summary ==")
-check(launch() and wait(lambda: on_screen("Session running"), 20), "session screen shows the automatic session")
+check(launch() and wait(lambda: session_open(), 20), "session screen shows the automatic session")
 check("MainActivity" in foreground(), "opening the app shows no ad")
 check(tap("End Power Mode", 12), "tap End Power Mode")
 check(wait(lambda: on_screen("Session complete"), 20), "session summary opens")
@@ -177,14 +183,14 @@ check(launch(), "release build shows its UI")
 time.sleep(2)
 shot("2-release-first-run")
 check(tap("Start Power Mode now"), "tap Start Power Mode now")
-check(wait(lambda: on_screen("Session running"), 20), "session screen opens")
+check(wait(lambda: session_open(), 20), "session screen opens")
 check(display_settings() != before, "manual start lowers display settings")
 shot("3-release-session")
 check(on_screen("started at 60%"), "session shows the real battery level")
 adb("shell", "input", "keyevent", "BACK")
 time.sleep(2)
 check(bool(sh("pidof " + PKG)) and service_running(), "session survives the back button")
-check(launch() and wait(lambda: on_screen("Session running"), 20), "session is still shown after reopening")
+check(launch() and wait(lambda: session_open(), 20), "session is still shown after reopening")
 sh(f"am force-stop {PKG}")
 check(launch(), "release build reopens after being killed")
 shot("4-release-reopened")
