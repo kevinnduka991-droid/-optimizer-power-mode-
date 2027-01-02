@@ -9,7 +9,7 @@ package com.optimizer.ads
  * unit.
  */
 object AdsPolicy {
-    const val ADMOB_APP_ID = "ca-app-pub-5536959332977881~3836887668"
+    const val ADMOB_APP_ID = "ca-app-pub-5536959332977881~2685110602"
     const val RELEASE_INTERSTITIAL_UNIT_ID = "ca-app-pub-5536959332977881/3836887668"
     const val TEST_INTERSTITIAL_UNIT_ID = "ca-app-pub-3940256099942544/1033173712"
     const val ANDROID_METADATA_NAME = "com.google.android.gms.ads.APPLICATION_ID"

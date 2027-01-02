@@ -195,6 +195,18 @@ sh(f"am force-stop {PKG}")
 check(launch(), "release build reopens after being killed")
 shot("4-release-reopened")
 
+# Information only: fill depends on the AdMob account. The ads SDK treats emulators as
+# test devices, so this never counts as live traffic.
+print("== release build: is the real ad unit accepted? ==")
+if session_open() and tap("End Power Mode", 12) and wait(lambda: on_screen("Session complete"), 20):
+    time.sleep(20)
+    tap("Done")
+    time.sleep(4)
+    print("release ad shown:", PKG in foreground() and "MainActivity" not in foreground())
+    shot("5-release-ad")
+    log = adb("logcat", "-d").splitlines()
+    print("\n".join([l[:300] for l in log if re.search(r"\bAds\b|GMA|admob|ad unit|LoadAdError|No fill|ca-app-pub", l, re.I)][-40:]))
+
 crashes = sh("logcat -d -b crash")
 check(PKG not in crashes, "no crashes in the crash log")
 if PKG in crashes:

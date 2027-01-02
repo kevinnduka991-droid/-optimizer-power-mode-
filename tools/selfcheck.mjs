@@ -637,10 +637,10 @@ check('AdMob fullscreen ad shows only after the user closes a session summary', 
     gradle.includes('com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0') &&
     manifest.includes('com.google.android.gms.ads.APPLICATION_ID') &&
     manifest.includes(
-      'android:value="ca-app-pub-5536959332977881~3836887668"',
+      'android:value="ca-app-pub-5536959332977881~2685110602"',
     ) &&
     manifest.includes('tools:overrideLibrary="androidx.javascriptengine"') &&
-    policy.includes('ADMOB_APP_ID = "ca-app-pub-5536959332977881~3836887668"') &&
+    policy.includes('ADMOB_APP_ID = "ca-app-pub-5536959332977881~2685110602"') &&
     policy.includes(
       'RELEASE_INTERSTITIAL_UNIT_ID = "ca-app-pub-5536959332977881/3836887668"',
     ) &&
