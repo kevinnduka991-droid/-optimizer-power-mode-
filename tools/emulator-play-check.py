@@ -228,6 +228,30 @@ else:
     shot("1b-ad-after-summary")
 check(wait(lambda: display_settings() == before), "ending the session restores display settings")
 
+print("== test build: a buyer sees no ads ==")
+# Give this install a stored purchase, as Google Play would, then repeat the same steps.
+adb("root")
+adb("wait-for-device")
+sh(f"am force-stop {PKG}")
+prefs = f"/data/data/{PKG}/shared_prefs/optimizer_state.xml"
+xml = sh(f"cat {prefs}")
+check("</map>" in xml, "app settings can be read")
+xml = xml.replace("</map>", '<string name="license_entitlement">play:emulator-test</string></map>')
+local = os.path.join(shots, "prefs.xml")
+with open(local, "w") as f:
+    f.write(xml)
+adb("push", local, "/data/local/tmp/prefs.xml")
+sh(f"cat /data/local/tmp/prefs.xml > {prefs}")
+os.remove(local)
+check(launch() and tap("Start Power Mode now"), "buyer starts a session")
+check(wait(lambda: session_open(), 20), "buyer's session opens")
+check(tap("End Power Mode", 12) and wait(lambda: on_screen("Session complete"), 20), "buyer's session ends")
+time.sleep(15)
+check(tap("Done"), "buyer taps Done")
+time.sleep(5)
+check("MainActivity" in foreground() and not on_screen("Sponsored"), "no ad of either kind for a buyer")
+check("play:emulator-test" in sh(f"cat {prefs}"), "the purchase is kept when Google Play can't be reached")
+
 print("== release build: first run and manual start ==")
 set_battery(60)
 install(release_apk)

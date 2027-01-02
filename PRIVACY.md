@@ -58,6 +58,9 @@ is not removed by the app's publishable key.
 
 ## Sponsor ads
 
+Ads show only during the free trial. Once you buy QuickRecharge, the app stops
+requesting and showing both kinds of ad described below.
+
 When you end a session, the app asks the QuickRecharge server for ads sold
 directly by QuickRecharge. If one is live, it is shown after you close the
 session summary, marked **Sponsored**, and Google AdMob is not used.

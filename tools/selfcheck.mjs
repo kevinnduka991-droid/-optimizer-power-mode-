@@ -602,7 +602,7 @@ check('Release builds get a 30-day trial, then one Google Play purchase unlocks 
     paywall.includes('Restore purchase') &&
     paywall.includes('Trial ended') &&
     paywall.includes('START') === false &&
-    paywall.includes('No ads') === false &&
+    !/No ads(?! after you buy)/.test(paywall) &&
     setup.includes('trialDaysLeft') &&
     diagnostics.includes('paymentsOpen') &&
     workflow.includes('assembleStandaloneTest') &&
@@ -677,7 +677,8 @@ check('AdMob fullscreen ad shows only after the user closes a session summary', 
     /const finishSummary = [\s\S]{0,260}?Optimizer\.showSessionAd\(\)/.test(hook) &&
     (hook.match(/Optimizer\.prepareSessionAd\(\)/g) || []).length === 1 &&
     /if \(sponsor\) \{\s*setScreen\('sponsor'\)/.test(hook) &&
-    hook.includes('!licenseRef.current?.unlocked') &&
+    hook.includes('license?.unlocked && !license.entitlementValid') &&
+    session.includes('LicenseManager.isPurchased(activity)') &&
     paywall.includes('Fullscreen ads') &&
     paywall.includes('Google AdMob') &&
     privacy.includes('Fullscreen ads') &&
@@ -687,6 +688,14 @@ check('AdMob fullscreen ad shows only after the user closes a session summary', 
     ok,
     detail: 'GMA Next-Gen 1.7.0; release unit vs test unit; after the session summary, never self-launched',
   };
+});
+
+check('Website and chat do not claim the app is ad-free', () => {
+  const files = ['website/index.html', 'website/terms.html', 'website/app.js', 'website-functions/support-chat.js'];
+  const bad = files.filter(file =>
+    /no ads(?! after)|no advertising|no (third-party )?trackers/i.test(read(file).replace('the app has no ads', '')),
+  );
+  return {ok: bad.length === 0, detail: bad.join(', ') || 'ads disclosed for the free trial'};
 });
 
 check('Sponsor ads are labelled, read-only for the app and counted without user data', () => {

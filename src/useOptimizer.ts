@@ -583,13 +583,16 @@ export function useOptimizer(): OptimizerApi {
       setScreen('summary');
       // The owner's own advertisers come first; AdMob fills an empty slot.
       setSponsor(null);
-      void loadSponsor().then(ad => {
-        if (screenRef.current !== 'summary' || !licenseRef.current?.unlocked) {
+      // Nobody sees ads after buying, or while the app is locked.
+      const license = licenseRef.current;
+      const adsOn = license?.unlocked && !license.entitlementValid;
+      void (adsOn ? loadSponsor() : Promise.resolve(null)).then(ad => {
+        if (screenRef.current !== 'summary') {
           return;
         }
         if (ad) {
           setSponsor(ad);
-        } else {
+        } else if (adsOn) {
           Optimizer.prepareSessionAd();
         }
       });

@@ -206,7 +206,7 @@
         return "No — QuickRecharge is Android only. iOS does not let one app detect or interrupt another app's launch, which is what the 30-minute window and unused-app prompt rely on.";
       }
       if (/(price|cost|pay|subscription|buy|purchase|free)/.test(q)) {
-        return "QuickRecharge is planned as a one-time purchase with no subscription, no account and no ads. The price will be shown on Google Play when the listing launches; nothing is on sale on this website today.";
+        return "QuickRecharge is planned with a 30-day free trial, then a one-time purchase. There is no subscription and no account. Ads can show during the free trial and stop once you buy. The price will be shown on Google Play when the listing launches; nothing is on sale on this website today.";
       }
       if (/(download|release|google play|launch|when can i|available)/.test(q)) {
         return "The Google Play listing is not live yet. It will be linked here as soon as the release build passes the launch checklist, including a connected payment provider and a tested release build.";

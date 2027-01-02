@@ -66,6 +66,9 @@ object LicenseManager {
     private fun isTestBypass(context: Context): Boolean =
         context.resources.getBoolean(R.bool.license_test_bypass)
 
+    /** True once this user has bought the app; buyers never see ads. */
+    fun isPurchased(context: Context): Boolean = locallyUnlocked(context)
+
     private fun locallyUnlocked(context: Context): Boolean {
         return try {
             provider.hasValidEntitlement(context)
@@ -109,7 +112,7 @@ object LicenseManager {
         if (BuildConfig.DEBUG || isTestBypass(context)) {
             return LicenseState(
                 unlocked = true,
-                entitlementValid = false,
+                entitlementValid = locallyUnlocked(context),
                 debugBypass = true,
                 provider = provider.id,
                 providerConnected = connected,

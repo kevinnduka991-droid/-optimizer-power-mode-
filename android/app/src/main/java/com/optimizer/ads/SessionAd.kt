@@ -27,6 +27,10 @@ object SessionAd {
             Diag.record(activity, "ad_skipped_locked")
             return
         }
+        if (LicenseManager.isPurchased(activity)) {
+            Diag.record(activity, "ad_skipped_purchased")
+            return
+        }
         owner = WeakReference(activity)
         val current = ++request
         val context = activity.applicationContext
