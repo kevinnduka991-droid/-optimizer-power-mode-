@@ -106,6 +106,11 @@ def set_battery(level):
     check(wait(lambda: f"level: {level}\n" in sh("dumpsys battery") + "\n"), f"emulator battery reads {level}%")
 
 
+def foreground():
+    lines = re.findall(r".*(?:topResumedActivity|mResumedActivity|mFocusedActivity).*", sh("dumpsys activity activities"))
+    return " ".join(lines)
+
+
 def service_running():
     return "PowerService" in sh(f"dumpsys activity services {PKG}")
 
@@ -123,12 +128,27 @@ check(launch(), "test build shows its UI")
 check(wait(service_running), "watcher service is running")
 time.sleep(5)
 check(display_settings() == before, "nothing changes at 31%")
+sh("input keyevent HOME")
+time.sleep(2)
 set_battery(30)
 check(wait(lambda: display_settings() != before, 90), "Power Mode starts at 30% and lowers display settings")
 print("before", before, "during", display_settings())
-time.sleep(8)
+time.sleep(12)
+check(foreground() and PKG not in foreground(), "the app does not open itself at 30%")
 shot("1-auto-started-at-30")
-sh(f"am broadcast -n {PKG}/com.optimizer.TestControlReceiver -a com.optimizer.action.TEST_END_SESSION")
+
+print("== test build: ad after the session summary ==")
+check(launch() and wait(lambda: on_screen("Session running"), 20), "session screen shows the automatic session")
+check("MainActivity" in foreground(), "opening the app shows no ad")
+check(tap("End Power Mode", 12), "tap End Power Mode")
+check(wait(lambda: on_screen("Session complete"), 20), "session summary opens")
+time.sleep(15)
+check("MainActivity" in foreground(), "no ad covers the summary")
+check(tap("Done"), "tap Done")
+check(wait(lambda: PKG in foreground() and "MainActivity" not in foreground(), 10), "the test ad shows after Done")
+print("foreground:", foreground().strip())
+time.sleep(3)
+shot("1b-ad-after-summary")
 check(wait(lambda: display_settings() == before), "ending the session restores display settings")
 
 print("== release build: first run and manual start ==")

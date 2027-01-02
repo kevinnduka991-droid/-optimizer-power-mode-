@@ -1,6 +1,7 @@
 package com.optimizer
 
 import android.Manifest
+import android.app.Activity
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -15,6 +16,7 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.WritableMap
 import com.facebook.react.modules.core.DeviceEventManagerModule
+import com.optimizer.ads.SessionAd
 import com.optimizer.blocker.AppCatalog
 import com.optimizer.blocker.BlockerService
 import com.optimizer.blocker.StrictModePolicy
@@ -499,6 +501,28 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
             )
         } catch (t: Throwable) {
             promise.reject("crash_opt_in_failed", t.message, t)
+        }
+    }
+
+    /** The session summary opened: load the ad that may follow it. */
+    @ReactMethod
+    fun prepareSessionAd() = withActivity(SessionAd::prepare)
+
+    /** The user closed the session summary. */
+    @ReactMethod
+    fun showSessionAd() = withActivity(SessionAd::show)
+
+    private fun withActivity(action: (Activity) -> Unit) {
+        val activity = reactContext.currentActivity ?: return
+        activity.runOnUiThread {
+            try {
+                if (!activity.isFinishing && !activity.isDestroyed) {
+                    action(activity)
+                }
+            } catch (_: Throwable) {
+                // An ad must never break the app.
+                Diag.record(reactContext, "ad_show_failed")
+            }
         }
     }
 

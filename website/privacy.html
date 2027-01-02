@@ -52,10 +52,10 @@
         </a>
         <div class="eyebrow legal-kicker"><span class="pulse-dot" aria-hidden="true"></span>Privacy policy</div>
         <h1>Privacy &amp; data</h1>
-        <p class="legal-meta">Last updated: 2 Jan 2027 · Applies to v8.4 and later</p>
+        <p class="legal-meta">Last updated: 2 Jan 2027 · Applies to v8.5 and later</p>
 
         <div class="prose">
-          <p>In plain words: QuickRecharge needs the <strong>battery level</strong> and whether <strong>a session is running</strong> for safe mode. It only reads <strong>when apps came to the front</strong> if you choose to turn on optional strict app blocking and grant Android accessibility. It never stores app names in diagnostics or cloud telemetry, never reads screen content or keystrokes, and has no accounts. The release app shows a <strong>Google AdMob</strong> full-screen ad when Power Mode starts automatically at 30%; the Google Mobile Ads SDK is its only third-party advertising SDK, and there is no separate third-party analytics SDK.</p>
+          <p>In plain words: QuickRecharge needs the <strong>battery level</strong> and whether <strong>a session is running</strong> for safe mode. It only reads <strong>when apps came to the front</strong> if you choose to turn on optional strict app blocking and grant Android accessibility. It never stores app names in diagnostics or cloud telemetry, never reads screen content or keystrokes, and has no accounts. The release app shows a <strong>Google AdMob</strong> full-screen ad after you finish a session; the Google Mobile Ads SDK is its only third-party advertising SDK, and there is no separate third-party analytics SDK.</p>
 
           <h2>What stays on this phone</h2>
           <p>All of this lives inside the app's private storage (<code>SharedPreferences</code> and AsyncStorage) unless you send a log or enable cloud sync.</p>
@@ -122,7 +122,7 @@
           <p>Cloud rows are kept until you tap <strong>Delete my data</strong> or the project owner removes them. The anonymous sign-in entry contains no personal details; the app's delete call removes the device row and cascades to its sessions, battery samples and diagnostic logs. The anonymous auth entry itself (a random UUID) is not removed by the app's publishable key.</p>
 
           <h2>Ads (Google AdMob)</h2>
-          <p>The release app includes the Google Mobile Ads SDK. An ad is requested only when Power Mode starts automatically at 30%. Manual starts never request an ad, and no ad is requested after the trial ends while the app is locked.</p>
+          <p>The release app includes the Google Mobile Ads SDK. When you end a session in the app, one full-screen ad may show after you close the session summary. The app never opens itself to show an ad, and no ad is requested after the trial ends while the app is locked.</p>
           <ul>
             <li>To deliver, measure and protect ads, the SDK may collect and send to Google your device's <strong>IP address</strong> (which can indicate approximate location), <strong>advertising ID</strong> and other device identifiers, <strong>ad interactions</strong>, and <strong>diagnostic information</strong>.</li>
             <li>Google handles this data under its own <a href="https://policies.google.com/privacy" rel="noopener">privacy policy</a>. QuickRecharge does not send Google your battery sessions, recent-app list or diagnostics.</li>
@@ -175,7 +175,7 @@
         </div>
 
         <div class="legal-foot">
-          <span>QuickRecharge / Power Mode · v8.4 and later · Last updated 2 Jan 2027</span>
+          <span>QuickRecharge / Power Mode · v8.5 and later · Last updated 2 Jan 2027</span>
           <span><a href="/terms.html">Terms of use</a> · <a href="/">Back to home</a></span>
         </div>
       </div>

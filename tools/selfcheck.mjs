@@ -619,7 +619,7 @@ check('Automated test stability and activation flow respect the licence gate', (
   return {ok, detail: 'expired trial stops watcher and ends any active session'};
 });
 
-check('AdMob fullscreen ad is wired only to automatic 30% activation', () => {
+check('AdMob fullscreen ad shows only after the user closes a session summary', () => {
   const gradle = read('android/app/build.gradle');
   const manifest = read('android/app/src/main/AndroidManifest.xml');
   const policy = read(`${JAVA}/ads/AdsPolicy.kt`);
@@ -631,14 +631,8 @@ check('AdMob fullscreen ad is wired only to automatic 30% activation', () => {
   const module = read(`${JAVA}/OptimizerModule.kt`);
   const paywall = read('src/screens/PaywallScreen.tsx');
   const privacy = read('src/screens/PrivacyScreen.tsx');
-  const startAuto = service.slice(
-    service.indexOf('private fun startAutoSession('),
-    service.indexOf('private fun requestAutoActivationAd('),
-  );
-  const startManual = module.slice(
-    module.indexOf('fun startSession('),
-    module.indexOf('fun endSession('),
-  );
+  const session = read(`${JAVA}/ads/SessionAd.kt`);
+  const hook = read('src/useOptimizer.ts');
   const ok =
     gradle.includes('com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0') &&
     manifest.includes('com.google.android.gms.ads.APPLICATION_ID') &&
@@ -662,34 +656,25 @@ check('AdMob fullscreen ad is wired only to automatic 30% activation', () => {
     ads.includes('BuildConfig.DEBUG') &&
     ads.includes('R.bool.license_test_bypass') &&
     ads.includes('AdsPolicy.interstitialUnitId(isTestBuild(context))') &&
-    activity.includes('EXTRA_AUTO_ACTIVATION = "auto_activation_ad"') &&
-    activity.includes('Store.pendingActivationAd(this)') &&
-    activity.includes('Store.setPendingActivationAd(this, false)') &&
-    activity.includes('LicenseManager.isUnlocked(this)') &&
-    activity.includes('activation_ad_skipped_locked') &&
-    activity.includes('ad.show(this@MainActivity)') &&
-    activity.includes('onAdDismissedFullScreenContent()') &&
-    activity.includes('onAdFailedToShowFullScreenContent') &&
-    activity.includes('adOverlay') &&
-    activity.includes('AD_LOAD_TIMEOUT_MS') &&
-    service.includes('Store.setPendingActivationAd(this, true)') &&
-    service.includes('putExtra(MainActivity.EXTRA_AUTO_ACTIVATION, true)') &&
-    service.includes('auto_activation_launch_requested') &&
-    startAuto.includes('requestAutoActivationAd()') &&
-    !startManual.includes('requestAutoActivationAd') &&
-    !startManual.includes('EXTRA_AUTO_ACTIVATION') &&
-    store.includes('KEY_PENDING_ACTIVATION_AD') &&
-    store.includes('fun pendingActivationAd') &&
-    store.includes('fun setPendingActivationAd') &&
+    session.includes('LicenseManager.isUnlocked(activity)') &&
+    session.includes('ad_skipped_locked') &&
+    session.includes('ready.show(activity)') &&
+    session.includes('ad_not_ready') &&
+    module.includes('withActivity(SessionAd::show)') &&
+    !/startActivity\(|SessionAd/.test(service) &&
+    !/SessionAd\.(show|prepare)/.test(activity) &&
+    !store.includes('ACTIVATION_AD') &&
+    (hook.match(/Optimizer\.showSessionAd\(\)/g) || []).length === 1 &&
+    /const finishSummary = [^}]*Optimizer\.showSessionAd\(\)/.test(hook) &&
+    (hook.match(/Optimizer\.prepareSessionAd\(\)/g) || []).length === 1 &&
     paywall.includes('Fullscreen ads') &&
     paywall.includes('Google AdMob') &&
-    paywall.includes('manual') &&
     privacy.includes('Fullscreen ads') &&
     privacy.includes('Google AdMob') &&
     privacy.includes('advertising ID');
   return {
     ok,
-    detail: 'GMA Next-Gen 1.7.0; release unit vs test unit; auto-activation ad-first overlay with fallback',
+    detail: 'GMA Next-Gen 1.7.0; release unit vs test unit; after the session summary, never self-launched',
   };
 });
 

@@ -20,7 +20,7 @@ const BENEFITS = [
   ['02', 'Every app governed', 'No allow list and no six-app limit. Safe mode keeps every app usable without accessibility.'],
   ['03', 'Optional strict prompts', 'If you turn on strict mode, apps used in the last 30 minutes open freely and unused ones ask first.'],
   ['04', 'Built to last longer', 'Screen dimming, timeout control, background trimming and a 10-hour target.'],
-  ['05', 'Fullscreen activation ad', 'A Google AdMob fullscreen ad is shown when Power Mode activates automatically at 30%.'],
+  ['05', 'Ad after a session', 'One Google AdMob fullscreen ad can show after you close the session summary.'],
 ];
 
 function formatDate(ms: number): string {
@@ -291,11 +291,11 @@ export function PaywallScreen({
 
       <Panel title="Fullscreen ads" right="GOOGLE ADMOB">
         <Text style={styles.honestBody}>
-          When Power Mode activates automatically at 30%, QuickRecharge tries
-          to open and shows a Google AdMob fullscreen ad first, then continues
-          into the app. If Android blocks that background open, the ad is shown
-          the next time you open the app. The ad is never shown for manual
-          starts. Google AdMob and its partners may collect device identifiers,
+          When you end a session in the app, QuickRecharge loads one fullscreen
+          ad from Google AdMob and shows it after you close the session summary.
+          If the ad is not ready, it is skipped. QuickRecharge never opens itself
+          to show an ad, and no ad is requested after the trial ends while the
+          app is locked. Google AdMob and its partners may collect device identifiers,
           IP address, ad interactions and diagnostic data to serve and measure
           ads under Google’s policies. QuickRecharge never sends your app list,
           recent-use timestamps or screen content to the ad SDK.

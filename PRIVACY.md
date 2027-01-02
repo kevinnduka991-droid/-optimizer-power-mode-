@@ -9,8 +9,8 @@ accessibility. It never stores app names in diagnostics or cloud telemetry and
 never reads screen content or keystrokes. There are no app accounts. Every
 install gets a **30-day free trial**; payments are deliberately switched off
 for now, so after the trial the app locks until payments are opened. The
-release build shows a **Google AdMob fullscreen ad** when Power Mode activates
-automatically at 30%, and the Google Mobile Ads SDK is the only third-party
+release build can show one **Google AdMob fullscreen ad** after you close a
+session summary, and the Google Mobile Ads SDK is the only third-party
 advertising or tracking SDK in the app.
 
 ## What stays on this phone
@@ -23,11 +23,10 @@ AsyncStorage) unless you send a log or enable cloud sync.
 | Recent-use timestamps | Package name → last time it came to the foreground, recorded locally only while the optional Android accessibility service is bound (strict app blocking). Used for the 30-minute recent window. Never logged, never uploaded; safe mode never needs accessibility and may store none. | Last 7 days; capped at 300 entries; older entries removed automatically. |
 | Session state | Start time, start/end level, target minutes, recent/blocked/trimmed counts, settings snapshot (your original brightness mode, brightness and screen timeout so it can be restored), and your optional strict-mode and prompt-pause preference. | Current/last session only; snapshot cleared on restore. |
 | Battery samples | Battery level and charging flag about once a minute during a session. | Capped at 500 samples. |
-| Diagnostics | Event names and counts (for example `prompt_allowed`, `settings_restored`, `auto_started`, `activation_ad_triggered`, `ad_load_failed`). | Capped at 200 events. |
+| Diagnostics | Event names and counts (for example `prompt_allowed`, `settings_restored`, `auto_started`, `ad_shown`, `ad_load_failed`). | Capped at 200 events. |
 | Crash records | Exception class, message and stack trace for the last 5 crashes, kept so you can copy or share them. The crash screen only opens while QuickRecharge itself is in front; a background-service crash does not open over another app, and the next time you open QuickRecharge a recovery dialog offers **Copy** for the full stack. | Capped at 5; cleared by Delete my data. |
 | Sync queue | Anonymous auth token, installation id, pending session/sample/diagnostic rows and retry outbox. | Cleared by Delete my data. |
 | Trial start & entitlement | The epoch timestamp when this install first launched (starts the 30-day trial). If a device-bound licence token was previously stored, it is kept as proof of purchase. | Kept on Delete my data so deleting data cannot reset the trial or remove a paid licence. Clearing app data or reinstalling removes the trial timestamp because there is no app account. |
-| Activation ad flag | A small local flag set when automatic activation at 30% requests the fullscreen ad, cleared as soon as the app handles it. | Deleted on app data clear. |
 
 **Not stored:** screen content, keystrokes, clipboard, contacts, location,
 photos, call logs, SMS content, or the list of apps you open.
@@ -60,11 +59,10 @@ is not removed by the app's publishable key.
 ## Fullscreen ads (Google AdMob)
 
 The release app includes the **Google Mobile Ads (GMA Next-Gen) SDK**. When
-Power Mode activates **automatically at 30%**, QuickRecharge tries to bring
-the app up and shows a fullscreen AdMob interstitial ad first, then continues
-into the app. If Android blocks that background open, the ad is requested the
-next time you open QuickRecharge. Manual starts never request an ad, and no ad
-is requested while the app is locked after the trial ends. Debug and
+you end a session in the app, one fullscreen ad is loaded while the session
+summary is open and shown after you close it. If it is not ready, it is
+skipped. QuickRecharge never opens itself to show an ad, and no ad is
+requested while the app is locked after the trial ends. Debug and
 standalone test builds request Google’s test ad unit; release builds use the
 QuickRecharge AdMob unit (`ca-app-pub-5536959332977881/3836887668`).
 
@@ -79,7 +77,7 @@ QuickRecharge AdMob unit (`ca-app-pub-5536959332977881/3836887668`).
 - The ads SDK declares the `AD_ID` permission (for the advertising ID) and
   `READ_BASIC_PHONE_STATE`, and uses internet/network state. You can reset or
   delete your advertising ID in Android Settings → Privacy → Ads.
-- The ad SDK is initialised only when an activation ad is actually requested,
+- The ad SDK is initialised only when that ad is requested,
   not while the 30% watcher is idle. Ads are not requested while QuickRecharge
   is locked.
 

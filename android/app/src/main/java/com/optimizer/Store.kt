@@ -59,7 +59,6 @@ object Store {
     private const val KEY_BLOCKER_PAUSED_UNTIL = "blocker_paused_until"
     private const val KEY_LICENSE = "license_entitlement"
     private const val KEY_TRIAL_STARTED = "trial_started_at"
-    private const val KEY_PENDING_ACTIVATION_AD = "pending_activation_ad"
     private const val KEY_CRASH_OPT_IN = "crash_reports_opt_in"
     private const val MAX_SAMPLES = 500
     private const val MAX_USAGE_ENTRIES = 300
@@ -394,21 +393,6 @@ object Store {
             }
             p.edit().putLong(KEY_TRIAL_STARTED, now).commit()
             return now
-        }
-    }
-
-    // --------------------------------------------------- activation ad flag
-    /**
-     * Set when Power Mode starts automatically at 30%. The auto-launched
-     * activity (or, if Android blocks background launches, the next manual
-     * open) shows the fullscreen ad first and clears the flag.
-     */
-    fun pendingActivationAd(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_PENDING_ACTIVATION_AD, false)
-
-    fun setPendingActivationAd(context: Context, pending: Boolean) {
-        synchronized(lock) {
-            prefs(context).edit().putBoolean(KEY_PENDING_ACTIVATION_AD, pending).apply()
         }
     }
 

@@ -70,7 +70,7 @@ export function PrivacyScreen({
           Safe mode only needs the battery level and whether the session is
           running. Watching app launches is optional strict mode and only
           happens if you turn it on and grant accessibility. Google AdMob serves
-          the fullscreen ad at automatic activation. Everything below is written
+          a fullscreen ad after a session. Everything below is written
           in plain words.
         </Text>
       </View>
@@ -115,15 +115,15 @@ export function PrivacyScreen({
             event names/counts and crash class names using an anonymous
             sign-in with no name, email or account profile. Rows stay until you
             use Delete my data. Nothing is uploaded automatically from this
-            screen while you are not sending a log. Separately, at each
-            automatic activation the Google Mobile Ads SDK connects to Google to
+            screen while you are not sending a log. Separately, when you end a session
+            the Google Mobile Ads SDK connects to Google to
             request the fullscreen ad described below.
           </Text>
         ) : (
           <Text style={styles.bodyText}>
             This build has no cloud-sync backend configured, so diagnostics and
             crash records are not uploaded. “Send log” opens your phone’s share
-            sheet and you choose where it goes. At each automatic activation the
+            sheet and you choose where it goes. When you end a session the
             Google Mobile Ads SDK connects to Google to request the fullscreen ad
             described below; it never receives your app usage.
           </Text>
@@ -137,12 +137,11 @@ export function PrivacyScreen({
 
       <Panel title="Fullscreen ads" right="GOOGLE ADMOB">
         <Text style={styles.bodyText}>
-          When Power Mode activates automatically at 30%, QuickRecharge tries to
-          open and requests a fullscreen interstitial ad from Google AdMob
-          before the app screen is revealed. If Android blocks that background
-          open, the ad is requested the next time you open the app. Manual
-          starts never request an ad, and no ad is requested after the trial
-          ends while the app is locked. The Google Mobile Ads SDK may collect
+          When you end a session in the app, QuickRecharge loads one fullscreen
+          ad from Google AdMob and shows it after you close the session summary.
+          If the ad is not ready, it is skipped. QuickRecharge never opens itself
+          to show an ad, and no ad is requested after the trial ends while the
+          app is locked. The Google Mobile Ads SDK may collect
           and send to Google: your device’s IP address, advertising ID and App
           Set ID, ad interactions (impressions, clicks, dismissals), and
           diagnostic or performance information. Google uses this to deliver,

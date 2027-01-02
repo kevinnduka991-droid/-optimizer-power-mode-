@@ -1509,7 +1509,7 @@
       <h1>Every app.<br /><span>Only what you use.</span></h1>
       <p>
         The real v8 flow, clickable. Auto-start at 30%, recent-use window,
-        unused-app prompt, the trial &amp; licence gate, activation ad disclosure and counts-only diagnostics.
+        unused-app prompt, the trial &amp; licence gate, ad disclosure and counts-only diagnostics.
       </p>
     </div>
 
@@ -1731,8 +1731,8 @@
               <div class="rule">
                 <div class="rule-num">03</div>
                 <div>
-                  <div class="rule-title">Fullscreen activation ad</div>
-                  <div class="rule-copy">A Google AdMob fullscreen ad shows first when Power Mode activates automatically at 30%.</div>
+                  <div class="rule-title">Ad after a session</div>
+                  <div class="rule-copy">One Google AdMob fullscreen ad can show after you close the session summary.</div>
                 </div>
               </div>
             </div>
@@ -1793,11 +1793,10 @@
               <span class="panel-right">GOOGLE ADMOB</span>
             </div>
             <p class="body-copy">
-              When Power Mode activates automatically at 30%, QuickRecharge tries
-              to open and shows a Google AdMob fullscreen ad first, then continues
-              into the app. If Android blocks that background open, the ad is
-              shown the next time the app is opened. Manual starts never show an
-              ad, and no ad is requested while the app is locked after the trial.
+              When you end a session in the app, one Google AdMob fullscreen ad
+              may show after you close the session summary. QuickRecharge never
+              opens itself to show an ad, and no ad is requested while the app
+              is locked after the trial.
               Google AdMob and its partners may collect device identifiers, IP
               address and ad interactions under Google's policies; QuickRecharge
               never sends your app list or screen content to the ad SDK. Release
@@ -2122,7 +2121,7 @@
         <li>Start a session and use “Simulate unused app” in safe mode: apps open freely. Turn on strict mode (with the warning and simulated accessibility) to see the Allow for 30 min / Keep optimised overlay, then pause or resume prompts.</li>
         <li>While on battery, Power Mode stays conservative for the whole session: BALANCED (brightness cap 30) above 80%, CONSERVE (15) at 80% or lower or when the drain projection trails the target, and RESERVE (10) at 8% or lower / 30 m projected or less. FULL brightness returns only while charging.</li>
         <li>End below 30%: auto-start pauses until the battery charges above 30%. Plug in the charger to watch control pause.</li>
-        <li>Open Trial &amp; licence to see the 30-day free trial state, the payments-not-open paywall and the Google AdMob activation ad disclosure.</li>
+        <li>Open Trial &amp; licence to see the 30-day free trial state, the payments-not-open paywall and the Google AdMob ad disclosure.</li>
       </ol>
     </div>
 
@@ -2140,7 +2139,7 @@
       <p>
         The screens, copy, colour rules, 30% auto-start rule, safe-mode default,
         optional strict mode, 30-minute recent window, unused-app prompt, trial &amp; licence
-        gate, activation ad copy and policy thresholds match the v8.4 source. Battery Saver guidance
+        gate, ad copy and policy thresholds match the v8.4 source. Battery Saver guidance
         opens Android's own settings rather than switching it silently. The
         battery, timer and upload are simulated so the preview can run in a browser.
       </p>
@@ -2766,16 +2765,11 @@
     if (state.permissions.accessibility) { addEvent('blocker_connected'); }
     if (auto) {
       addEvent('auto_started');
-      addEvent('auto_activation_launch_requested');
-      addEvent('activation_ad_triggered');
-      addEvent('ad_sdk_initialized');
-      addEvent('ad_shown');
-      addEvent('ad_dismissed');
     }
     setScreen('active');
     paintAll();
     var prompts = strictActive() && !state.blockerPaused;
-    toast((auto ? 'Auto-started at 30%. Activation ad shown first (simulated).' : 'Session started.') +
+    toast((auto ? 'Auto-started at 30%.' : 'Session started.') +
       (prompts ? ' Unused apps now ask first.' : ' Safe mode leaves app launches alone.'));
     if (timer) { clearInterval(timer); }
     timer = setInterval(tick, 1000);

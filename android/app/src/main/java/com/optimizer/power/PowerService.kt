@@ -856,7 +856,6 @@ class PowerService : Service() {
             Store.addSample(this, level, charging)
             Store.setAutoSuppressed(this, false)
             Diag.record(this, "auto_started")
-            requestAutoActivationAd()
             EventBus.emit("optimizerStatus")
             Store.session(this)
         } catch (_: Throwable) {
@@ -864,27 +863,6 @@ class PowerService : Service() {
             PowerController.restore(this)
             Diag.record(this, "auto_start_failed")
             null
-        }
-    }
-
-    /**
-     * At automatic activation, bring the app up so the fullscreen AdMob ad
-     * shows first. Android may block background activity starts; in that case
-     * the persisted pending flag makes the next app open show the ad instead.
-     */
-    private fun requestAutoActivationAd() {
-        try {
-            Store.setPendingActivationAd(this, true)
-            val intent = Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                putExtra(MainActivity.EXTRA_AUTO_ACTIVATION, true)
-            }
-            startActivity(intent)
-            // Android can drop a background activity start without throwing;
-            // the pending flag above still makes the next app open show the ad.
-            Diag.record(this, "auto_activation_launch_requested")
-        } catch (_: Throwable) {
-            Diag.record(this, "auto_activation_launch_failed")
         }
     }
 

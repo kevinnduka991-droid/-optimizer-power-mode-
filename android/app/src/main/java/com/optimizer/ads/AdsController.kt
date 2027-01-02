@@ -14,11 +14,11 @@ import com.optimizer.Diag
 import com.optimizer.R
 
 /**
- * Google Mobile Ads (GMA Next-Gen SDK) wrapper for the automatic-activation
+ * Google Mobile Ads (GMA Next-Gen SDK) wrapper for the end-of-session
  * fullscreen ad.
  *
  * The SDK is initialised lazily on a background thread only when an
- * activation ad is actually requested, so the always-on 30% watcher does not
+ * session ad is actually requested, so the always-on 30% watcher does not
  * initialise ads or contact Google while idle. Release builds use the
  * QuickRecharge AdMob app and interstitial unit IDs; debug and standaloneTest
  * builds use Google's demo test interstitial unit so development taps can

@@ -23,6 +23,8 @@ interface OptimizerNativeModule {
   clearBatterySamples(): Promise<{ok: boolean}>;
   logEvent(event: string, count?: number): Promise<{ok: boolean}>;
   getDeviceInfo(): Promise<DeviceInfo>;
+  prepareSessionAd(): void;
+  showSessionAd(): void;
   openAccessibilitySettings(): Promise<{ok: boolean}>;
   openWriteSettings(): Promise<{ok: boolean}>;
   openBatteryOptimizationSettings(): Promise<{ok: boolean}>;
@@ -144,6 +146,16 @@ export const Optimizer = {
 
   async startSession(targetMinutes: number): Promise<OptimizerStatus> {
     return normaliseStatus(await requireNative().startSession(targetMinutes));
+  },
+
+  /** Load the fullscreen ad while the session summary is open. */
+  prepareSessionAd(): void {
+    native?.prepareSessionAd();
+  },
+
+  /** Show it, if it is ready, after the user closes the summary. */
+  showSessionAd(): void {
+    native?.showSessionAd();
   },
 
   async endSession(): Promise<OptimizerStatus> {

@@ -555,6 +555,7 @@ export function useOptimizer(): OptimizerApi {
       };
       setSummary(result);
       setScreen('summary');
+      Optimizer.prepareSessionAd();
       void sync.endSession(
         {endedAt, endLevel: next.batteryLevel},
         freshSamples,
@@ -846,6 +847,7 @@ export function useOptimizer(): OptimizerApi {
   const finishSummary = useCallback(() => {
     setSummary(null);
     setScreen('setup');
+    Optimizer.showSessionAd();
   }, [setScreen]);
 
   const dismissNotice = useCallback(() => setNotice(null), []);
