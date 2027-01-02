@@ -4,6 +4,8 @@
 Usage: emulator-play-check.py <standaloneTest.apk> <release.apk> <screenshot-dir>
 Only for emulators: it changes the battery level.
 """
+import base64
+import json
 import os
 import re
 import subprocess
@@ -131,6 +133,36 @@ def foreground():
     return " ".join(lines)
 
 
+def explain_ad_reply(log):
+    """Print what Google answered to the ad request and to the app settings lookup."""
+    names = {}
+    for text in re.findall(r"GMA Debug CONTENT (\{.*)", log):
+        try:
+            event = json.loads(text)
+        except ValueError:
+            continue
+        key = event["components"][0]
+        params = event.get("params", {})
+        first = params.get("firstline", {})
+        if "uri" in first:
+            for part in ("/mads/gma", "/getconfig/pubsetting"):
+                if part in first["uri"]:
+                    names[key] = part
+        if key not in names:
+            continue
+        if "code" in first:
+            headers = {h["name"]: h["value"] for h in params.get("headers", []) if re.search("afma|error|message|reason|status", h["name"], re.I)}
+            print(names[key], "code", first["code"], json.dumps(headers)[:1500])
+        if "body" in params:
+            try:
+                print(names[key], "body", base64.b64decode(params["body"] + "==").decode("utf-8", "replace")[:1200])
+            except ValueError:
+                print(names[key], "body", params["body"][:600])
+    for line in log.splitlines():
+        if re.search(r"GoogleMobileAds\b", line) and re.search("error|fail|not approved|invalid|403", line, re.I):
+            print(line[:500])
+
+
 def service_running():
     return "PowerService" in sh(f"dumpsys activity services {PKG}")
 
@@ -204,8 +236,7 @@ if session_open() and tap("End Power Mode", 12) and wait(lambda: on_screen("Sess
     time.sleep(4)
     print("release ad shown:", PKG in foreground() and "MainActivity" not in foreground())
     shot("5-release-ad")
-    log = adb("logcat", "-d").splitlines()
-    print("\n".join([l[:300] for l in log if re.search(r"\bAds\b|GMA|admob|ad unit|LoadAdError|No fill|ca-app-pub", l, re.I)][-40:]))
+    explain_ad_reply(adb("logcat", "-d"))
 
 crashes = sh("logcat -d -b crash")
 check(PKG not in crashes, "no crashes in the crash log")
