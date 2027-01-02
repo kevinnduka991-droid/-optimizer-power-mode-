@@ -28,6 +28,7 @@ def sh(command):
 
 
 def shot(name):
+    wake()
     data = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
     with open(f"{shots}/{name}.png", "wb") as f:
         f.write(data)
@@ -38,7 +39,7 @@ def check(ok, what):
     if not ok:
         failures.append(what)
         shot(f"fail-{len(failures)}")
-        print("     uiautomator:", last_dump, flush=True)
+        print("     uiautomator:", last_dump, "|", re.findall(r"mWakefulness=\w+", sh("dumpsys power")), flush=True)
     return ok
 
 
@@ -51,9 +52,18 @@ def wait(test, seconds=30):
     return False
 
 
+def wake():
+    """Power Mode shortens the screen timeout, so a slow step can find the screen asleep."""
+    if "mWakefulness=Awake" not in sh("dumpsys power"):
+        print("     screen was asleep: waking it", flush=True)
+        sh("input keyevent WAKEUP; wm dismiss-keyguard")
+        time.sleep(1)
+
+
 def nodes():
     """(text, left, top, right, bottom) for every labelled node on screen."""
     global last_dump
+    wake()
     last_dump = sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml 2>&1")
     try:
         root = ET.fromstring(sh("cat /sdcard/ui.xml"))
