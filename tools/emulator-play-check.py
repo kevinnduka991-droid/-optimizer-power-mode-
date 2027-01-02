@@ -149,7 +149,12 @@ check(wait(lambda: display_settings() != before, 90), "Power Mode starts at 30% 
 print("before", before, "during", display_settings())
 time.sleep(12)
 check(foreground() and PKG not in foreground(), "the app does not open itself at 30%")
+started = time.time()
 shot("1-auto-started-at-30")
+print(f"     home screen shot took {time.time() - started:.0f}s; app CPU ticks (utime stime):", sh(f"cut -d' ' -f14,15 /proc/$(pidof {PKG})/stat"), flush=True)
+print(sh("top -n 1 | head -14"), flush=True)
+# The 30s timeout is proven above. Lengthen it so a slow emulator can't fall asleep mid-check.
+sh("settings put system screen_off_timeout 600000; input keyevent WAKEUP")
 
 print("== test build: ad after the session summary ==")
 check(launch() and wait(lambda: on_screen("Session running"), 20), "session screen shows the automatic session")
