@@ -16,6 +16,7 @@ MAIN = PKG + "/com.optimizer.MainActivity"
 test_apk, release_apk, shots = sys.argv[1:4]
 os.makedirs(shots, exist_ok=True)
 failures = []
+last_dump = ""
 
 
 def adb(*args):
@@ -36,6 +37,8 @@ def check(ok, what):
     print(("ok   " if ok else "FAIL ") + what, flush=True)
     if not ok:
         failures.append(what)
+        shot(f"fail-{len(failures)}")
+        print("     uiautomator:", last_dump, flush=True)
     return ok
 
 
@@ -50,7 +53,8 @@ def wait(test, seconds=30):
 
 def nodes():
     """(text, left, top, right, bottom) for every labelled node on screen."""
-    sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
+    global last_dump
+    last_dump = sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml 2>&1")
     try:
         root = ET.fromstring(sh("cat /sdcard/ui.xml"))
     except ET.ParseError:
