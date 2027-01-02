@@ -129,14 +129,12 @@
             <li>You can delete or reset your advertising ID in Android Settings → Privacy → Ads. <strong>Delete my data</strong> does not remove data already held by Google.</li>
           </ul>
 
-          <h2>Licence checkout (only when direct-APK checkout is configured)</h2>
-          <p>Payments are <strong>not connected</strong> in current release builds, so nothing below happens today. If a future build supplies a licence backend URL and signing key, the one-time purchase works without an app account:</p>
+          <h2>Trial and payments</h2>
+          <p>Every fresh install gets a 30-day free trial that is checked on the phone. Nothing is charged during the trial. After it ends, the app is unlocked with a <strong>one-time purchase through Google Play</strong>. There is no subscription and no app account.</p>
           <ul>
-            <li>Tapping <strong>Buy</strong> sends this install's public device key (EC P-256), its SHA-256 fingerprint and the product id to the licence backend. The private key is generated in Android Keystore and never leaves the phone. No app usage, screen content or recent-app data is sent.</li>
-            <li>The hosted checkout page asks for an email address <strong>for the payment receipt only</strong>. The backend passes it to the payment provider (Paystack) to start the transaction; QuickRecharge's own <code>license_orders</code> table stores the order id, payment provider reference, product id, public device key, fingerprint, status, amount, currency and timestamps — <strong>no email and no card data</strong>.</li>
-            <li>After the payment provider confirms payment by signed webhook, the app proves possession of its device key by signing a short-lived server challenge and receives a signed entitlement token. The token is stored in the app's private storage as the purchase entitlement and verified offline.</li>
-            <li>Refunds or chargebacks mark the order revoked on the licence backend; the next <strong>Refresh licence</strong> / <strong>Restore purchase</strong> check clears the local token.</li>
-            <li>Licence orders stay on the licence backend as proof of purchase and refund accounting. They are not removed by <strong>Delete my data</strong> and contain no app usage or email data. Uninstalling removes the Android Keystore key, so a fresh download cannot reuse the old licence.</li>
+            <li>Google Play shows the price for your country and takes the payment under <a href="https://policies.google.com/privacy" rel="noopener">Google's privacy policy</a>. QuickRecharge never receives your card, bank or Google account details.</li>
+            <li>After a purchase, Google Play gives the app a purchase token. It is stored in the app's private storage so the app stays unlocked offline, and it is sent back only to Google Play to confirm the purchase.</li>
+            <li>When the app opens, it asks Google Play whether this Google account owns the purchase. That is how a purchase is restored on a new phone, and how a refund locks the app again.</li>
           </ul>
 
           <h2>Delete my data</h2>

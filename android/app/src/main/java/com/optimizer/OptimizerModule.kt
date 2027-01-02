@@ -216,9 +216,25 @@ class OptimizerModule(private val reactContext: ReactApplicationContext) :
     }
 
     @ReactMethod
+    fun syncLicense(promise: Promise) {
+        try {
+            LicenseManager.sync(reactContext) { state ->
+                try {
+                    AutoStartController.sync(reactContext)
+                } catch (_: Throwable) {
+                    // The next foreground status refresh retries.
+                }
+                promise.resolve(licenseMap(state))
+            }
+        } catch (t: Throwable) {
+            promise.reject("license_sync_failed", t.message, t)
+        }
+    }
+
+    @ReactMethod
     fun beginPurchase(promise: Promise) {
         try {
-            LicenseManager.purchase(reactContext) { state ->
+            LicenseManager.purchase(reactContext, reactContext.currentActivity) { state ->
                 try {
                     try {
                         AutoStartController.sync(reactContext)

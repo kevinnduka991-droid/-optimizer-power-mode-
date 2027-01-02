@@ -41,7 +41,7 @@ if subprocess.run([f"{tools}/zipalign", "-c", "-P", "16", "4", apk]).returncode:
 
 badging = subprocess.run([f"{tools}/aapt2", "dump", "badging", apk], check=True, capture_output=True, text=True).stdout
 print("\n".join(line for line in badging.splitlines() if line.startswith(("package:", "minSdk", "targetSdk", "uses-permission", "application-label:"))))
-for needed in ("name='com.quickrecharge.app'", "targetSdkVersion:'36'"):
+for needed in ("name='com.quickrecharge.app'", "targetSdkVersion:'36'", "com.android.vending.BILLING"):
     if needed not in badging:
         failures.append("missing " + needed)
 if "application-debuggable" in badging:

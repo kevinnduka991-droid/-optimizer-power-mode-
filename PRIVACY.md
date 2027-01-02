@@ -81,38 +81,22 @@ QuickRecharge AdMob unit (`ca-app-pub-5536959332977881/3836887668`).
   not while the 30% watcher is idle. Ads are not requested while QuickRecharge
   is locked.
 
-## Licence, trial and payments (currently switched off)
+## Trial and payments
 
 Every fresh install gets a **30-day free trial** that starts on first launch
-and is evaluated on the phone from the stored start timestamp. Payments are
-deliberately **not open** in this version: no payment account or final price
-is configured, so the paywall shows **“Payments are not open yet”** and no
-checkout is started. When the trial ends, QuickRecharge locks Power Mode and
-its watcher, and nothing is charged.
+and is evaluated on the phone from the stored start timestamp. Nothing is
+charged during the trial. When it ends, QuickRecharge locks Power Mode and its
+watcher until you buy the app once. There is no subscription.
 
-The direct-APK licence backend and device-bound token code still exist in the
-project for when payments are switched on deliberately, but they are disabled
-(`PAYMENTS_OPEN = false`) and this build sends no checkout or licence request:
-
-- In a future build with payments open, tapping **Buy** would send only this
-  install's public device key (EC P-256), its SHA-256 fingerprint and the
-  product id to the licence backend. The private key is generated in Android
-  Keystore and never leaves the phone. No app usage, screen content or
-  recent-app data is involved.
-- A hosted checkout page would ask for an email address **for the payment
-  receipt only**. The backend passes it to the payment provider to start the
-  transaction; QuickRecharge's own `license_orders` table would store the
-  order id, payment provider reference, product id, public device key,
-  fingerprint, status, amount, currency and timestamps — **no email and no
-  card data**.
-- After the payment provider confirmed payment by signed webhook, the app
-  would prove possession of its device key by signing a short-lived server
-  challenge and receive a signed entitlement token stored in private app
-  storage and verified offline.
-- Refunds or chargebacks would mark the order revoked on the licence backend;
-  the next Refresh licence / Restore purchase check would clear the local
-  token. Uninstalling removes the Android Keystore key, so a fresh download
-  cannot reuse an old licence.
+- Google Play shows the price for your country and takes the payment.
+  QuickRecharge never receives your card, bank or Google account details.
+- After a purchase, Google Play gives the app a purchase token. It is stored
+  in private app storage so the app stays unlocked offline, and it is sent
+  back only to Google Play to confirm the purchase.
+- When the app opens, it asks Google Play whether this Google account owns
+  the purchase. That is how a purchase is restored on a new phone, and how a
+  refund locks the app again.
+- Google handles payment data under its own privacy policy.
 
 ## Delete my data
 

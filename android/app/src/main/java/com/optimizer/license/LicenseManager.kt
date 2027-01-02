@@ -1,5 +1,6 @@
 package com.optimizer.license
 
+import android.app.Activity
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -17,50 +18,17 @@ data class LicenseOutcome(
 /**
  * Contract a real payment integration implements.
  *
- * Chosen route: direct APK with a web checkout plus a backend that verifies
- * payment and returns a device-bound entitlement token. The provider verifies
- * the token signature and device key; this manager only stores a token after
- * the provider reports a verified, unlocked outcome.
+ * Google Play builds use PlayBillingLicenseProvider. A build that supplies a
+ * licence backend uses DirectApkLicenseProvider instead. This manager only
+ * stores a token after the provider reports an unlocked outcome.
  */
 interface LicenseProvider {
     val id: String
     fun priceLabel(context: Context): String?
     fun isAvailable(context: Context): Boolean
     fun hasValidEntitlement(context: Context): Boolean
-    fun purchase(context: Context, callback: (LicenseOutcome) -> Unit)
+    fun purchase(context: Context, activity: Activity?, callback: (LicenseOutcome) -> Unit)
     fun restore(context: Context, callback: (LicenseOutcome) -> Unit)
-}
-
-/**
- * Used when the build has no licence backend URL/signing key, or a provider
- * is not connected. No charge can happen and release builds stay locked.
- */
-private object UnavailableLicenseProvider : LicenseProvider {
-    override val id: String = "not_connected"
-
-    override fun priceLabel(context: Context): String? = null
-
-    override fun isAvailable(context: Context): Boolean = false
-
-    override fun hasValidEntitlement(context: Context): Boolean = false
-
-    override fun purchase(context: Context, callback: (LicenseOutcome) -> Unit) {
-        callback(
-            LicenseOutcome(
-                unlocked = false,
-                message = "Payments are not open yet. No charge was made.",
-            ),
-        )
-    }
-
-    override fun restore(context: Context, callback: (LicenseOutcome) -> Unit) {
-        callback(
-            LicenseOutcome(
-                unlocked = false,
-                message = "Payments are not open yet, so there is nothing to restore. No charge was made.",
-            ),
-        )
-    }
 }
 
 data class LicenseState(
@@ -80,19 +48,14 @@ data class LicenseState(
 )
 
 object LicenseManager {
-    /**
-     * Real checkout is deliberately switched off for now: no payment account
-     * or final price has been set up, so every release install gets the
-     * 30-day free trial and then stays locked on the honest "payments are not
-     * open yet" paywall. Keep the provider/backend code in place for when
-     * payments are switched on deliberately.
-     */
-    private const val PAYMENTS_OPEN = false
     private const val PAYMENTS_CLOSED_MESSAGE =
-        "Payments are not open yet. No payment account or price is set up, so no charge can be made."
+        "Payments are not open yet. No charge can be made."
 
     private val provider: LicenseProvider =
-        DirectApkLicenseProvider.fromBuildConfig() ?: UnavailableLicenseProvider
+        DirectApkLicenseProvider.fromBuildConfig() ?: PlayBillingLicenseProvider()
+
+    /** The direct-APK checkout is still in test mode, so only Google Play can take payments. */
+    private val paymentsOpen = provider.id == PlayBillingLicenseProvider.ID
     private val mainHandler = Handler(Looper.getMainLooper())
 
     /**
@@ -129,7 +92,6 @@ object LicenseManager {
 
     fun state(context: Context, overrideMessage: String? = null): LicenseState {
         val trial = trialFor(context)
-        val paymentsOpen = PAYMENTS_OPEN
         val connected = try {
             paymentsOpen && provider.isAvailable(context)
         } catch (_: Throwable) {
@@ -171,9 +133,13 @@ object LicenseManager {
         val message = overrideMessage ?: when {
             localUnlocked -> "Licence verified on this device."
             trial.expired ->
-                "Your 30-day free trial has ended. Payments are not open yet, so QuickRecharge is locked for now."
+                if (paymentsOpen) {
+                    "Your 30-day free trial has ended. Buy once to keep using Power Mode."
+                } else {
+                    "Your 30-day free trial has ended. Payments are not open yet, so QuickRecharge is locked for now."
+                }
             else ->
-                "Free trial active: ${trial.daysLeft} $plural left. Payments are not open yet — nothing is charged during the trial."
+                "Free trial active: ${trial.daysLeft} $plural left. Nothing is charged during the trial."
         }
         return LicenseState(
             unlocked = localUnlocked || trial.active,
@@ -198,16 +164,16 @@ object LicenseManager {
         val message = if (base.unlocked && trial.active) {
             "Payments are not open yet. Your free trial has ${trial.daysLeft} ${if (trial.daysLeft == 1) "day" else "days"} left; no charge was made."
         } else if (!base.unlocked) {
-            "Payments are not open yet. No payment account or price is set up, so no charge can be made."
+            PAYMENTS_CLOSED_MESSAGE
         } else {
             PAYMENTS_CLOSED_MESSAGE
         }
         return base.copy(message = message)
     }
 
-    fun purchase(context: Context, callback: (LicenseState) -> Unit) {
+    fun purchase(context: Context, activity: Activity?, callback: (LicenseState) -> Unit) {
         val appContext = context.applicationContext
-        if (!PAYMENTS_OPEN) {
+        if (!paymentsOpen) {
             mainHandler.post {
                 try {
                     callback(closedMessage(appContext))
@@ -247,7 +213,7 @@ object LicenseManager {
             }
         }
         try {
-            provider.purchase(appContext, deliver)
+            provider.purchase(appContext, activity, deliver)
         } catch (_: Throwable) {
             deliver(
                 LicenseOutcome(
@@ -258,9 +224,14 @@ object LicenseManager {
         }
     }
 
+    /** Quietly re-checks the purchase and loads the local price. */
+    fun sync(context: Context, callback: (LicenseState) -> Unit) {
+        restore(context) { callback(state(context.applicationContext)) }
+    }
+
     fun restore(context: Context, callback: (LicenseState) -> Unit) {
         val appContext = context.applicationContext
-        if (!PAYMENTS_OPEN) {
+        if (!paymentsOpen) {
             mainHandler.post {
                 try {
                     callback(closedMessage(appContext))

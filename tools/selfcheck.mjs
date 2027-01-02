@@ -109,6 +109,7 @@ heading('Project files');
   ['Trial policy', `${JAVA}/license/TrialPolicy.kt`],
   ['Trial policy tests', `${TEST}/license/TrialPolicyTest.kt`],
   ['License crypto', `${JAVA}/license/LicenseCrypto.kt`],
+  ['Google Play license provider', `${JAVA}/license/PlayBillingLicenseProvider.kt`],
   ['Direct-APK license provider', `${JAVA}/license/DirectApkLicenseProvider.kt`],
   ['License crypto tests', `${TEST}/license/LicenseCryptoTest.kt`],
   ['Ads policy', `${JAVA}/ads/AdsPolicy.kt`],
@@ -548,7 +549,7 @@ check('Charging wait uses charger connection, not BatteryStats isCharging', () =
   };
 });
 
-check('Release builds get a 30-day trial then lock because payments are closed', () => {
+check('Release builds get a 30-day trial, then one Google Play purchase unlocks them', () => {
   const license = read(`${JAVA}/license/LicenseManager.kt`);
   const trial = read(`${JAVA}/license/TrialPolicy.kt`);
   const trialTests = read(`${TEST}/license/TrialPolicyTest.kt`);
@@ -557,6 +558,9 @@ check('Release builds get a 30-day trial then lock because payments are closed',
   const mainBools = read('android/app/src/main/res/values/bools.xml');
   const testBools = read('android/app/src/standaloneTest/res/values/bools.xml');
   const workflow = read('.github/workflows/android-build.yml');
+  const playWorkflow = read('.github/workflows/play-release.yml');
+  const billing = read(`${JAVA}/license/PlayBillingLicenseProvider.kt`);
+  const purchaseTests = read(`${TEST}/license/PlayPurchasesTest.kt`);
   const paywall = read('src/screens/PaywallScreen.tsx');
   const setup = read('src/screens/SetupScreen.tsx');
   const diagnostics = read('src/screens/DiagnosticsScreen.tsx');
@@ -569,8 +573,13 @@ check('Release builds get a 30-day trial then lock because payments are closed',
     testBools.includes('<bool name="license_test_bypass">true</bool>') &&
     license.includes('BuildConfig.DEBUG') &&
     license.includes('R.bool.license_test_bypass') &&
-    license.includes('"not_connected"') &&
-    license.includes('PAYMENTS_OPEN = false') &&
+    license.includes('paymentsOpen = provider.id == PlayBillingLicenseProvider.ID') &&
+    billing.includes('.acknowledgePurchase(') &&
+    billing.includes('.queryPurchasesAsync(') &&
+    billing.includes('formattedPrice') &&
+    (purchaseTests.match(/@Test/g) || []).length >= 4 &&
+    gradle.includes('com.android.billingclient:billing:') &&
+    !playWorkflow.includes('QUICKRECHARGE_LICENSE_BACKEND_URL') &&
     license.includes('TrialPolicy.status') &&
     license.includes('Store.trialStartedAt') &&
     license.includes('Payments are not open yet') &&
@@ -590,7 +599,7 @@ check('Release builds get a 30-day trial then lock because payments are closed',
     kotlinModule.includes('putBoolean("paymentsOpen"') &&
     kotlinModule.includes('putBoolean("trialActive"') &&
     paywall.includes('30-DAY FREE TRIAL') &&
-    paywall.includes('Payments are not open yet') &&
+    paywall.includes('Restore purchase') &&
     paywall.includes('Trial ended') &&
     paywall.includes('START') === false &&
     paywall.includes('No ads') === false &&
@@ -600,7 +609,7 @@ check('Release builds get a 30-day trial then lock because payments are closed',
     workflow.includes('optimizer-standalone-test-apk');
   return {
     ok,
-    detail: '30-day trial from first launch; locked paywall when it ends; checkout disabled',
+    detail: '30-day trial from first launch; then a one-time Google Play purchase at the local price',
   };
 });
 
@@ -697,7 +706,7 @@ check('Direct-APK licence provider verifies device-bound backend tokens', () => 
     provider.includes('BuildConfig.DEBUG') &&
     provider.includes('host == "localhost"') &&
     manager.includes('DirectApkLicenseProvider.fromBuildConfig()') &&
-    manager.includes('UnavailableLicenseProvider') &&
+    manager.includes('PlayBillingLicenseProvider()') &&
     manager.includes('entitlementToken') &&
     manager.includes('Store.clearLicenseEntitlement') &&
     gradle.includes('"LICENSE_BACKEND_URL"') &&
@@ -1359,7 +1368,7 @@ check('Preview simulates auto-start, the unused prompt, policy and upload', () =
       preview.includes('prompt-deny') &&
       preview.includes('policyFor') &&
       preview.includes('sendLog') &&
-      preview.includes('Payments are not open yet') &&
+      preview.includes('Shown by Google Play') &&
       preview.includes('30-day free trial') &&
       preview.includes('Google AdMob') &&
       preview.includes('Offline preview') &&

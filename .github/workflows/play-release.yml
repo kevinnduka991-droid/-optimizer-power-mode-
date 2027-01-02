@@ -12,11 +12,6 @@ concurrency:
   group: play-release-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  QUICKRECHARGE_LICENSE_BACKEND_URL: https://quickrecharge-license.netlify.app
-  QUICKRECHARGE_LICENSE_PUBLIC_KEY: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEjAI7MokuUUjvHxIb7YoptV+F98Q8BlGqUmmEq0cKj9eFIrHgcnPoQzyWpKS8W4q9NoM9B4HfZUnnuZOXrAP+gA==
-  QUICKRECHARGE_PRICE_LABEL: "₦500"
-
 jobs:
   checks:
     runs-on: ubuntu-latest

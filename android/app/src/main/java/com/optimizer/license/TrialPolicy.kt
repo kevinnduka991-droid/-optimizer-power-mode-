@@ -5,9 +5,8 @@ package com.optimizer.license
  *
  * The trial starts on first app launch and lasts 30 full days. It is
  * evaluated from the persisted start timestamp; no account or server is
- * involved, so clearing app data or uninstalling resets it. Release builds
- * do not offer a purchase yet, so once this expires the app stays locked on
- * the paywall until payments are opened.
+ * involved, so clearing app data or uninstalling resets it. Once this
+ * expires the app stays locked on the paywall until it is bought.
  */
 object TrialPolicy {
     const val TRIAL_DAYS = 30

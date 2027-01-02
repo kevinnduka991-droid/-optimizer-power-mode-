@@ -15,6 +15,7 @@ interface OptimizerNativeModule {
   startSession(targetMinutes: number): Promise<OptimizerStatus>;
   endSession(): Promise<OptimizerStatus>;
   getLicenseState(): Promise<LicenseState>;
+  syncLicense(): Promise<LicenseState>;
   beginPurchase(): Promise<LicenseState>;
   restorePurchase(): Promise<LicenseState>;
   getDiagnostics(): Promise<DiagnosticEntry[]>;
@@ -164,6 +165,11 @@ export const Optimizer = {
 
   async getLicenseState(): Promise<LicenseState> {
     return normaliseLicense(await requireNative().getLicenseState());
+  },
+
+  /** Re-check the purchase with Google Play and load the local price. */
+  async syncLicense(): Promise<LicenseState> {
+    return normaliseLicense(await requireNative().syncLicense());
   },
 
   async beginPurchase(): Promise<LicenseState> {

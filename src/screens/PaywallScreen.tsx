@@ -85,7 +85,7 @@ export function PaywallScreen({
       ? 'Licence active.\nPower Mode ready.'
       : trialActive
         ? 'Free for\n30 days.'
-        : 'Trial ended.\nLocked for now.';
+        : 'Trial ended.\nBuy once to go on.';
 
   const pillLabel = debugBypass
     ? 'Dev bypass'
@@ -97,13 +97,13 @@ export function PaywallScreen({
 
   const buyLabel = connected
     ? `Buy once${price ? ` · ${price}` : ''}`
-    : 'Payments are not open yet';
+    : 'Google Play is not available';
   const providerLabel =
     license?.provider === 'direct_apk'
       ? 'Direct checkout (device-bound)'
       : connected
-        ? license?.provider ?? 'Connected'
-        : 'Paused — no checkout';
+        ? 'Google Play'
+        : 'Google Play · not connected';
   const canRefreshLicence =
     entitlementValid && license?.provider === 'direct_apk' && connected;
 
@@ -136,12 +136,12 @@ export function PaywallScreen({
           {debugBypass
             ? 'Debug and standalone test builds bypass the trial and licence gate so Power Mode, auto-start and ads can be tested.'
             : entitlementValid
-              ? 'A verified device-bound licence is stored on this install. Power Mode is active.'
+              ? 'Your one-time purchase is active. Power Mode is unlocked.'
               : trialActive
                 ? `Your free 30-day trial is active with ${daysLeft} ${
                     daysLeft === 1 ? 'day' : 'days'
-                  } left. No payment account is set up yet and nothing is being charged.`
-                : 'Your 30-day free trial has ended. Payments are not open yet — no payment account or price is set up — so QuickRecharge is locked for now. Nothing was charged.'}
+                  } left. Nothing is charged during the trial. You can buy it once at any time; there is no subscription.`
+                : 'Your 30-day free trial has ended and nothing was charged. Buy QuickRecharge once to keep using Power Mode. There is no subscription.'}
         </Text>
       </View>
 
@@ -220,7 +220,7 @@ export function PaywallScreen({
             <View style={styles.metaRow}>
               <Text style={styles.metaLabel}>PRICE</Text>
               <Text style={styles.metaValue}>
-                {price ?? (paymentsOpen ? 'Shown in checkout' : 'Not set yet')}
+                {price ?? (paymentsOpen ? 'Shown by Google Play' : 'Not set yet')}
               </Text>
             </View>
             <View style={styles.metaRow}>
@@ -236,7 +236,7 @@ export function PaywallScreen({
               <PrimaryButton
                 label={buyLabel}
                 onPress={onPurchase}
-                disabled={!connected || unlocked}
+                disabled={!connected || debugBypass || entitlementValid}
                 loading={busy}
               />
               <PrimaryButton
@@ -262,10 +262,8 @@ export function PaywallScreen({
                 disabled
               />
               <Text style={styles.paymentNote}>
-                Checkout is switched off for now. No payment account or final
-                price is configured, so there is no way to charge you. Once the
-                30-day trial ends, QuickRecharge stays locked until payments
-                open.
+                Checkout is switched off in this build, so there is no way to
+                charge you.
               </Text>
             </>
           )}
@@ -277,15 +275,15 @@ export function PaywallScreen({
           The 30-day free trial starts the first time QuickRecharge launches
           and is stored on this phone. Delete my data keeps the start timestamp
           so it cannot reset the trial. When the trial ends, Power Mode and the
-          30% watcher stop until payments open or a previously verified licence
-          is present. Clearing app data or reinstalling resets local trial
-          state because there is no app account.
+          30% watcher stop until you buy QuickRecharge. Clearing app data or
+          reinstalling resets local trial state because there is no app
+          account.
         </Text>
         <Text style={styles.honestSmall}>
-          Payments are deliberately closed for now: the direct-APK checkout
-          backend still exists in test mode, but this build cannot start a
-          purchase or restore a payment. Checkout will stay off until a real
-          payment account, final price and release signing are in place.
+          Google Play takes the payment and shows the price for your country.
+          QuickRecharge never sees your card or bank details. The purchase
+          stays on your Google account: on a new phone, sign in with the same
+          account and tap Restore purchase.
         </Text>
       </Panel>
 

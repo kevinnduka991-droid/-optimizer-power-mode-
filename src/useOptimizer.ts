@@ -334,13 +334,34 @@ export function useOptimizer(): OptimizerApi {
     }
   }, [applyLicense, setScreen, trackSession]);
 
+  // Purchases made on another phone, refunds and payments that were pending
+  // all reach the app here.
+  const syncLicense = useCallback(async () => {
+    if (!isNativeAvailable) {
+      return;
+    }
+    try {
+      const wasLocked = licenseRef.current?.unlocked === false;
+      const next = await Optimizer.syncLicense();
+      if (!mountedRef.current) {
+        return;
+      }
+      applyLicense(next);
+      if (wasLocked && next.unlocked) {
+        await bootstrap();
+      }
+    } catch {
+      // Offline or no Play Store: keep the stored licence state.
+    }
+  }, [applyLicense, bootstrap]);
+
   useEffect(() => {
     mountedRef.current = true;
-    void bootstrap();
+    void bootstrap().then(syncLicense);
     return () => {
       mountedRef.current = false;
     };
-  }, [bootstrap]);
+  }, [bootstrap, syncLicense]);
 
   // Poll status while the JS thread is alive. Kotlin keeps Power Mode running
   // when the screen is off; this only refreshes what is displayed.
@@ -354,6 +375,7 @@ export function useOptimizer(): OptimizerApi {
     const appState = AppState.addEventListener('change', next => {
       if (next === 'active') {
         void refresh();
+        void syncLicense();
         void refreshDiagnostics();
         void sync.flush();
       }
@@ -362,7 +384,7 @@ export function useOptimizer(): OptimizerApi {
       clearInterval(interval);
       appState.remove();
     };
-  }, [refresh, refreshDiagnostics]);
+  }, [refresh, refreshDiagnostics, syncLicense]);
 
   // While the guided setup is visible, poll faster so permissions update as
   // soon as the user returns from an Android settings screen.
@@ -478,7 +500,7 @@ export function useOptimizer(): OptimizerApi {
       if (!freshLicense.unlocked) {
         setNotice(
           freshLicense.trialExpired
-            ? 'Your 30-day free trial has ended. Payments are not open yet.'
+            ? 'Your 30-day free trial has ended. Buy once to keep using Power Mode.'
             : 'Unlock QuickRecharge before starting Power Mode.',
         );
         setScreen('paywall');
@@ -854,7 +876,8 @@ export function useOptimizer(): OptimizerApi {
 
   const openPaywall = useCallback(() => {
     setScreen('paywall');
-  }, [setScreen]);
+    void syncLicense();
+  }, [setScreen, syncLicense]);
 
   const closePaywall = useCallback(() => {
     if (!licenseRef.current?.unlocked) {
@@ -884,12 +907,14 @@ export function useOptimizer(): OptimizerApi {
               next.message ||
                 'Developer build: the licence gate is bypassed for testing.',
             );
-          } else if (next.trialActive) {
+          } else if (next.trialActive || next.entitlementValid) {
             setNotice(next.message || 'Free trial active.');
           } else {
             setNotice('Licence active on this device.');
           }
-          await bootstrap();
+          if (next.entitlementValid || next.debugBypass) {
+            await bootstrap();
+          }
         } else {
           setNotice(next.message || 'No licence is active on this device yet.');
         }

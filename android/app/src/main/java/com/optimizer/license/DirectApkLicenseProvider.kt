@@ -1,5 +1,6 @@
 package com.optimizer.license
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -30,7 +31,7 @@ import java.util.concurrent.Executors
  *
  * The provider is enabled only when a build supplies a licence backend URL
  * and the server's EC P-256 signing public key. Without both, LicenseManager
- * uses UnavailableLicenseProvider and release builds stay locked.
+ * uses Google Play instead.
  *
  * The device private key lives in AndroidKeyStore, never leaves the phone and
  * is destroyed on uninstall. That makes "delete and re-download requires
@@ -75,7 +76,7 @@ class DirectApkLicenseProvider private constructor(
         }
     }
 
-    override fun purchase(context: Context, callback: (LicenseOutcome) -> Unit) {
+    override fun purchase(context: Context, activity: Activity?, callback: (LicenseOutcome) -> Unit) {
         val appContext = context.applicationContext
         executor.execute {
             try {

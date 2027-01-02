@@ -1703,8 +1703,8 @@
             <p>
               Every fresh install gets a 30-day free trial from first launch.
               No app account, no subscription and no charge during the trial.
-              Payments are not open yet, so when the trial ends QuickRecharge
-              locks until a payment account and price are set up.
+              When the trial ends, buy QuickRecharge once through Google Play
+              to keep using it.
             </p>
           </div>
 
@@ -1745,7 +1745,7 @@
             </div>
             <div class="privacy" style="margin:0 0 12px;border-color:rgba(201,255,61,.35);background:rgba(201,255,61,.05)">
               <div class="privacy-title" style="color:var(--lime)">Free trial active</div>
-              <p>Your 30-day free trial has 30 days left. Payments are not open yet — no payment account or price is set up and nothing is charged. When the trial ends, QuickRecharge stays locked until payments open.</p>
+              <p>Your 30-day free trial has 30 days left. Nothing is charged during the trial.</p>
             </div>
             <div class="env-row">
               <span class="env-label">Trial</span>
@@ -1753,17 +1753,17 @@
             </div>
             <div class="env-row">
               <span class="env-label">Payments</span>
-              <span class="env-value">NOT OPEN YET</span>
+              <span class="env-value">OPEN</span>
             </div>
             <div class="env-row">
               <span class="env-label">Price</span>
-              <span class="env-value">Not set yet</span>
+              <span class="env-value">Shown by Google Play</span>
             </div>
             <div class="env-row" style="border-bottom:0">
               <span class="env-label">Checkout</span>
-              <span class="env-value">PAUSED — NO CHECKOUT</span>
+              <span class="env-value">GOOGLE PLAY</span>
             </div>
-            <button class="btn" disabled style="margin-top:14px;width:100%">Payments are not open yet</button>
+            <button class="btn" disabled style="margin-top:14px;width:100%">Buy once (in the app)</button>
           </div>
 
           <div class="panel">
@@ -1777,12 +1777,11 @@
               timestamp so it cannot reset the trial. Clearing app data or
               reinstalling resets local trial state because there is no app
               account. When the trial ends, Power Mode and the 30% watcher stop
-              and the app stays locked until payments are deliberately opened.
+              until you buy QuickRecharge.
             </p>
             <p class="body-copy" style="margin-top:10px">
-              Payments are deliberately closed for now: the direct-APK backend
-              exists in test mode, but this build cannot start a purchase or
-              restore a payment. Debug and standalone test builds bypass the
+              Google Play takes the payment and shows the price for your
+              country. Debug and standalone test builds bypass the
               trial gate for testing.
             </p>
           </div>
@@ -2121,7 +2120,7 @@
         <li>Start a session and use “Simulate unused app” in safe mode: apps open freely. Turn on strict mode (with the warning and simulated accessibility) to see the Allow for 30 min / Keep optimised overlay, then pause or resume prompts.</li>
         <li>While on battery, Power Mode stays conservative for the whole session: BALANCED (brightness cap 30) above 80%, CONSERVE (15) at 80% or lower or when the drain projection trails the target, and RESERVE (10) at 8% or lower / 30 m projected or less. FULL brightness returns only while charging.</li>
         <li>End below 30%: auto-start pauses until the battery charges above 30%. Plug in the charger to watch control pause.</li>
-        <li>Open Trial &amp; licence to see the 30-day free trial state, the payments-not-open paywall and the Google AdMob ad disclosure.</li>
+        <li>Open Trial &amp; licence to see the 30-day free trial state, the one-time purchase screen and the Google AdMob ad disclosure.</li>
       </ol>
     </div>
 
@@ -2218,7 +2217,7 @@
       trialActive: true,
       trialExpired: false,
       trialDaysLeft: 30,
-      paymentsOpen: false,
+      paymentsOpen: true,
       provider: 'not_connected',
       connected: false,
       price: null
@@ -2496,7 +2495,7 @@
 
     var hint = $('setup-hint');
     if (!state.license.unlocked) {
-      hint.textContent = 'Your 30-day free trial has ended. Payments are not open yet.';
+      hint.textContent = 'Your 30-day free trial has ended. Buy once to keep using Power Mode.';
       hint.className = 'hint warn';
     } else if (state.autoStartSuppressed) {
       hint.textContent = 'Auto-start is paused below 30%. Charge above 30% or start manually now.';
@@ -2732,7 +2731,7 @@
 
   function startSession(auto) {
     if (!state.license.unlocked) {
-      toast(state.license.trialExpired ? 'Your 30-day free trial has ended. Payments are not open yet.' : 'Unlock QuickRecharge before starting Power Mode.');
+      toast(state.license.trialExpired ? 'Your 30-day free trial has ended. Buy once to keep using Power Mode.' : 'Unlock QuickRecharge before starting Power Mode.');
       setScreen('paywall');
       return;
     }
@@ -2846,7 +2845,7 @@
 
   function dropToThirty() {
     if (!state.license.unlocked) {
-      toast(state.license.trialExpired ? 'Your 30-day free trial has ended. Payments are not open yet.' : 'Unlock QuickRecharge before auto-start.');
+      toast(state.license.trialExpired ? 'Your 30-day free trial has ended. Buy once to keep using Power Mode.' : 'Unlock QuickRecharge before auto-start.');
       setScreen('paywall');
       return;
     }
@@ -3024,7 +3023,7 @@
       trialActive: true,
       trialExpired: false,
       trialDaysLeft: 30,
-      paymentsOpen: false,
+      paymentsOpen: true,
       provider: 'not_connected',
       connected: false,
       price: null

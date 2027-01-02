@@ -428,7 +428,7 @@ export function SetupScreen({
         {!license?.unlocked ? (
           <Text style={[styles.startHint, styles.startHintWarn]}>
             {license?.trialExpired
-              ? 'Your 30-day free trial has ended. Payments are not open yet, so Power Mode is locked for now.'
+              ? 'Your 30-day free trial has ended. Buy once to keep using Power Mode.'
               : 'Checking trial and licence status…'}
           </Text>
         ) : status?.autoStartSuppressed ? (

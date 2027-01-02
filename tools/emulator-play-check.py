@@ -102,6 +102,16 @@ def tap(text, scrolls=8):
     return False
 
 
+def scroll_to(text, scrolls=10):
+    width, height = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
+    for _ in range(scrolls):
+        if on_screen(text):
+            return True
+        sh(f"input swipe {width // 2} {int(height * .7)} {width // 2} {int(height * .4)} 400")
+        time.sleep(1)
+    return False
+
+
 def display_settings():
     return tuple(sh("settings get system " + k) for k in ("screen_brightness_mode", "screen_brightness", "screen_off_timeout"))
 
@@ -214,6 +224,12 @@ install(release_apk)
 check(launch(), "release build shows its UI")
 time.sleep(2)
 shot("2-release-first-run")
+# These emulators have no Play Store, so the purchase screen must say so and stay usable.
+check(tap("Trial & licence →", 12), "open the purchase screen")
+check(scroll_to("Google Play is not available"), "purchase screen handles a missing Play Store")
+shot("2b-release-purchase")
+sh(f"am force-stop {PKG}")
+check(launch(), "release build reopens after the purchase screen")
 check(tap("Start Power Mode now"), "tap Start Power Mode now")
 check(wait(lambda: session_open(), 20), "session screen opens")
 check(display_settings() != before, "manual start lowers display settings")

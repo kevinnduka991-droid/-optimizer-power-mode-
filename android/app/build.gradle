@@ -23,9 +23,9 @@ if (uploadPropertiesPath) {
 def enableProguardInReleaseBuilds = false
 def jscFlavor = 'org.webkit:android-jsc:+'
 
-// Direct-APK licence checkout is off unless a build supplies both the
-// backend URL and its EC P-256 signing public key. CI and release builds
-// without these properties stay locked on the paywall.
+// A build that supplies both the licence backend URL and its EC P-256 signing
+// public key uses the direct-APK checkout. Google Play builds must not: they
+// leave these empty and sell through Google Play Billing.
 def licenseBackendUrl = (project.findProperty("quickrechargeLicenseBackendUrl") ?: System.getenv("QUICKRECHARGE_LICENSE_BACKEND_URL") ?: "").toString().trim()
 def licensePublicKey = (project.findProperty("quickrechargeLicensePublicKey") ?: System.getenv("QUICKRECHARGE_LICENSE_PUBLIC_KEY") ?: "").toString().trim()
 def licensePriceLabel = (project.findProperty("quickrechargePriceLabel") ?: System.getenv("QUICKRECHARGE_PRICE_LABEL") ?: "").toString().trim()
@@ -114,6 +114,7 @@ dependencies {
     }
     // GMA Next-Gen SDK supports minSdk 24, matching this project.
     implementation("com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0")
+    implementation("com.android.billingclient:billing:9.2.1")
     testImplementation("junit:junit:4.13.2")
 }
 
