@@ -14,6 +14,7 @@ on_exit() {
     adb shell dumpsys activity activities > /tmp/activities.txt || true
     grep -E "ResumedActivity|FocusedActivity" /tmp/activities.txt || true
     adb logcat -d -b crash | tail -60 || true
+    adb logcat -d -b all | grep -iE "lowmemorykiller|lmkd|am_kill|am_proc_died" | tail -40 || true
     adb logcat -d -t 300 | grep -iE "$PKG|ActivityManager|ActivityTaskManager" | tail -60 || true
   fi
 }
@@ -63,6 +64,9 @@ sleep 4
 PID="$(adb shell pidof "$PKG" | tr -d '\r')"
 test -n "$PID"
 in_activities "$PKG/$NS.MainActivity"
+
+echo "memory: $(adb shell cat /proc/meminfo | grep -E "MemTotal|MemAvailable" | tr -s " \r\n" " ")"
+adb shell dumpsys meminfo "$PKG" | grep -E "TOTAL" | head -2 || true
 
 echo "== enable accessibility service =="
 for attempt in 1 2 3; do
