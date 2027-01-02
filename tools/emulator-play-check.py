@@ -212,10 +212,19 @@ check(wait(lambda: on_screen("Session complete"), 20), "session summary opens")
 time.sleep(15)
 check("MainActivity" in foreground(), "no ad covers the summary")
 check(tap("Done"), "tap Done")
-check(wait(lambda: PKG in foreground() and "MainActivity" not in foreground(), 10), "the test ad shows after Done")
-print("foreground:", foreground().strip())
-time.sleep(3)
-shot("1b-ad-after-summary")
+time.sleep(2)
+if on_screen("Sponsored"):
+    # A row is live in the sponsor_ads table, so it takes the slot instead of AdMob.
+    print("SPONSOR AD SHOWN", flush=True)
+    check("MainActivity" in foreground(), "no Google ad on top of the sponsor ad")
+    shot("1b-sponsor-ad")
+    check(tap("Close ad"), "close the sponsor ad")
+    check(wait(lambda: not on_screen("Sponsored"), 10), "the sponsor ad closes")
+else:
+    check(wait(lambda: PKG in foreground() and "MainActivity" not in foreground(), 10), "the test ad shows after Done")
+    print("foreground:", foreground().strip())
+    time.sleep(3)
+    shot("1b-ad-after-summary")
 check(wait(lambda: display_settings() == before), "ending the session restores display settings")
 
 print("== release build: first run and manual start ==")

@@ -121,8 +121,16 @@
           </ul>
           <p>Cloud rows are kept until you tap <strong>Delete my data</strong> or the project owner removes them. The anonymous sign-in entry contains no personal details; the app's delete call removes the device row and cascades to its sessions, battery samples and diagnostic logs. The anonymous auth entry itself (a random UUID) is not removed by the app's publishable key.</p>
 
+          <h2>Sponsor ads</h2>
+          <p>When you end a session, the app asks the QuickRecharge server for ads sold directly by QuickRecharge. If one is live, it is shown after you close the session summary, marked <strong>Sponsored</strong>, and Google AdMob is not used.</p>
+          <ul>
+            <li>The request contains no device ID, advertising ID or app data. As with any internet request, the server (Supabase) and the host of the ad image can see your IP address.</li>
+            <li>Only the total number of views and taps per ad is stored, never who viewed or tapped it.</li>
+            <li>Tapping the ad's button opens the advertiser's website, which has its own privacy policy.</li>
+          </ul>
+
           <h2>Ads (Google AdMob)</h2>
-          <p>The release app includes the Google Mobile Ads SDK. When you end a session in the app, one full-screen ad may show after you close the session summary. The app never opens itself to show an ad, and no ad is requested after the trial ends while the app is locked.</p>
+          <p>The release app includes the Google Mobile Ads SDK. When you end a session in the app and no sponsor ad is live, one full-screen Google ad may show after you close the session summary. The app never opens itself to show an ad, and no ad is requested after the trial ends while the app is locked.</p>
           <ul>
             <li>To deliver, measure and protect ads, the SDK may collect and send to Google your device's <strong>IP address</strong> (which can indicate approximate location), <strong>advertising ID</strong> and other device identifiers, <strong>ad interactions</strong>, and <strong>diagnostic information</strong>.</li>
             <li>Google handles this data under its own <a href="https://policies.google.com/privacy" rel="noopener">privacy policy</a>. QuickRecharge does not send Google your battery sessions, recent-app list or diagnostics.</li>

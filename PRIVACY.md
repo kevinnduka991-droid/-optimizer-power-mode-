@@ -56,10 +56,24 @@ app's delete call removes the device row and cascades to its sessions, battery
 samples and diagnostic logs. The anonymous auth entry itself (a random UUID)
 is not removed by the app's publishable key.
 
+## Sponsor ads
+
+When you end a session, the app asks the QuickRecharge server for ads sold
+directly by QuickRecharge. If one is live, it is shown after you close the
+session summary, marked **Sponsored**, and Google AdMob is not used.
+
+- The request contains no device ID, advertising ID or app data. As with any
+  internet request, the server (Supabase) and the host of the ad image can
+  see your IP address.
+- Only the total number of views and taps per ad is stored, never who viewed
+  or tapped it.
+- Tapping the ad's button opens the advertiser's website, which has its own
+  privacy policy.
+
 ## Fullscreen ads (Google AdMob)
 
 The release app includes the **Google Mobile Ads (GMA Next-Gen) SDK**. When
-you end a session in the app, one fullscreen ad is loaded while the session
+you end a session in the app and no sponsor ad is live, one fullscreen ad is loaded while the session
 summary is open and shown after you close it. If it is not ready, it is
 skipped. QuickRecharge never opens itself to show an ad, and no ad is
 requested while the app is locked after the trial ends. Debug and

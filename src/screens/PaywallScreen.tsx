@@ -20,7 +20,7 @@ const BENEFITS = [
   ['02', 'Every app governed', 'No allow list and no six-app limit. Safe mode keeps every app usable without accessibility.'],
   ['03', 'Optional strict prompts', 'If you turn on strict mode, apps used in the last 30 minutes open freely and unused ones ask first.'],
   ['04', 'Built to last longer', 'Screen dimming, timeout control, background trimming and a 10-hour target.'],
-  ['05', 'Ad after a session', 'One Google AdMob fullscreen ad can show after you close the session summary.'],
+  ['05', 'Ad after a session', 'One fullscreen ad can show after you close the session summary.'],
 ];
 
 function formatDate(ms: number): string {
@@ -287,9 +287,12 @@ export function PaywallScreen({
         </Text>
       </Panel>
 
-      <Panel title="Fullscreen ads" right="GOOGLE ADMOB">
+      <Panel title="Fullscreen ads" right="SPONSORS + GOOGLE ADMOB">
         <Text style={styles.honestBody}>
-          When you end a session in the app, QuickRecharge loads one fullscreen
+          The ad is either a sponsor of QuickRecharge or a Google AdMob ad.
+          Sponsor ads are marked Sponsored and come from our own server; only
+          total views and taps are counted, never who you are.{' '}
+          If no sponsor ad is live when you end a session in the app, QuickRecharge loads one fullscreen
           ad from Google AdMob and shows it after you close the session summary.
           If the ad is not ready, it is skipped. QuickRecharge never opens itself
           to show an ad, and no ad is requested after the trial ends while the

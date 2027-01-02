@@ -16,6 +16,7 @@ import {PaywallScreen} from './screens/PaywallScreen';
 import {PrivacyScreen} from './screens/PrivacyScreen';
 import {SetupGuide} from './screens/SetupGuide';
 import {SetupScreen} from './screens/SetupScreen';
+import {SponsorScreen} from './screens/SponsorScreen';
 import {SummaryScreen} from './screens/SummaryScreen';
 import {colors} from './theme';
 import {useOptimizer} from './useOptimizer';
@@ -62,7 +63,9 @@ export default function App() {
     sendLog,
     clearLog,
     retrySync,
+    sponsor,
     finishSummary,
+    closeSponsor,
     dismissNotice,
     openPaywall,
     closePaywall,
@@ -90,6 +93,10 @@ export default function App() {
       closeDiagnostics();
       return true;
     }
+    if (screen === 'sponsor') {
+      closeSponsor();
+      return true;
+    }
     if (screen === 'summary') {
       finishSummary();
       return true;
@@ -100,6 +107,7 @@ export default function App() {
     closePaywall,
     closePrivacy,
     closeResilience,
+    closeSponsor,
     finishSummary,
     license?.unlocked,
     screen,
@@ -201,6 +209,8 @@ export default function App() {
         onSetCrashOptIn={setCrashReportsOptIn}
       />
     );
+  } else if (screen === 'sponsor' && sponsor) {
+    body = <SponsorScreen ad={sponsor} onClose={closeSponsor} />;
   } else if (screen === 'summary' && summary) {
     body = <SummaryScreen summary={summary} onDone={finishSummary} />;
   } else {

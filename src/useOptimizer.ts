@@ -1,3 +1,4 @@
+import {loadSponsor, type SponsorAd} from './sponsor';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {AppState, Share} from 'react-native';
@@ -88,7 +89,9 @@ export interface OptimizerApi {
   sendLog: () => Promise<void>;
   clearLog: () => Promise<void>;
   retrySync: () => Promise<void>;
+  sponsor: SponsorAd | null;
   finishSummary: () => void;
+  closeSponsor: () => void;
   dismissNotice: () => void;
   openPaywall: () => void;
   closePaywall: () => void;
@@ -111,6 +114,7 @@ export function useOptimizer(): OptimizerApi {
   const [starting, setStarting] = useState(false);
   const [ending, setEnding] = useState(false);
   const [licenseBusy, setLicenseBusy] = useState(false);
+  const [sponsor, setSponsor] = useState<SponsorAd | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [restartingWatcher, setRestartingWatcher] = useState(false);
 
@@ -577,7 +581,18 @@ export function useOptimizer(): OptimizerApi {
       };
       setSummary(result);
       setScreen('summary');
-      Optimizer.prepareSessionAd();
+      // The owner's own advertisers come first; AdMob fills an empty slot.
+      setSponsor(null);
+      void loadSponsor().then(ad => {
+        if (screenRef.current !== 'summary' || !licenseRef.current?.unlocked) {
+          return;
+        }
+        if (ad) {
+          setSponsor(ad);
+        } else {
+          Optimizer.prepareSessionAd();
+        }
+      });
       void sync.endSession(
         {endedAt, endLevel: next.batteryLevel},
         freshSamples,
@@ -868,8 +883,17 @@ export function useOptimizer(): OptimizerApi {
 
   const finishSummary = useCallback(() => {
     setSummary(null);
+    if (sponsor) {
+      setScreen('sponsor');
+      return;
+    }
     setScreen('setup');
     Optimizer.showSessionAd();
+  }, [setScreen, sponsor]);
+
+  const closeSponsor = useCallback(() => {
+    setSponsor(null);
+    setScreen('setup');
   }, [setScreen]);
 
   const dismissNotice = useCallback(() => setNotice(null), []);
@@ -980,7 +1004,9 @@ export function useOptimizer(): OptimizerApi {
     sendLog,
     clearLog,
     retrySync,
+    sponsor,
     finishSummary,
+    closeSponsor,
     dismissNotice,
     openPaywall,
     closePaywall,

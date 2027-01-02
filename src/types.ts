@@ -129,4 +129,5 @@ export type ScreenName =
   | 'privacy'
   | 'resilience'
   | 'summary'
+  | 'sponsor'
   | 'unsupported';

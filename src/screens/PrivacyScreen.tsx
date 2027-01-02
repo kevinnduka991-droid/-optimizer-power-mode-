@@ -135,10 +135,13 @@ export function PrivacyScreen({
         </Text>
       </Panel>
 
-      <Panel title="Fullscreen ads" right="GOOGLE ADMOB">
+      <Panel title="Fullscreen ads" right="SPONSORS + GOOGLE ADMOB">
         <Text style={styles.bodyText}>
-          When you end a session in the app, QuickRecharge loads one fullscreen
-          ad from Google AdMob and shows it after you close the session summary.
+          When you end a session in the app, one fullscreen ad can show after
+          you close the session summary. Sponsor ads are marked Sponsored and
+          come from our own server: no device ID is sent, and only total views
+          and taps are counted. If no sponsor ad is live, QuickRecharge loads
+          one ad from Google AdMob.
           If the ad is not ready, it is skipped. QuickRecharge never opens itself
           to show an ad, and no ad is requested after the trial ends while the
           app is locked. The Google Mobile Ads SDK may collect

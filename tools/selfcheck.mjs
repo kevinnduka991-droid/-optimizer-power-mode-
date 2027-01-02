@@ -674,8 +674,10 @@ check('AdMob fullscreen ad shows only after the user closes a session summary', 
     !/SessionAd\.(show|prepare)/.test(activity) &&
     !store.includes('ACTIVATION_AD') &&
     (hook.match(/Optimizer\.showSessionAd\(\)/g) || []).length === 1 &&
-    /const finishSummary = [^}]*Optimizer\.showSessionAd\(\)/.test(hook) &&
+    /const finishSummary = [\s\S]{0,260}?Optimizer\.showSessionAd\(\)/.test(hook) &&
     (hook.match(/Optimizer\.prepareSessionAd\(\)/g) || []).length === 1 &&
+    /if \(sponsor\) \{\s*setScreen\('sponsor'\)/.test(hook) &&
+    hook.includes('!licenseRef.current?.unlocked') &&
     paywall.includes('Fullscreen ads') &&
     paywall.includes('Google AdMob') &&
     privacy.includes('Fullscreen ads') &&
@@ -685,6 +687,22 @@ check('AdMob fullscreen ad shows only after the user closes a session summary', 
     ok,
     detail: 'GMA Next-Gen 1.7.0; release unit vs test unit; after the session summary, never self-launched',
   };
+});
+
+check('Sponsor ads are labelled, read-only for the app and counted without user data', () => {
+  const sql = read('supabase/migrations/005_sponsor_ads.sql');
+  const client = read('src/sponsor.ts');
+  const screen = read('src/screens/SponsorScreen.tsx');
+  const ok =
+    sql.includes('enable row level security') &&
+    sql.includes('revoke all on table public.sponsor_ads from public, anon, authenticated') &&
+    !/grant (insert|update|delete|all)/i.test(sql) &&
+    sql.includes("set search_path = ''") &&
+    screen.includes('Sponsored') &&
+    screen.includes('Close ad') &&
+    client.includes("startsWith('https://')") &&
+    !/access_token|user_id|device/i.test(client);
+  return {ok, detail: 'marked Sponsored, closable at once, totals only'};
 });
 
 check('Direct-APK licence provider verifies device-bound backend tokens', () => {
