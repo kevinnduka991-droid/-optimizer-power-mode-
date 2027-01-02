@@ -90,7 +90,7 @@ def display_settings():
 
 def install(apk):
     adb("uninstall", PKG)
-    check("Success" in adb("install", "-r", apk), "install " + os.path.basename(apk))
+    check("Success" in adb("install", "--no-streaming", "-r", apk), "install " + os.path.basename(apk))
     if int(sh("getprop ro.build.version.sdk")) >= 33:
         sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
     sh(f"appops set {PKG} WRITE_SETTINGS allow")

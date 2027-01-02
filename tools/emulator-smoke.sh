@@ -47,7 +47,8 @@ adb shell settings put global animator_duration_scale 0 || true
 SDK="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
 
 echo "== install =="
-adb install -r "$APK"
+# Streamed installs can hang on the Android 7 emulator.
+adb install --no-streaming -r "$APK"
 
 echo "== grant setup permissions =="
 if [ "$SDK" -ge 33 ]; then
