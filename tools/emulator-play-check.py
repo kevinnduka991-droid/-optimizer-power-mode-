@@ -259,6 +259,8 @@ check(launch(), "release build shows its UI")
 time.sleep(2)
 shot("2-release-first-run")
 # These emulators have no Play Store, so the purchase screen must say so and stay usable.
+check(scroll_to("Advertise with us"), "home screen offers advertising")
+shot("2a-release-advertise")
 check(tap("Trial & licence →", 12), "open the purchase screen")
 check(scroll_to("Google Play is not available"), "purchase screen handles a missing Play Store")
 shot("2b-release-purchase")

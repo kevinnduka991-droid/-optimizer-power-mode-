@@ -13,6 +13,9 @@
 export const SUPABASE_URL = 'https://anslpcqpsiuzpgyghfxc.supabase.co';
 export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFuc2xwY3Fwc2l1enBneWdoZnhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDcyMzksImV4cCI6MjExMjEyMzIzOX0.Cl-IwjtHuJ67Lm4avv3NHd_DIMs5U7HsJ-f2p89twIk';
 
+/** Where businesses find out how to buy a sponsor ad. */
+export const ADVERTISE_URL = 'https://quickreecharge.com/#advertise';
+
 /** The honest promise: steer towards ten hours. */
 export const TARGET_MINUTES = 600;
 

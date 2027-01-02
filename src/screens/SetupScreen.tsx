@@ -1,10 +1,11 @@
 import React from 'react';
-import {Alert, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {DotMatrix} from '../components/DotMatrix';
 import {Header, Pill} from '../components/Header';
 import {Panel} from '../components/Panel';
 import {PrimaryButton} from '../components/PrimaryButton';
 import {
+  ADVERTISE_URL,
   AUTO_START_LEVEL,
   BLOCKER_PAUSE_MINUTES,
   RECENT_WINDOW_MINUTES,
@@ -467,6 +468,15 @@ export function SetupScreen({
           </Pressable>
           <Pressable onPress={onOpenPaywall} accessibilityRole="button">
             <Text style={styles.link}>Trial &amp; licence →</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              // The contact details live on the website, so they can change
+              // without an app update.
+              Linking.openURL(ADVERTISE_URL).catch(() => undefined);
+            }}
+            accessibilityRole="link">
+            <Text style={styles.link}>Advertise with us →</Text>
           </Pressable>
         </View>
       </View>

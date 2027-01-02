@@ -202,6 +202,9 @@
 
     function localAnswer(question) {
       var q = question.toLowerCase();
+      if (/(advertis(e|ing)\b(?! id)|sponsor|ad space|promote my)/.test(q)) {
+        return "Yes, you can advertise in QuickRecharge. Ads show full screen after a user ends a session and are marked Sponsored. Email kuickcharge@gmail.com with your business name and what you want to promote.";
+      }
       if (/(iphone|ios|apple|app store)/.test(q)) {
         return "No — QuickRecharge is Android only. iOS does not let one app detect or interrupt another app's launch, which is what the 30-minute window and unused-app prompt rely on.";
       }
@@ -224,7 +227,7 @@
         return "Power Mode starts itself when the battery reaches exactly 30% while unplugged. It never starts above 30%, waits while charging, and a manual End at or below 30% pauses auto-start until the phone charges above 30%. You can also start it manually anytime.";
       }
       if (/(privacy|data|track|store|upload|sync|delete)/.test(q)) {
-        return "QuickRecharge stores and uploads counts and event names only — never app names, screen content, keystrokes or locations. The recent-use list stays on the phone, cloud sync is optional, crash reports are opt-in, and Delete my data clears local data. The website has no analytics or ads.";
+        return "QuickRecharge stores and uploads counts and event names only — never app names, screen content, keystrokes or locations. During the free trial, Google's ad service may use your advertising ID to show ads. The recent-use list stays on the phone, cloud sync is optional, crash reports are opt-in, and Delete my data clears local data. The website has no analytics or ads.";
       }
       if (/(battery saver|oem|background|kill|watcher)/.test(q)) {
         return "Android does not let a normal app toggle system Battery Saver; QuickRecharge shows its state and opens the settings screen for you. Some makers add aggressive battery managers, so the app includes per-brand Keep it alive guides and a watcher health check.";
