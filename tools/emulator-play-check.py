@@ -212,6 +212,7 @@ check(wait(lambda: on_screen("Session complete"), 20), "session summary opens")
 time.sleep(15)
 check("MainActivity" in foreground(), "no ad covers the summary")
 check(tap("Done"), "tap Done")
+print("sponsor log:", [l[-160:] for l in adb("logcat", "-d").splitlines() if "sponsor ad" in l], flush=True)
 time.sleep(2)
 if on_screen("Sponsored"):
     # A row is live in the sponsor_ads table, so it takes the slot instead of AdMob.

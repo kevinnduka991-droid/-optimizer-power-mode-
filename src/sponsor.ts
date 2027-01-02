@@ -22,7 +22,7 @@ const headers = {
 
 function request(path: string, init: RequestInit = {}): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 6_000);
+  const timer = setTimeout(() => controller.abort(), 10_000);
   return fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     ...init,
     headers,
@@ -33,13 +33,26 @@ function request(path: string, init: RequestInit = {}): Promise<Response> {
 const isHttps = (url: unknown): url is string =>
   typeof url === 'string' && url.startsWith('https://');
 
+/** A slow or broken picture must not cost the advertiser the whole ad. */
+function imageReady(url: string): Promise<boolean> {
+  return Promise.race([
+    Image.prefetch(url).catch(() => false),
+    new Promise<boolean>(resolve => setTimeout(() => resolve(false), 6_000)),
+  ]);
+}
+
 /** One live ad chosen at random, or null. Nothing about the user is sent. */
 export async function loadSponsor(): Promise<SponsorAd | null> {
   if (!isCloudConfigured()) {
     return null;
   }
   try {
-    const response = await request(`sponsor_ads?select=${COLUMNS}&limit=50`);
+    const path = `sponsor_ads?select=${COLUMNS}&limit=50`;
+    // The first request after a session can fail while the network wakes up.
+    const response = await request(path).catch(error => {
+      console.warn('sponsor ad retry:', String(error));
+      return request(path);
+    });
     if (!response.ok) {
       return null;
     }
@@ -51,10 +64,10 @@ export async function loadSponsor(): Promise<SponsorAd | null> {
       return null;
     }
     const hasImage =
-      isHttps(ad.image_url) &&
-      (await Image.prefetch(ad.image_url).catch(() => false));
+      isHttps(ad.image_url) && (await imageReady(ad.image_url));
     return {...ad, image_url: hasImage ? ad.image_url : null};
-  } catch {
+  } catch (error) {
+    console.warn('sponsor ad not loaded:', String(error));
     return null;
   }
 }
